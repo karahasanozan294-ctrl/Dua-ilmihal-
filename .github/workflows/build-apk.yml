@@ -49,16 +49,23 @@ jobs:
           node scripts/configure-android.mjs
 
       - name: Opsiyonel özel imza anahtarını kontrol et
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_TYPE: ${{ secrets.ANDROID_KEYSTORE_TYPE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/custom-release.keystore
-          echo "MIHRAB_KEYSTORE_PATH=custom-release.keystore" >> $GITHUB_ENV
-          echo "MIHRAB_KEYSTORE_TYPE=${{ secrets.ANDROID_KEYSTORE_TYPE || 'JKS' }}" >> $GITHUB_ENV
-          echo "MIHRAB_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
-          echo "MIHRAB_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> $GITHUB_ENV
-          echo "MIHRAB_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> $GITHUB_ENV
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/custom-release.keystore
+            echo "MIHRAB_KEYSTORE_PATH=custom-release.keystore" >> "$GITHUB_ENV"
+            echo "MIHRAB_KEYSTORE_TYPE=${ANDROID_KEYSTORE_TYPE:-JKS}" >> "$GITHUB_ENV"
+            echo "MIHRAB_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "MIHRAB_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "MIHRAB_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            echo "Sabit proje imza anahtarı (mihrab-debug.keystore) kullanılacak."
+          fi
 
       - name: APK derle (Mevcut uygulamayı koruyarak güncelleyecek şekilde)
         working-directory: android

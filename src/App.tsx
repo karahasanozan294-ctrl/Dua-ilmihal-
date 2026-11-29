@@ -56,6 +56,7 @@ import {
 } from './utils/notifications';
 import {
   calculateDailySchedule,
+  getActiveKerahatStatus,
   getNextPrayerStatus,
 } from './utils/prayerCalculator';
 
@@ -750,6 +751,7 @@ export default function App() {
         nextStatus={nextStatus}
         theme={widgetPrefs.theme}
         showHijri={widgetPrefs.showHijri}
+        now={now}
         onCycleTheme={cycleTheme}
       />
     );
@@ -841,6 +843,33 @@ export default function App() {
               <span className="font-mono-tabular">
                 Kalan {nextStatus.countdownFormatted}
               </span>
+              {(() => {
+                const kStatus = getActiveKerahatStatus(schedule, now);
+                if (kStatus.activeWindow) {
+                  return (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-semibold text-[#9A5A0A] dark:text-[#FBBF24]">
+                        Kerâhat: {kStatus.activeWindow.startFormatted}–
+                        {kStatus.activeWindow.endFormatted} (
+                        {kStatus.remainingMinutes} dk)
+                      </span>
+                    </>
+                  );
+                }
+                if (kStatus.nextWindow) {
+                  return (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-[#7D5817] dark:text-[#FCD34D]">
+                        Kerâhat {kStatus.nextWindow.startFormatted}–
+                        {kStatus.nextWindow.endFormatted}
+                      </span>
+                    </>
+                  );
+                }
+                return null;
+              })()}
             </div>
 
             <div className="hidden lg:flex items-center gap-3 font-mono-tabular text-[11px] text-[#666C68] dark:text-[#8E9BA4]">
@@ -1359,6 +1388,7 @@ export default function App() {
           nextStatus={nextStatus}
           theme={widgetPrefs.theme}
           showHijri={widgetPrefs.showHijri}
+          now={now}
           onClose={() =>
             setWidgetPrefs((prev) => ({ ...prev, floatingEnabled: false }))
           }

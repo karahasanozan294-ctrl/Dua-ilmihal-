@@ -175,6 +175,22 @@ export function PrayerOverview({
                   </span>
                 </span>
               </div>
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] text-[#7D5817] dark:text-[#FCD34D]">
+                <span className="font-semibold">Kerâhat Vakitleri:</span>
+                {schedule.kerahatWindows.map((w) => (
+                  <span key={w.id} className="font-mono-tabular">
+                    <span className="font-sans text-[#666C68] dark:text-[#9CA7B0]">
+                      {w.id === 'israk'
+                        ? 'İşrak'
+                        : w.id === 'istiva'
+                          ? 'İstivâ'
+                          : 'İsfirâr'}{' '}
+                    </span>
+                    {w.startFormatted}–{w.endFormatted}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
 

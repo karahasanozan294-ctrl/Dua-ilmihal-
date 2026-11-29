@@ -6,7 +6,10 @@ import {
   focusDesktopMainWindow,
   setDesktopWidgetAlwaysOnTop,
 } from '../utils/notifications';
-import { NextPrayerStatus } from '../utils/prayerCalculator';
+import {
+  getActiveKerahatStatus,
+  NextPrayerStatus,
+} from '../utils/prayerCalculator';
 
 export type WidgetVariant = 'wide' | 'compact';
 export type WidgetTheme = 'light' | 'emerald' | 'dark';
@@ -25,6 +28,7 @@ interface PrayerWidgetPreviewCardProps {
   variant: WidgetVariant;
   theme: WidgetTheme;
   showHijri: boolean;
+  now?: Date;
 }
 
 function getThemeClasses(theme: WidgetTheme) {
@@ -71,8 +75,10 @@ export function PrayerWidgetPreviewCard({
   variant,
   theme,
   showHijri,
+  now,
 }: PrayerWidgetPreviewCardProps) {
   const palette = getThemeClasses(theme);
+  const kerahatStatus = getActiveKerahatStatus(schedule, now ?? new Date());
 
   if (variant === 'compact') {
     const nextIdx = schedule.prayers.findIndex(
@@ -107,10 +113,18 @@ export function PrayerWidgetPreviewCard({
           </div>
         </div>
         <div
-          className={`mt-2.5 border-t pt-2 text-[11px] flex items-center justify-between ${palette.divider} ${palette.muted}`}
+          className={`mt-2.5 border-t pt-2 text-[11px] flex items-center justify-between gap-2 ${palette.divider} ${palette.muted}`}
         >
-          <span>Sonraki: {followingPrayer.label}</span>
-          <span className="font-mono-tabular">{followingPrayer.formattedTime}</span>
+          <span>
+            {kerahatStatus.activeWindow
+              ? `Kerâhat (${kerahatStatus.remainingMinutes} dk)`
+              : `Sonraki: ${followingPrayer.label}`}
+          </span>
+          <span className="font-mono-tabular">
+            {kerahatStatus.activeWindow
+              ? `${kerahatStatus.activeWindow.startFormatted}–${kerahatStatus.activeWindow.endFormatted}`
+              : followingPrayer.formattedTime}
+          </span>
         </div>
       </div>
     );
@@ -169,6 +183,32 @@ export function PrayerWidgetPreviewCard({
           );
         })}
       </div>
+
+      <div
+        className={`mt-2.5 border-t pt-2 text-[10px] ${palette.divider} ${palette.muted}`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-semibold">
+            {kerahatStatus.activeWindow
+              ? `Şu an Kerâhat (${kerahatStatus.remainingMinutes} dk)`
+              : 'Kerâhat Vakitleri'}
+          </span>
+          <span className="font-mono-tabular truncate">
+            {schedule.kerahatWindows
+              .map(
+                (w) =>
+                  `${
+                    w.id === 'israk'
+                      ? 'İşr'
+                      : w.id === 'istiva'
+                        ? 'İst'
+                        : 'İsf'
+                  } ${w.startFormatted}–${w.endFormatted}`
+              )
+              .join(' · ')}
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -179,6 +219,7 @@ interface FloatingMiniWidgetProps {
   nextStatus: NextPrayerStatus;
   theme: WidgetTheme;
   showHijri: boolean;
+  now?: Date;
   onClose: () => void;
   onOpenWidgetModal: () => void;
 }
@@ -189,6 +230,7 @@ export function FloatingMiniWidget({
   nextStatus,
   theme,
   showHijri,
+  now,
   onClose,
   onOpenWidgetModal,
 }: FloatingMiniWidgetProps) {
@@ -239,6 +281,7 @@ export function FloatingMiniWidget({
           variant={minimized ? 'compact' : 'wide'}
           theme={theme}
           showHijri={showHijri}
+          now={now}
         />
       </div>
     </aside>
@@ -251,6 +294,7 @@ interface DesktopMiniWidgetViewProps {
   nextStatus: NextPrayerStatus;
   theme: WidgetTheme;
   showHijri: boolean;
+  now?: Date;
   onCycleTheme: () => void;
 }
 
@@ -260,6 +304,7 @@ export function DesktopMiniWidgetView({
   nextStatus,
   theme,
   showHijri,
+  now,
   onCycleTheme,
 }: DesktopMiniWidgetViewProps) {
   const [pinned, setPinned] = useState(true);
@@ -333,6 +378,7 @@ export function DesktopMiniWidgetView({
         variant={compact ? 'compact' : 'wide'}
         theme={theme}
         showHijri={showHijri}
+        now={now}
       />
     </div>
   );
