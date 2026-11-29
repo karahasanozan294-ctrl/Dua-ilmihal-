@@ -24,6 +24,7 @@ import {
 import { ZikirState } from '../types/zikir';
 import {
   formatFullClockInZone,
+  getActiveKerahatStatus,
   NextPrayerStatus,
 } from '../utils/prayerCalculator';
 
@@ -100,6 +101,7 @@ export function WatchModeView({
   const [heading, setHeading] = useState<number | null>(null);
 
   const shape = controlledShape ?? internalShape;
+  const kerahatStatus = getActiveKerahatStatus(schedule, now);
   const normalizedTemkin: TemkinOffsets = {
     ...DEFAULT_TEMKIN,
     ...temkinOffsets,
@@ -278,9 +280,15 @@ export function WatchModeView({
               {nextStatus.countdownFormatted}
             </div>
             <div className="mt-1.5 text-[10px] text-[#8EA39B]">
-              {nextStatus.currentPrayer
-                ? `Şu an: ${nextStatus.currentPrayer.label} (${nextStatus.currentPrayer.formattedTime})`
-                : schedule.hijriDate}
+              {kerahatStatus.activeWindow ? (
+                <span className="font-semibold text-[#FBBF24]">
+                  Kerâhat Vakti · {kerahatStatus.remainingMinutes} dk kaldı
+                </span>
+              ) : nextStatus.currentPrayer ? (
+                `Şu an: ${nextStatus.currentPrayer.label} (${nextStatus.currentPrayer.formattedTime})`
+              ) : (
+                schedule.hijriDate
+              )}
             </div>
           </div>
         )}
@@ -323,6 +331,30 @@ export function WatchModeView({
             <div className="flex items-center justify-between px-2 pt-1 text-[10px] text-[#7D9189]">
               <span>Sabah {schedule.extended.sabah}</span>
               <span>Teheccüd {schedule.sunnah.lastThirdOfTheNight}</span>
+            </div>
+            <div className="rounded-xl border border-[#2B2414] bg-[#14110A] px-2.5 py-1.5 text-[10px]">
+              <div className="font-semibold text-[#FBBF24]">
+                Kerâhat Vakitleri
+              </div>
+              <div className="mt-0.5 space-y-0.5 text-[#CBD5E1]">
+                {schedule.kerahatWindows.map((w) => (
+                  <div
+                    key={w.id}
+                    className="flex items-center justify-between font-mono-tabular"
+                  >
+                    <span className="font-sans text-[#9DB0A8]">
+                      {w.id === 'israk'
+                        ? 'İşrak'
+                        : w.id === 'istiva'
+                          ? 'İstivâ'
+                          : 'İsfirâr'}
+                    </span>
+                    <span>
+                      {w.startFormatted}–{w.endFormatted}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
             <button
               type="button"

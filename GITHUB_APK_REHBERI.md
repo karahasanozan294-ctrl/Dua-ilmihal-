@@ -17,10 +17,11 @@ Bu proje **Capacitor** ve **GitHub Actions** ile doğrudan GitHub üzerinden And
    - Dosyaları `main` / `master` dalına gönderdiğinizde derleme otomatik olarak başlar.
    - İsterseniz GitHub deponuzun üst menüsünden **Actions** sekmesine girip sol taraftan **Android APK Oluştur** iş akışını seçerek **Run workflow** düğmesiyle manuel olarak da başlatabilirsiniz.
 
-3. **APK Dosyasını İndirin**
+3. **APK Dosyasını İndirin ve Güncelleyin**
    - İş akışı yeşil tik ile tamamlandığında (genellikle 3-5 dakika sürer) çalışmanın içine tıklayın.
    - Sayfanın altındaki **Artifacts** bölümünden **`Mihrab-Android-APK`** dosyasını indirin.
-   - İndirilen `.zip` dosyasını açtığınızda içindeki **`app-debug.apk`** dosyasını doğrudan Android telefonunuza kurabilirsiniz.
+   - İndirilen `.zip` dosyasını açtığınızda içindeki **`app-debug.apk`** dosyasını doğrudan Android telefonunuza (veya Wear OS saatinize) kurabilirsiniz.
+   - **Yüklü Uygulamayı Güncelleme**: Tüm APK derlemeleri artık sabit imza anahtarı (`scripts/mihrab-debug.p12`) ve her derlemede otomatik yükselen sürüm kodu (`versionCode`) ile oluşturulur. Yeni bir APK kurduğunuzda kayıtlı şehriniz, temkin ayarlarınız, takvim notlarınız ve çevrimdışı Kur’an verileriniz silinmeden mevcut uygulamanın üzerine güncelleme yapılır. *(Not: Eğer daha önce eski rastgele imzalı bir APK kurduysanız, ilk geçişte yalnızca bir kez eski uygulamayı kaldırıp bunu kurmanız gerekebilir; bundan sonraki tüm sürümler doğrudan güncellenecektir.)*
 
 ---
 

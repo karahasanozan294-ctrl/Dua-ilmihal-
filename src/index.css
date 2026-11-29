@@ -6,6 +6,7 @@
     --font-display: 'Fraunces', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-arabic: 'Amiri', 'Scheherazade New', 'Traditional Arabic', Georgia, serif;
   }
 
   html {
@@ -15,6 +16,11 @@
 
   h1, h2, .font-display {
     font-family: var(--font-display);
+  }
+
+  .font-arabic {
+    font-family: var(--font-arabic);
+    font-feature-settings: "liga" 1, "calt" 1;
   }
 
   .font-mono-tabular {

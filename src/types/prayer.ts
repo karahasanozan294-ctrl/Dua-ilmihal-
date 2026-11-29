@@ -36,6 +36,17 @@ export interface PrayerTimeEntry {
   formattedTime: string;
 }
 
+export interface KerahatWindow {
+  id: 'israk' | 'istiva' | 'isfirar';
+  label: string;
+  subtitle: string;
+  startDate: Date;
+  endDate: Date;
+  startFormatted: string;
+  endFormatted: string;
+  note: string;
+}
+
 export interface DailyPrayerSchedule {
   date: Date;
   gregorianDate: string;
@@ -50,6 +61,7 @@ export interface DailyPrayerSchedule {
     israk: string;
     asrSani: string;
   };
+  kerahatWindows: KerahatWindow[];
   qiblaAngle: number;
   qiblaDirectionLabel: string;
   distanceToMeccaKm: number;

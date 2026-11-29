@@ -27,7 +27,7 @@ const NAV_ITEMS: { id: AppSection; label: string; mobileLabel: string }[] = [
   { id: 'vakitler', label: 'Vakitler', mobileLabel: 'Vakitler' },
   { id: 'kible', label: 'Kıble', mobileLabel: 'Kıble' },
   { id: 'kuran', label: 'Kur’an & Kitaplık', mobileLabel: 'Kitaplık' },
-  { id: 'takvim', label: 'Dini Günler', mobileLabel: 'Takvim' },
+  { id: 'takvim', label: 'Takvim & Dini Günler', mobileLabel: 'Takvim' },
   { id: 'bildirimler', label: 'Bildirimler', mobileLabel: 'Bildirim' },
 ];
 

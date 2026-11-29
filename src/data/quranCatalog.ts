@@ -1,3 +1,24 @@
+import { normalizeTurkish } from './cities';
+import {
+  getAllCachedSurahsFromDb,
+  getCachedSurahFromDb,
+  getCachedSurahNumbersFromDb,
+  saveSurahToDb,
+} from '../utils/quranOfflineDb';
+
+export type MealSourceId = 'diyanet' | 'vakfi' | 'elmalili' | 'yildirim';
+
+export const MEAL_OPTIONS: {
+  id: MealSourceId;
+  label: string;
+  shortLabel: string;
+}[] = [
+  { id: 'diyanet', label: 'Diyanet İşleri', shortLabel: 'Diyanet' },
+  { id: 'vakfi', label: 'Diyanet Vakfı', shortLabel: 'D. Vakfı' },
+  { id: 'elmalili', label: 'Elmalılı Hamdi Yazır', shortLabel: 'Elmalılı' },
+  { id: 'yildirim', label: 'Suat Yıldırım', shortLabel: 'S. Yıldırım' },
+];
+
 export interface SurahMeta {
   number: number;
   nameTr: string;
@@ -11,14 +32,35 @@ export interface QuranAyah {
   numberInSurah: number;
   arabic: string;
   turkish: string;
+  vakfi?: string;
   elmalili?: string;
+  yildirim?: string;
+  transliteration?: string;
+  juz?: number;
+  page?: number;
+  hizbQuarter?: number;
+  sajda?: boolean;
   audioUrl?: string;
 }
 
 export interface SurahContent {
   meta: SurahMeta;
   ayahs: QuranAyah[];
+  version?: number;
   isOfflineFallback?: boolean;
+}
+
+export function getAyahMealText(ayah: QuranAyah, mealId: MealSourceId): string {
+  switch (mealId) {
+    case 'vakfi':
+      return ayah.vakfi || ayah.turkish;
+    case 'elmalili':
+      return ayah.elmalili || ayah.turkish;
+    case 'yildirim':
+      return ayah.yildirim || ayah.turkish;
+    default:
+      return ayah.turkish;
+  }
 }
 
 export interface QuranReciter {
@@ -404,16 +446,94 @@ export const SURAH_CATALOG: SurahMeta[] = [
   { number: 114, nameTr: 'Nâs', nameAr: 'الناس', ayahCount: 6, revelation: 'Mekke', meaningTr: 'İnsanlar' },
 ];
 
+export interface JuzMeta {
+  number: number;
+  nameTr: string;
+  surah: number;
+  ayah: number;
+}
+
+export const JUZ_CATALOG: JuzMeta[] = [
+  { number: 1, nameTr: 'Elif Lâm Mîm', surah: 1, ayah: 1 },
+  { number: 2, nameTr: 'Seyekûl', surah: 2, ayah: 142 },
+  { number: 3, nameTr: 'Tilke’r-Rusül', surah: 2, ayah: 253 },
+  { number: 4, nameTr: 'Len Tenâlû', surah: 3, ayah: 93 },
+  { number: 5, nameTr: 'Vel-Muhsanât', surah: 4, ayah: 24 },
+  { number: 6, nameTr: 'Lâ Yuhibbullâh', surah: 4, ayah: 148 },
+  { number: 7, nameTr: 'Ve İzâ Semiû', surah: 5, ayah: 82 },
+  { number: 8, nameTr: 'Ve Lev Ennenâ', surah: 6, ayah: 111 },
+  { number: 9, nameTr: 'Kâle’l-Meleü', surah: 7, ayah: 88 },
+  { number: 10, nameTr: 'Va’lemû', surah: 8, ayah: 41 },
+  { number: 11, nameTr: 'Ya’tezirûn', surah: 9, ayah: 93 },
+  { number: 12, nameTr: 'Ve Mâ Min Dâbbe', surah: 11, ayah: 6 },
+  { number: 13, nameTr: 'Ve Mâ Uberriü', surah: 12, ayah: 53 },
+  { number: 14, nameTr: 'Rubemâ', surah: 15, ayah: 1 },
+  { number: 15, nameTr: 'Sübhânellezî', surah: 17, ayah: 1 },
+  { number: 16, nameTr: 'Kâle Elem', surah: 18, ayah: 75 },
+  { number: 17, nameTr: 'İkterabe', surah: 21, ayah: 1 },
+  { number: 18, nameTr: 'Kad Efleha', surah: 23, ayah: 1 },
+  { number: 19, nameTr: 'Ve Kâlellezîne', surah: 25, ayah: 21 },
+  { number: 20, nameTr: 'Emmen Halaka', surah: 27, ayah: 56 },
+  { number: 21, nameTr: 'Ütlü Mâ Ühiye', surah: 29, ayah: 46 },
+  { number: 22, nameTr: 'Ve Men Yaknut', surah: 33, ayah: 31 },
+  { number: 23, nameTr: 'Ve Mâ Liye', surah: 36, ayah: 28 },
+  { number: 24, nameTr: 'Femen Azlemü', surah: 39, ayah: 32 },
+  { number: 25, nameTr: 'İleyhi Yuraddu', surah: 41, ayah: 47 },
+  { number: 26, nameTr: 'Hâ Mîm', surah: 46, ayah: 1 },
+  { number: 27, nameTr: 'Kâle Femâ Hatbuküm', surah: 51, ayah: 31 },
+  { number: 28, nameTr: 'Kad Semiallâh', surah: 58, ayah: 1 },
+  { number: 29, nameTr: 'Tebârekellezî', surah: 67, ayah: 1 },
+  { number: 30, nameTr: 'Amme', surah: 78, ayah: 1 },
+];
+
+export const SAJDA_AYAH_LIST: {
+  surah: number;
+  ayah: number;
+  obligatory: boolean;
+}[] = [
+  { surah: 7, ayah: 206, obligatory: false },
+  { surah: 13, ayah: 15, obligatory: false },
+  { surah: 16, ayah: 50, obligatory: false },
+  { surah: 17, ayah: 109, obligatory: false },
+  { surah: 19, ayah: 58, obligatory: false },
+  { surah: 22, ayah: 18, obligatory: false },
+  { surah: 22, ayah: 77, obligatory: false },
+  { surah: 25, ayah: 60, obligatory: false },
+  { surah: 27, ayah: 26, obligatory: false },
+  { surah: 32, ayah: 15, obligatory: true },
+  { surah: 38, ayah: 24, obligatory: false },
+  { surah: 41, ayah: 38, obligatory: true },
+  { surah: 53, ayah: 62, obligatory: true },
+  { surah: 84, ayah: 21, obligatory: false },
+  { surah: 96, ayah: 19, obligatory: true },
+];
+
+export const FEATURED_PASSAGES: {
+  title: string;
+  subtitle: string;
+  surah: number;
+  ayah: number;
+}[] = [
+  { title: 'Âyetü’l-Kürsî', subtitle: 'Bakara 255', surah: 2, ayah: 255 },
+  { title: 'Âmenerrasûlü', subtitle: 'Bakara 285-286', surah: 2, ayah: 285 },
+  { title: 'Hüvallâhüllezî', subtitle: 'Haşr 22-24', surah: 59, ayah: 22 },
+  { title: 'Yâsîn Suresi', subtitle: '36. Sure', surah: 36, ayah: 1 },
+  { title: 'Kehf Suresi', subtitle: 'Cuma Günü', surah: 18, ayah: 1 },
+  { title: 'Fetih Suresi', subtitle: '48. Sure', surah: 48, ayah: 1 },
+  { title: 'Rahmân Suresi', subtitle: '55. Sure', surah: 55, ayah: 1 },
+  { title: 'Mülk (Tebâreke)', subtitle: 'Gece Suresi', surah: 67, ayah: 1 },
+];
+
 // Built-in offline fallback for core short surahs so reading works instantaneously even without network
 const OFFLINE_SURAHS: Record<number, QuranAyah[]> = {
   1: [
-    { numberInSurah: 1, arabic: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', turkish: 'Rahmân ve Rahîm olan Allah’ın adıyla.', elmalili: 'Rahmân ve Rahîm olan Allah’ın ismiyle.' },
-    { numberInSurah: 2, arabic: 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ', turkish: 'Hamd, âlemlerin Rabbi Allah’a mahsustur.', elmalili: 'Hamd o âlemlerin Rabbi,' },
-    { numberInSurah: 3, arabic: 'ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', turkish: 'O, Rahmân’dır, Rahîm’dir.', elmalili: 'O Rahmân ve Rahîm,' },
-    { numberInSurah: 4, arabic: 'مَٰلِكِ يَوْمِ ٱلدِّينِ', turkish: 'Din (hesap) gününün mâlikidir.', elmalili: 'O, din gününün mâliki Allah’ın.' },
-    { numberInSurah: 5, arabic: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', turkish: '(Rabbimiz!) Ancak sana kulluk eder ve yalnız senden yardım dileriz.', elmalili: 'Ancak sana ederiz kulluğu, ibadeti ve ancak senden dileriz yardımı, inayeti. (Yâ Rab!)' },
-    { numberInSurah: 6, arabic: 'ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ', turkish: 'Bizi dosdoğru yola ilet;', elmalili: 'Hidayet eyle bizi doğru yola,' },
-    { numberInSurah: 7, arabic: 'صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ', turkish: 'Kendilerine nimet verdiklerinin yoluna; gazaba uğrayanların ve sapkınların yoluna değil.', elmalili: 'O kendilerine nimet verdiğin mutlu kimselerin yoluna; o gazaba uğramışların ve o sapmışların yoluna değil.' },
+    { numberInSurah: 1, juz: 1, page: 1, arabic: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', turkish: 'Rahmân ve Rahîm olan Allah’ın adıyla.', vakfi: 'Rahmân ve Rahîm olan Allah’ın adıyla.', elmalili: 'Rahmân ve Rahîm olan Allah’ın ismiyle.', yildirim: 'Rahmân ve Rahîm Allah’ın adıyla.', transliteration: 'Bismillâhirrahmânirrahîm.' },
+    { numberInSurah: 2, juz: 1, page: 1, arabic: 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ', turkish: 'Hamd, âlemlerin Rabbi Allah’a mahsustur.', vakfi: 'Hamd (övme ve övülme), âlemlerin Rabbi Allah’a mahsustur.', elmalili: 'Hamd o âlemlerin Rabbi,', yildirim: 'Hamd, âlemlerin Rabbi Allah’a mahsustur.', transliteration: 'Elhamdü lillâhi rabbil âlemîn.' },
+    { numberInSurah: 3, juz: 1, page: 1, arabic: 'ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', turkish: 'O, Rahmân’dır, Rahîm’dir.', vakfi: 'O, Rahmân’dır ve Rahîm’dir.', elmalili: 'O Rahmân ve Rahîm,', yildirim: 'O Rahmân’dır, Rahîm’dir.', transliteration: 'Errahmânirrahîm.' },
+    { numberInSurah: 4, juz: 1, page: 1, arabic: 'مَٰلِكِ يَوْمِ ٱلدِّينِ', turkish: 'Din (hesap) gününün mâlikidir.', vakfi: 'Ceza (hesap) gününün mâlikidir.', elmalili: 'O, din gününün mâliki Allah’ın.', yildirim: 'Din gününün hâkimidir.', transliteration: 'Mâliki yevmiddîn.' },
+    { numberInSurah: 5, juz: 1, page: 1, arabic: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', turkish: '(Rabbimiz!) Ancak sana kulluk eder ve yalnız senden yardım dileriz.', vakfi: '(Rabbimiz!) Ancak sana kulluk ederiz ve yalnız senden medet umarız.', elmalili: 'Ancak sana ederiz kulluğu, ibadeti ve ancak senden dileriz yardımı, inayeti. (Yâ Rab!)', yildirim: 'Yalnız sana ibadet eder, yalnız senden yardım dileriz.', transliteration: 'İyyâke na’büdü ve iyyâke nesteîn.' },
+    { numberInSurah: 6, juz: 1, page: 1, arabic: 'ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ', turkish: 'Bizi dosdoğru yola ilet;', vakfi: 'Bize doğru yolu göster.', elmalili: 'Hidayet eyle bizi doğru yola,', yildirim: 'Bizi doğru yola, dosdoğru yola ilet.', transliteration: 'İhdinas sırâtal müstekîm.' },
+    { numberInSurah: 7, juz: 1, page: 1, arabic: 'صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ', turkish: 'Kendilerine nimet verdiklerinin yoluna; gazaba uğrayanların ve sapkınların yoluna değil.', vakfi: 'Kendilerine lütuf ve ikramda bulunduğun kimselerin yolunu; gazaba uğramışların ve sapmışların yolunu değil!', elmalili: 'O kendilerine nimet verdiğin mutlu kimselerin yoluna; o gazaba uğramışların ve o sapmışların yoluna değil.', yildirim: 'Kendilerine nimet verdiğin kimselerin yoluna; gazaba uğrayanların ve sapıkların yoluna değil.', transliteration: 'Sırâtallezîne en’amte aleyhim ğayril mağdûbi aleyhim ve leddâllîn.' },
   ],
   103: [
     { numberInSurah: 1, arabic: 'وَٱلْعَصْرِ', turkish: 'Asra (zamana) yemin olsun ki,', elmalili: 'Asra yemin olsun ki,' },
@@ -448,6 +568,7 @@ const OFFLINE_SURAHS: Record<number, QuranAyah[]> = {
   ],
 };
 
+const SURAH_CONTENT_VERSION = 3;
 const surahMemoryCache = new Map<number, SurahContent>();
 const wordTimingsCache = new Map<string, ChapterWordTimings>();
 
@@ -455,7 +576,10 @@ interface AlQuranApiEdition {
   ayahs: {
     numberInSurah: number;
     text: string;
-    audio?: string;
+    juz?: number;
+    page?: number;
+    hizbQuarter?: number;
+    sajda?: boolean | { id?: number; recommended?: boolean; obligatory?: boolean };
   }[];
 }
 
@@ -472,6 +596,15 @@ function normalizeSurahContent(
   };
 }
 
+export async function getOfflineCachedSurahNumbers(): Promise<number[]> {
+  const dbKeys = await getCachedSurahNumbersFromDb();
+  const set = new Set<number>(dbKeys);
+  for (const k of Object.keys(OFFLINE_SURAHS)) {
+    set.add(Number(k));
+  }
+  return Array.from(set).sort((a, b) => a - b);
+}
+
 export async function fetchSurahContent(
   surahNumber: number,
   signal?: AbortSignal
@@ -479,30 +612,26 @@ export async function fetchSurahContent(
   const meta =
     SURAH_CATALOG.find((s) => s.number === surahNumber) ?? SURAH_CATALOG[0];
 
-  const cached = surahMemoryCache.get(surahNumber);
-  if (cached) return cached;
-
-  // Check localStorage cache first
-  if (typeof window !== 'undefined') {
-    try {
-      const stored = window.localStorage.getItem(`mihrab_surah_v2_${surahNumber}`);
-      if (stored) {
-        const parsed = normalizeSurahContent(
-          surahNumber,
-          JSON.parse(stored) as SurahContent
-        );
-        if (parsed.ayahs?.length > 0) {
-          surahMemoryCache.set(surahNumber, parsed);
-          return parsed;
-        }
-      }
-    } catch {
-      // Ignore storage read errors
-    }
+  const memCached = surahMemoryCache.get(surahNumber);
+  if (memCached && memCached.version === SURAH_CONTENT_VERSION) {
+    return memCached;
   }
 
+  // 1. Check IndexedDB v3 cache
+  const dbCached = await getCachedSurahFromDb<SurahContent>(surahNumber);
+  if (
+    dbCached &&
+    dbCached.version === SURAH_CONTENT_VERSION &&
+    dbCached.ayahs?.length > 0
+  ) {
+    const normalized = normalizeSurahContent(surahNumber, dbCached);
+    surahMemoryCache.set(surahNumber, normalized);
+    return normalized;
+  }
+
+  // 2. Fetch full multi-edition bundle (Uthmani + 4 Turkish meals + Türkçe Okunuş + Juz/Page/Sajda)
   try {
-    const url = `https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,tr.diyanet,tr.yazir,ar.alafasy`;
+    const url = `https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,tr.diyanet,tr.vakfi,tr.yazir,tr.yildirim,tr.transliteration`;
     const response = await fetch(url, { signal });
     if (!response.ok) {
       throw new Error('Sure metni sunucudan alınamadı');
@@ -512,14 +641,16 @@ export async function fetchSurahContent(
       data?: AlQuranApiEdition[];
     };
 
-    if (!json.data || json.data.length < 3) {
+    if (!json.data || json.data.length < 4) {
       throw new Error('Beklenmeyen Kur’an API yanıtı');
     }
 
     const arabicEdition = json.data[0];
     const diyanetEdition = json.data[1];
-    const elmaliliEdition = json.data[2];
-    const audioEdition = json.data[3];
+    const vakfiEdition = json.data[2];
+    const elmaliliEdition = json.data[3];
+    const yildirimEdition = json.data[4];
+    const translitEdition = json.data[5];
 
     const ayahs: QuranAyah[] = arabicEdition.ayahs.map((arAyah, idx) => ({
       numberInSurah: arAyah.numberInSurah,
@@ -528,28 +659,57 @@ export async function fetchSurahContent(
         arAyah.numberInSurah,
         arAyah.text
       ),
-      turkish: diyanetEdition.ayahs[idx]?.text ?? '',
-      elmalili: elmaliliEdition.ayahs[idx]?.text ?? '',
-      audioUrl: audioEdition?.ayahs[idx]?.audio,
+      turkish: diyanetEdition?.ayahs[idx]?.text ?? '',
+      vakfi: vakfiEdition?.ayahs[idx]?.text ?? '',
+      elmalili: elmaliliEdition?.ayahs[idx]?.text ?? '',
+      yildirim: yildirimEdition?.ayahs[idx]?.text ?? '',
+      transliteration: translitEdition?.ayahs[idx]?.text ?? '',
+      juz: arAyah.juz,
+      page: arAyah.page,
+      hizbQuarter: arAyah.hizbQuarter,
+      sajda: Boolean(arAyah.sajda),
     }));
 
-    const result: SurahContent = { meta, ayahs, isOfflineFallback: false };
-    surahMemoryCache.set(surahNumber, result);
+    const result: SurahContent = {
+      meta,
+      ayahs,
+      version: SURAH_CONTENT_VERSION,
+      isOfflineFallback: false,
+    };
 
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(
-          `mihrab_surah_v2_${surahNumber}`,
-          JSON.stringify(result)
-        );
-      } catch {
-        // Ignore storage quota errors
-      }
-    }
+    surahMemoryCache.set(surahNumber, result);
+    saveSurahToDb(surahNumber, result).catch(() => {});
 
     return result;
   } catch (err) {
     if ((err as Error).name === 'AbortError') throw err;
+
+    // Fallback to any older cached IndexedDB or localStorage version when offline
+    if (dbCached && dbCached.ayahs?.length > 0) {
+      return {
+        ...normalizeSurahContent(surahNumber, dbCached),
+        isOfflineFallback: true,
+      };
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        const legacy = window.localStorage.getItem(
+          `mihrab_surah_v2_${surahNumber}`
+        );
+        if (legacy) {
+          const parsed = normalizeSurahContent(
+            surahNumber,
+            JSON.parse(legacy) as SurahContent
+          );
+          if (parsed.ayahs?.length > 0) {
+            return { ...parsed, isOfflineFallback: true };
+          }
+        }
+      } catch {
+        // Ignore storage read errors
+      }
+    }
 
     const fallback = OFFLINE_SURAHS[surahNumber];
     if (fallback) {
@@ -557,6 +717,139 @@ export async function fetchSurahContent(
     }
     throw err;
   }
+}
+
+export interface QuranSearchMatch {
+  surahNumber: number;
+  surahName: string;
+  ayahNumber: number;
+  text: string;
+  source: 'online' | 'offline';
+}
+
+export async function searchQuranText(
+  query: string,
+  signal?: AbortSignal
+): Promise<QuranSearchMatch[]> {
+  const trimmed = query.trim();
+  if (trimmed.length < 2) return [];
+
+  const normQuery = normalizeTurkish(trimmed);
+  const matches: QuranSearchMatch[] = [];
+  const seen = new Set<string>();
+
+  const pushMatch = (m: QuranSearchMatch) => {
+    const key = `${m.surahNumber}:${m.ayahNumber}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    matches.push(m);
+  };
+
+  // Search online across all 114 surahs first
+  try {
+    const url = `https://api.alquran.cloud/v1/search/${encodeURIComponent(
+      trimmed
+    )}/all/tr.diyanet`;
+    const res = await fetch(url, { signal });
+    if (res.ok) {
+      const json = (await res.json()) as {
+        data?: {
+          matches?: {
+            numberInSurah: number;
+            text: string;
+            surah: { number: number };
+          }[];
+        };
+      };
+      const list = json.data?.matches ?? [];
+      for (const item of list.slice(0, 60)) {
+        const sMeta = SURAH_CATALOG.find((s) => s.number === item.surah.number);
+        pushMatch({
+          surahNumber: item.surah.number,
+          surahName: sMeta?.nameTr ?? `Sure ${item.surah.number}`,
+          ayahNumber: item.numberInSurah,
+          text: item.text,
+          source: 'online',
+        });
+      }
+      if (matches.length > 0) return matches;
+    }
+  } catch (err) {
+    if ((err as Error).name === 'AbortError') throw err;
+  }
+
+  // Fallback: Search all cached IndexedDB surahs + built-in offline surahs
+  const cachedList = await getAllCachedSurahsFromDb<SurahContent>();
+  for (const content of cachedList) {
+    for (const ayah of content.ayahs) {
+      const hay = normalizeTurkish(
+        `${ayah.turkish} ${ayah.vakfi ?? ''} ${ayah.elmalili ?? ''} ${ayah.yildirim ?? ''}`
+      );
+      if (hay.includes(normQuery)) {
+        pushMatch({
+          surahNumber: content.meta.number,
+          surahName: content.meta.nameTr,
+          ayahNumber: ayah.numberInSurah,
+          text: ayah.turkish,
+          source: 'offline',
+        });
+      }
+      if (matches.length >= 60) return matches;
+    }
+  }
+
+  for (const [surahStr, ayahs] of Object.entries(OFFLINE_SURAHS)) {
+    const surahNum = Number(surahStr);
+    const sMeta = SURAH_CATALOG.find((s) => s.number === surahNum);
+    for (const ayah of ayahs) {
+      if (normalizeTurkish(ayah.turkish).includes(normQuery)) {
+        pushMatch({
+          surahNumber: surahNum,
+          surahName: sMeta?.nameTr ?? `Sure ${surahNum}`,
+          ayahNumber: ayah.numberInSurah,
+          text: ayah.turkish,
+          source: 'offline',
+        });
+      }
+    }
+  }
+
+  return matches;
+}
+
+export async function precacheAllSurahs(
+  onProgress: (completedCount: number, totalCount: number) => void,
+  signal?: AbortSignal
+): Promise<number> {
+  const existingKeys = new Set(await getCachedSurahNumbersFromDb());
+  let completed = existingKeys.size;
+  onProgress(completed, 114);
+
+  const missing = SURAH_CATALOG.map((s) => s.number).filter(
+    (n) => !existingKeys.has(n)
+  );
+
+  const BATCH_SIZE = 4;
+  for (let i = 0; i < missing.length; i += BATCH_SIZE) {
+    if (signal?.aborted) break;
+    const batch = missing.slice(i, i + BATCH_SIZE);
+    await Promise.all(
+      batch.map(async (surahNum) => {
+        if (signal?.aborted) return;
+        try {
+          await fetchSurahContent(surahNum, signal);
+          completed += 1;
+          onProgress(Math.min(114, completed), 114);
+        } catch {
+          // Continue batch even if one item transiently fails
+        }
+      })
+    );
+  }
+
+  const finalKeys = await getCachedSurahNumbersFromDb();
+  onProgress(finalKeys.length, 114);
+  return finalKeys.length;
 }
 
 interface QuranComTimestamp {

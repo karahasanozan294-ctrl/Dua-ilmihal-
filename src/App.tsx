@@ -1036,6 +1036,7 @@ export default function App() {
                 location={location}
                 methodId={methodId}
                 madhabId={madhabId}
+                temkinOffsets={temkinOffsets}
               />
             )}
           </div>
@@ -1195,7 +1196,14 @@ export default function App() {
           </div>
         )}
 
-        {activeSection === 'takvim' && <IslamicDaysCalendar />}
+        {activeSection === 'takvim' && (
+          <IslamicDaysCalendar
+            location={location}
+            methodId={methodId}
+            madhabId={madhabId}
+            temkinOffsets={temkinOffsets}
+          />
+        )}
 
         {activeSection === 'bildirimler' && (
           <NotificationManager

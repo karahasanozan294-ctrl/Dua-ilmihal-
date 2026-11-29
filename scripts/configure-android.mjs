@@ -62,6 +62,7 @@ const receiverSnippets = `
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 
@@ -153,6 +154,13 @@ if (!manifest.includes('LaunchRouterActivity')) {
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
     </application>`
+  );
+}
+
+if (!manifest.includes('android.intent.action.MY_PACKAGE_REPLACED')) {
+  manifest = manifest.replace(
+    '<action android:name="android.intent.action.BOOT_COMPLETED" />',
+    '<action android:name="android.intent.action.BOOT_COMPLETED" />\n                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />'
   );
 }
 
@@ -1237,8 +1245,12 @@ import android.content.Intent;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (intent != null && Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
-            PrayerBarHelper.applyFromStorage(context);
+        if (intent != null) {
+            String action = intent.getAction();
+            if (Intent.ACTION_BOOT_COMPLETED.equals(action)
+                    || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+                PrayerBarHelper.applyFromStorage(context);
+            }
         }
     }
 }
@@ -3301,5 +3313,97 @@ public class WearWatchActivity extends Activity implements SensorEventListener {
   'utf8'
 );
 
-console.log('AndroidManifest.xml, bildirim düzenleri, widgetlar ve WebView-siz native WearWatchActivity başarıyla yapılandırıldı.');
+// 11. Güncelleme Uyumlu APK: Sabit İmza Anahtarı (Keystore) ve Artan Sürüm Kodu
+const gradlePath = path.join(androidRoot, 'app/build.gradle');
+const repoKeystorePath = path.resolve(process.cwd(), 'scripts/mihrab-debug.p12');
+const androidKeystoreDest = path.join(androidRoot, 'app/mihrab-debug.keystore');
+
+if (fs.existsSync(repoKeystorePath)) {
+  fs.copyFileSync(repoKeystorePath, androidKeystoreDest);
+}
+
+if (fs.existsSync(gradlePath)) {
+  let gradle = fs.readFileSync(gradlePath, 'utf8');
+
+  const envVc = Number(process.env.MIHRAB_VERSION_CODE);
+  const autoVersionCode =
+    Number.isInteger(envVc) && envVc >= 2
+      ? envVc
+      : Math.max(2, Math.floor((Date.now() - 1700000000000) / 10000));
+
+  let pkgVersion = '1.0.0';
+  try {
+    const pkg = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8')
+    );
+    if (pkg.version) pkgVersion = String(pkg.version);
+  } catch {
+    // Varsayılan sürümü koru
+  }
+
+  const runSuffix = process.env.GITHUB_RUN_NUMBER
+    ? String(process.env.GITHUB_RUN_NUMBER)
+    : String(autoVersionCode);
+  const versionName = (
+    process.env.MIHRAB_VERSION_NAME || `${pkgVersion}.${runSuffix}`
+  ).replace(/"/g, '');
+
+  gradle = gradle
+    .replace(/versionCode\s*=?\s*\d+/g, `versionCode ${autoVersionCode}`)
+    .replace(/versionName\s*=?\s*"[^"]*"/g, `versionName "${versionName}"`);
+
+  // Önceki enjeksiyonu temizle (idempotent)
+  gradle = gradle.replace(
+    /\s*\/\/ MIHRAB_SIGNING_START[\s\S]*?\/\/ MIHRAB_SIGNING_END\s*/g,
+    '\n'
+  );
+
+  const signingBlock = `
+    // MIHRAB_SIGNING_START
+    signingConfigs {
+        mihrabPersistent {
+            def customPath = System.getenv("MIHRAB_KEYSTORE_PATH")
+            storeFile customPath ? file(customPath) : file("mihrab-debug.keystore")
+            storePassword System.getenv("MIHRAB_KEYSTORE_PASSWORD") ?: "android"
+            keyAlias System.getenv("MIHRAB_KEY_ALIAS") ?: "mihrabdebug"
+            keyPassword System.getenv("MIHRAB_KEY_PASSWORD") ?: "android"
+            storeType System.getenv("MIHRAB_KEYSTORE_TYPE") ?: "PKCS12"
+        }
+    }
+    // MIHRAB_SIGNING_END
+`;
+
+  if (gradle.includes('buildTypes {')) {
+    gradle = gradle.replace('    buildTypes {', `${signingBlock}\n    buildTypes {`);
+  }
+
+  if (!gradle.includes('signingConfigs.mihrabPersistent')) {
+    if (gradle.includes('debug {')) {
+      gradle = gradle.replace(
+        /debug\s*\{/,
+        'debug {\n            signingConfig signingConfigs.mihrabPersistent'
+      );
+    } else {
+      gradle = gradle.replace(
+        /buildTypes\s*\{/,
+        'buildTypes {\n        debug {\n            signingConfig signingConfigs.mihrabPersistent\n        }'
+      );
+    }
+
+    if (gradle.includes('release {')) {
+      gradle = gradle.replace(
+        /release\s*\{/,
+        'release {\n            signingConfig signingConfigs.mihrabPersistent'
+      );
+    }
+  }
+
+  fs.writeFileSync(gradlePath, gradle, 'utf8');
+  console.log(
+    `Güncelleme uyumlu APK ayarlandı: versionCode=${autoVersionCode}, versionName=${versionName}, imza=mihrabPersistent`
+  );
+}
+
+console.log('AndroidManifest.xml, bildirim düzenleri, widgetlar, güncelleme uyumlu sürüm/imza ve native WearWatchActivity başarıyla yapılandırıldı.');
+
 

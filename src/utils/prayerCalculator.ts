@@ -11,6 +11,7 @@ import {
 import {
   CalculationMethodId,
   DailyPrayerSchedule,
+  KerahatWindow,
   LocationInfo,
   MadhabId,
   PrayerKey,
@@ -354,6 +355,47 @@ export function calculateDailySchedule(
     },
   ];
 
+  // Kerâhat Vakitleri (Diyanet / Hanefi fıkhına göre 3 asıl mekruh vakit)
+  const israkEnd =
+    israkDate.getTime() > sunriseDate.getTime()
+      ? israkDate
+      : floorMin(sunriseDate, 45);
+  const istivaStart = floorMin(dhuhrDate, -45);
+  const isfirarStart = floorMin(maghribDate, -45);
+
+  const kerahatWindows: KerahatWindow[] = [
+    {
+      id: 'israk',
+      label: 'Güneş Doğuş (İşrak)',
+      subtitle: 'Güneş – İşrak',
+      startDate: sunriseDate,
+      endDate: israkEnd,
+      startFormatted: formatTimeInZone(sunriseDate, location.timezone),
+      endFormatted: formatTimeInZone(israkEnd, location.timezone),
+      note: 'Güneş doğduktan sonra bir mızrak boyu (~45 dk) yükselene kadar namaz kılınmaz.',
+    },
+    {
+      id: 'istiva',
+      label: 'Öğle Öncesi (İstivâ)',
+      subtitle: 'Zeval Öncesi',
+      startDate: istivaStart,
+      endDate: dhuhrDate,
+      startFormatted: formatTimeInZone(istivaStart, location.timezone),
+      endFormatted: formatTimeInZone(dhuhrDate, location.timezone),
+      note: 'Güneşin tam tepe noktasında olduğu öğle öncesi ~45 dakikalık vakittir; farz ve nafile kılınmaz.',
+    },
+    {
+      id: 'isfirar',
+      label: 'Akşam Öncesi (İsfirâr)',
+      subtitle: 'Gurub Öncesi',
+      startDate: isfirarStart,
+      endDate: maghribDate,
+      startFormatted: formatTimeInZone(isfirarStart, location.timezone),
+      endFormatted: formatTimeInZone(maghribDate, location.timezone),
+      note: 'Güneşin batmaya yüz tuttuğu son ~45 dakikadır; yalnızca o günün kılınmamış ikindi farzı eda edilebilir.',
+    },
+  ];
+
   // Kaaba coordinates: 21.4225° N, 39.8262° E
   const distanceToMeccaKm = calculateHaversineDistanceKm(
     location.latitude,
@@ -382,9 +424,41 @@ export function calculateDailySchedule(
       israk: formatTimeInZone(israkDate, location.timezone),
       asrSani: formatTimeInZone(asrSaniDate, location.timezone),
     },
+    kerahatWindows,
     qiblaAngle,
     qiblaDirectionLabel: getCompassDirectionLabel(qiblaAngle),
     distanceToMeccaKm,
+  };
+}
+
+export interface KerahatStatus {
+  activeWindow: KerahatWindow | null;
+  remainingMinutes: number;
+  nextWindow: KerahatWindow | null;
+}
+
+export function getActiveKerahatStatus(
+  schedule: DailyPrayerSchedule,
+  now: Date
+): KerahatStatus {
+  const nowMs = now.getTime();
+  for (const w of schedule.kerahatWindows) {
+    const startMs = w.startDate.getTime();
+    const endMs = w.endDate.getTime();
+    if (nowMs >= startMs && nowMs < endMs) {
+      return {
+        activeWindow: w,
+        remainingMinutes: Math.max(1, Math.ceil((endMs - nowMs) / 60000)),
+        nextWindow: w,
+      };
+    }
+  }
+  const nextWindow =
+    schedule.kerahatWindows.find((w) => w.startDate.getTime() > nowMs) ?? null;
+  return {
+    activeWindow: null,
+    remainingMinutes: 0,
+    nextWindow,
   };
 }
 
@@ -482,12 +556,15 @@ export function generateMonthlySchedule(
   startDate: Date,
   daysCount: number,
   methodId: CalculationMethodId,
-  madhabId: MadhabId
+  madhabId: MadhabId,
+  temkinOffsets?: Partial<TemkinOffsets>
 ): DailyPrayerSchedule[] {
   const list: DailyPrayerSchedule[] = [];
   for (let i = 0; i < daysCount; i++) {
     const d = new Date(startDate.getTime() + i * 24 * 60 * 60 * 1000);
-    list.push(calculateDailySchedule(location, d, methodId, madhabId));
+    list.push(
+      calculateDailySchedule(location, d, methodId, madhabId, temkinOffsets)
+    );
   }
   return list;
 }
