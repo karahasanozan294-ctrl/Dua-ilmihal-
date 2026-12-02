@@ -52,9 +52,12 @@ import {
   WordTimingSegment,
 } from '../data/quranCatalog';
 import {
+  controlNativeQuran,
+  isNativeAndroid,
+  startNativeQuranQueue,
   stopNativeQuranPlayback,
-  subscribeNativeQuranMediaActions,
-  syncNativeQuranPlayback,
+  subscribeNativeQuranPlaybackState,
+  updateNativeQuranConfig,
 } from '../utils/notifications';
 
 type DisplayMode = 'both' | 'mushaf' | 'turkish' | 'arabic';
@@ -503,9 +506,78 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
     return audioRef.current;
   }, []);
 
+  const nativeTimingRef = useRef<{
+    target: PlayingTarget;
+    isPlaying: boolean;
+    currentTimeSec: number;
+    durationSec: number;
+    updatedAtMs: number;
+  }>({
+    target: null,
+    isPlaying: false,
+    currentTimeSec: 0,
+    durationSec: 0,
+    updatedAtMs: 0,
+  });
+
+  const startNativeTrackingLoop = useCallback(() => {
+    stopTrackingLoop();
+    let lastIdx: number | null = null;
+
+    const tick = () => {
+      const snap = nativeTimingRef.current;
+      if (!snap.isPlaying || snap.target === null) return;
+      if (snap.durationSec > 0) {
+        const elapsed =
+          snap.currentTimeSec +
+          ((performance.now() - snap.updatedAtMs) / 1000) *
+            playbackSpeedRef.current;
+        const clampedPos = Math.min(snap.durationSec, Math.max(0, elapsed));
+        let nextIdx: number | null = null;
+        if (snap.target === 'besmele') {
+          nextIdx = computeActiveWordIndex(
+            clampedPos,
+            snap.durationSec,
+            besmeleWeights.length,
+            besmeleWeights,
+            besmeleTimingsRef.current
+          );
+        } else {
+          const meta = tokenizedAyahsRef.current.get(snap.target);
+          if (meta) {
+            nextIdx = computeActiveWordIndex(
+              clampedPos,
+              snap.durationSec,
+              meta.wordCount,
+              meta.weights,
+              chapterTimingsRef.current[snap.target]
+            );
+          }
+        }
+        if (nextIdx !== lastIdx) {
+          lastIdx = nextIdx;
+          setActiveWordIndex(nextIdx);
+        }
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+
+    rafRef.current = requestAnimationFrame(tick);
+  }, [besmeleWeights, stopTrackingLoop]);
+
   const stopAudio = useCallback(() => {
     playSessionRef.current += 1;
     stopTrackingLoop();
+    nativeTimingRef.current = {
+      target: null,
+      isPlaying: false,
+      currentTimeSec: 0,
+      durationSec: 0,
+      updatedAtMs: 0,
+    };
+    if (isNativeAndroid()) {
+      stopNativeQuranPlayback();
+    }
     if (audioRef.current) {
       const audio = audioRef.current;
       audio.onwaiting = null;
@@ -534,6 +606,29 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
       audioRef.current.playbackRate = playbackSpeed;
     }
   }, [playbackSpeed]);
+
+  useEffect(() => {
+    if (!isNativeAndroid() || playingTarget === null) return;
+    const hasBesmele = selectedSurah !== 1 && selectedSurah !== 9;
+    const offset = hasBesmele ? 1 : 0;
+    const startId = Math.min(repeatStartAyah, repeatEndAyah);
+    const endId = Math.max(repeatStartAyah, repeatEndAyah);
+    updateNativeQuranConfig({
+      autoContinue,
+      repeatMode,
+      repeatStartIndex: Math.max(0, offset + startId - 1),
+      repeatEndIndex: Math.max(0, offset + endId - 1),
+      playbackSpeed,
+    });
+  }, [
+    playingTarget,
+    selectedSurah,
+    autoContinue,
+    repeatMode,
+    repeatStartAyah,
+    repeatEndAyah,
+    playbackSpeed,
+  ]);
 
   // Fetch Surah text
   useEffect(() => {
@@ -755,6 +850,79 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
         setRepeatIteration(1);
       }
 
+      if (isNativeAndroid()) {
+        const sMeta =
+          SURAH_CATALOG.find((s) => s.number === surahNum) ?? SURAH_CATALOG[0];
+        const reciter = getReciterById(reciterId);
+        const tracks: { id: string; title: string; url: string }[] = [];
+        if (surahNum !== 1 && surahNum !== 9) {
+          tracks.push({
+            id: 'besmele',
+            title: `${sMeta.nameTr} Suresi · Besmele`,
+            url: getBesmeleAudioUrl(reciterId),
+          });
+        }
+        const totalAyahs = surahDataRef.current?.ayahs.length ?? sMeta.ayahCount;
+        for (let i = 1; i <= totalAyahs; i++) {
+          tracks.push({
+            id: String(i),
+            title: `${sMeta.nameTr} Suresi · ${i}. Ayet`,
+            url: getAyahAudioUrl(reciterId, surahNum, i),
+          });
+        }
+        const targetId =
+          effectiveTarget === 'besmele' ? 'besmele' : String(effectiveTarget);
+        const startIndex = Math.max(
+          0,
+          tracks.findIndex((t) => t.id === targetId)
+        );
+        const rStart = Math.min(
+          repeatRangeRef.current.start,
+          repeatRangeRef.current.end
+        );
+        const rEnd = Math.max(
+          repeatRangeRef.current.start,
+          repeatRangeRef.current.end
+        );
+        const repeatStartIndex = Math.max(
+          0,
+          tracks.findIndex((t) => t.id === String(rStart))
+        );
+        const repeatEndIndex = Math.max(
+          0,
+          tracks.findIndex((t) => t.id === String(rEnd))
+        );
+
+        setAudioError(null);
+        setPlayingTarget(effectiveTarget);
+        setIsPaused(false);
+        setIsBuffering(true);
+        setActiveWordIndex(0);
+
+        startNativeQuranQueue({
+          tracks,
+          startIndex,
+          artist: reciter.nameTr,
+          album: "Mihrab · Kur'an-ı Kerim",
+          autoContinue: options?.autoAdvanceOverride ?? autoContinueRef.current,
+          repeatMode: repeatModeRef.current,
+          repeatStartIndex,
+          repeatEndIndex,
+          playbackSpeed: playbackSpeedRef.current,
+        }).then((started) => {
+          if (!started) {
+            setPlayingTarget(null);
+            setIsPaused(false);
+            setIsBuffering(false);
+            setActiveWordIndex(null);
+            setAudioError(
+              'Ses oynatıcı başlatılamadı. Lütfen tekrar deneyin.'
+            );
+          }
+        });
+        return;
+      }
+
       playSessionRef.current += 1;
       const sessionId = playSessionRef.current;
       stopTrackingLoop();
@@ -768,10 +936,8 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
       audio.onloadedmetadata = null;
       audio.onended = null;
       audio.onerror = null;
-      audio.pause();
       audio.src = url;
       audio.playbackRate = playbackSpeedRef.current;
-      audio.load();
 
       setAudioError(null);
       setPlayingTarget(effectiveTarget);
@@ -792,7 +958,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
         if (playSessionRef.current === sessionId) setIsPaused(false);
       };
       audio.onpause = () => {
-        if (playSessionRef.current === sessionId && !audio.ended) {
+        if (playSessionRef.current === sessionId && audio.paused && !audio.ended) {
           setIsPaused(true);
         }
       };
@@ -945,29 +1111,47 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
   };
 
   const pauseAudio = useCallback(() => {
+    if (playingTarget === null) return;
+    if (isNativeAndroid()) {
+      setIsPaused(true);
+      controlNativeQuran('pause');
+      return;
+    }
     const audio = audioRef.current;
-    if (!audio || playingTarget === null) return;
+    if (!audio) return;
     setIsPaused(true);
     audio.pause();
   }, [playingTarget]);
 
   const resumeAudio = useCallback(() => {
+    if (playingTarget === null) return;
+    if (isNativeAndroid()) {
+      setIsPaused(false);
+      controlNativeQuran('play');
+      return;
+    }
     const audio = audioRef.current;
-    if (!audio || playingTarget === null) return;
+    if (!audio) return;
     setIsPaused(false);
     audio.play().catch(() => {});
   }, [playingTarget]);
 
   const handleTogglePauseResume = useCallback(() => {
+    if (playingTarget === null) return;
+    if (isNativeAndroid()) {
+      if (isPaused) resumeAudio();
+      else pauseAudio();
+      return;
+    }
     const audio = audioRef.current;
-    if (!audio || playingTarget === null) return;
+    if (!audio) return;
 
     if (audio.paused) {
       resumeAudio();
     } else {
       pauseAudio();
     }
-  }, [playingTarget, pauseAudio, resumeAudio]);
+  }, [playingTarget, isPaused, pauseAudio, resumeAudio]);
 
   const handleToggleSurahAudio = () => {
     if (playingTarget !== null) {
@@ -992,6 +1176,10 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
   const handleStepAyah = useCallback(
     (direction: -1 | 1) => {
       if (!surahData || playingTarget === null) return;
+      if (isNativeAndroid()) {
+        controlNativeQuran(direction === -1 ? 'prev' : 'next');
+        return;
+      }
       if (playingTarget === 'besmele') {
         if (direction === 1) playTarget(1);
         return;
@@ -1027,21 +1215,61 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
   };
 
   useEffect(() => {
-    return subscribeNativeQuranMediaActions((action) => {
-      if (action === 'play') mediaHandlersRef.current.play();
-      else if (action === 'pause') mediaHandlersRef.current.pause();
-      else if (action === 'prev') mediaHandlersRef.current.prev();
-      else if (action === 'next') mediaHandlersRef.current.next();
-      else if (action === 'stop') mediaHandlersRef.current.stop();
+    if (!isNativeAndroid()) return;
+    return subscribeNativeQuranPlaybackState((state) => {
+      if (!state.active || !state.targetId) {
+        stopTrackingLoop();
+        nativeTimingRef.current = {
+          target: null,
+          isPlaying: false,
+          currentTimeSec: 0,
+          durationSec: 0,
+          updatedAtMs: 0,
+        };
+        setPlayingTarget(null);
+        setIsPaused(false);
+        setIsBuffering(false);
+        setActiveWordIndex(null);
+        setRepeatIteration(1);
+        if (state.error) {
+          setAudioError(state.error);
+        }
+        return;
+      }
+
+      const parsedTarget: Exclude<PlayingTarget, null> =
+        state.targetId === 'besmele'
+          ? 'besmele'
+          : Number(state.targetId) || 1;
+
+      nativeTimingRef.current = {
+        target: parsedTarget,
+        isPlaying: Boolean(state.isPlaying && !state.isBuffering),
+        currentTimeSec: Number(state.currentTimeSec) || 0,
+        durationSec: Number(state.durationSec) || 0,
+        updatedAtMs: performance.now(),
+      };
+
+      setAudioError(state.error ?? null);
+      setPlayingTarget(parsedTarget);
+      setIsPaused(!state.isPlaying);
+      setIsBuffering(Boolean(state.isBuffering));
+      setRepeatIteration(state.repeatIteration || 1);
+
+      if (state.isPlaying && !state.isBuffering) {
+        startNativeTrackingLoop();
+      } else {
+        stopTrackingLoop();
+      }
     });
-  }, []);
+  }, [startNativeTrackingLoop, stopTrackingLoop]);
 
   useEffect(() => {
+    if (isNativeAndroid()) return;
     const hasMediaSession =
       typeof navigator !== 'undefined' && 'mediaSession' in navigator;
 
     if (playingTarget === null) {
-      stopNativeQuranPlayback();
       if (hasMediaSession) {
         try {
           navigator.mediaSession.metadata = null;
@@ -1075,15 +1303,6 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
       (playingTarget > 1 || (selectedSurah !== 1 && selectedSurah !== 9));
     const hasNext =
       playingTarget === 'besmele' || playingTarget < currentMeta.ayahCount;
-
-    syncNativeQuranPlayback({
-      title,
-      artist,
-      album,
-      isPlaying: !isPaused,
-      hasPrev,
-      hasNext,
-    });
 
     if (hasMediaSession) {
       try {

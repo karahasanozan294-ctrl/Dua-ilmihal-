@@ -39,18 +39,28 @@ interface MihrabNativePlugin {
   requestPinWidget(options: {
     variant: 'wide' | 'compact';
   }): Promise<{ requested: boolean; reason?: string }>;
-  syncQuranPlayback(options: {
-    title: string;
+  startNativeQuranQueue(options: {
+    tracksJson: string;
+    startIndex: number;
     artist: string;
     album: string;
-    isPlaying: boolean;
-    hasPrev: boolean;
-    hasNext: boolean;
-  }): Promise<{ synced: boolean }>;
-  stopQuranPlayback(): Promise<{ stopped: boolean }>;
+    autoContinue: boolean;
+    repeatMode: string;
+    repeatStartIndex: number;
+    repeatEndIndex: number;
+    playbackSpeed: number;
+  }): Promise<{ started: boolean }>;
+  controlNativeQuran(options: {
+    action: 'play' | 'pause' | 'prev' | 'next' | 'stop' | 'setConfig';
+    autoContinue?: boolean;
+    repeatMode?: string;
+    repeatStartIndex?: number;
+    repeatEndIndex?: number;
+    playbackSpeed?: number;
+  }): Promise<{ ok: boolean }>;
   addListener(
-    eventName: 'quranMediaAction',
-    listenerFunc: (event: { action: string }) => void
+    eventName: 'quranPlaybackState',
+    listenerFunc: (event: NativeQuranPlaybackState) => void
   ): Promise<PluginListenerHandle>;
 }
 
@@ -151,29 +161,82 @@ export function updateWindowsTraySummary(summary: string): void {
   }
 }
 
-export type QuranMediaAction = 'play' | 'pause' | 'prev' | 'next' | 'stop';
-
-export interface NativeQuranPlaybackPayload {
+export interface NativeQuranQueueTrack {
+  id: string;
   title: string;
-  artist: string;
-  album?: string;
-  isPlaying: boolean;
-  hasPrev: boolean;
-  hasNext: boolean;
+  url: string;
 }
 
-export function syncNativeQuranPlayback(
-  payload: NativeQuranPlaybackPayload
+export interface NativeQuranQueueOptions {
+  tracks: NativeQuranQueueTrack[];
+  startIndex: number;
+  artist: string;
+  album?: string;
+  autoContinue: boolean;
+  repeatMode: string;
+  repeatStartIndex: number;
+  repeatEndIndex: number;
+  playbackSpeed: number;
+}
+
+export interface NativeQuranPlaybackState {
+  active: boolean;
+  targetId: string | null;
+  isPlaying: boolean;
+  isBuffering: boolean;
+  currentTimeSec: number;
+  durationSec: number;
+  repeatIteration: number;
+  error?: string;
+}
+
+export async function startNativeQuranQueue(
+  options: NativeQuranQueueOptions
+): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    const res = await MihrabNativeNotifications.startNativeQuranQueue({
+      tracksJson: JSON.stringify(options.tracks),
+      startIndex: options.startIndex,
+      artist: options.artist,
+      album: options.album ?? "Mihrab · Kur'an-ı Kerim",
+      autoContinue: options.autoContinue,
+      repeatMode: options.repeatMode,
+      repeatStartIndex: options.repeatStartIndex,
+      repeatEndIndex: options.repeatEndIndex,
+      playbackSpeed: options.playbackSpeed,
+    });
+    return Boolean(res?.started);
+  } catch {
+    return false;
+  }
+}
+
+export function controlNativeQuran(
+  action: 'play' | 'pause' | 'prev' | 'next' | 'stop'
 ): void {
   if (!isNativeAndroid()) return;
   try {
-    MihrabNativeNotifications.syncQuranPlayback({
-      title: payload.title,
-      artist: payload.artist,
-      album: payload.album ?? "Mihrab · Kur'an-ı Kerim",
-      isPlaying: payload.isPlaying,
-      hasPrev: payload.hasPrev,
-      hasNext: payload.hasNext,
+    MihrabNativeNotifications.controlNativeQuran({ action }).catch(
+      () => undefined
+    );
+  } catch {
+    // Ignore native bridge errors
+  }
+}
+
+export function updateNativeQuranConfig(config: {
+  autoContinue: boolean;
+  repeatMode: string;
+  repeatStartIndex: number;
+  repeatEndIndex: number;
+  playbackSpeed: number;
+}): void {
+  if (!isNativeAndroid()) return;
+  try {
+    MihrabNativeNotifications.controlNativeQuran({
+      action: 'setConfig',
+      ...config,
     }).catch(() => undefined);
   } catch {
     // Ignore native bridge errors
@@ -181,16 +244,11 @@ export function syncNativeQuranPlayback(
 }
 
 export function stopNativeQuranPlayback(): void {
-  if (!isNativeAndroid()) return;
-  try {
-    MihrabNativeNotifications.stopQuranPlayback().catch(() => undefined);
-  } catch {
-    // Ignore native bridge errors
-  }
+  controlNativeQuran('stop');
 }
 
-export function subscribeNativeQuranMediaActions(
-  handler: (action: QuranMediaAction) => void
+export function subscribeNativeQuranPlaybackState(
+  handler: (state: NativeQuranPlaybackState) => void
 ): () => void {
   if (!isNativeAndroid()) {
     return () => {};
@@ -200,16 +258,9 @@ export function subscribeNativeQuranMediaActions(
   let handle: PluginListenerHandle | null = null;
 
   try {
-    MihrabNativeNotifications.addListener('quranMediaAction', (event) => {
-      const action = event?.action;
-      if (
-        action === 'play' ||
-        action === 'pause' ||
-        action === 'prev' ||
-        action === 'next' ||
-        action === 'stop'
-      ) {
-        handler(action);
+    MihrabNativeNotifications.addListener('quranPlaybackState', (event) => {
+      if (event) {
+        handler(event);
       }
     })
       .then((listenerHandle) => {
