@@ -32,6 +32,14 @@ const rootPkg = JSON.parse(
   fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')
 );
 
+const [maj = '1', min = '0'] = String(rootPkg.version || '1.0.0').split('.');
+const envRun = Number(process.env.GITHUB_RUN_NUMBER);
+const patchNum =
+  Number.isInteger(envRun) && envRun > 0
+    ? envRun % 65000
+    : Math.max(1, Math.floor((Date.now() - 1700000000000) / 60000) % 65000);
+const stageVersion = `${maj}.${min}.${patchNum}`;
+
 fs.rmSync(stageDir, { recursive: true, force: true });
 fs.rmSync(releaseDir, { recursive: true, force: true });
 fs.mkdirSync(stageDir, { recursive: true });
@@ -42,8 +50,9 @@ fs.cpSync(electronDir, path.join(stageDir, 'electron'), { recursive: true });
 const stagePkg = {
   name: 'mihrab-namaz-vakti',
   productName: 'Mihrab',
-  version: rootPkg.version || '1.0.0',
-  description: 'Mihrab Namaz Vakitleri, Kıble Pusulası ve İslami Kitaplık',
+  version: stageVersion,
+  description:
+    'Mihrab Namaz Vakitleri, Kerâhat Takibi, Ramazan İmsakiyesi, Kıble Pusulası ve Kur’an-ı Kerim',
   author: 'Mihrab',
   main: 'electron/main.cjs',
 };
@@ -75,10 +84,22 @@ const builderConfig = {
         target: 'portable',
         arch: ['x64'],
       },
+      {
+        target: 'nsis',
+        arch: ['x64'],
+      },
     ],
   },
   portable: {
     artifactName: 'Mihrab-Windows-Portable.exe',
+  },
+  nsis: {
+    oneClick: false,
+    allowToChangeInstallationDirectory: true,
+    createDesktopShortcut: true,
+    createStartMenuShortcut: true,
+    shortcutName: 'Mihrab',
+    artifactName: 'Mihrab-Windows-Kurulum.exe',
   },
 };
 
@@ -91,7 +112,7 @@ fs.writeFileSync(
 
 try {
   execSync(
-    `npx electron-builder --config "${stageConfigPath}" --win portable --publish never`,
+    `npx electron-builder --config "${stageConfigPath}" --win portable nsis --publish never`,
     {
       stdio: 'inherit',
       env: {
@@ -104,10 +125,18 @@ try {
   fs.rmSync(stageDir, { recursive: true, force: true });
 }
 
-const outExe = path.join(releaseDir, 'Mihrab-Windows-Portable.exe');
-if (!fs.existsSync(outExe)) {
-  console.error('Beklenen EXE dosyası oluşturulamadı:', outExe);
+const outPortable = path.join(releaseDir, 'Mihrab-Windows-Portable.exe');
+const outInstaller = path.join(releaseDir, 'Mihrab-Windows-Kurulum.exe');
+
+if (!fs.existsSync(outPortable) || !fs.existsSync(outInstaller)) {
+  console.error('Beklenen Windows EXE dosyaları oluşturulamadı:', {
+    outPortable,
+    outInstaller,
+  });
   process.exit(1);
 }
 
-console.log('Windows EXE başarıyla oluşturuldu:', outExe);
+console.log(`Windows EXE (v${stageVersion}) başarıyla oluşturuldu:`, {
+  portable: outPortable,
+  installer: outInstaller,
+});

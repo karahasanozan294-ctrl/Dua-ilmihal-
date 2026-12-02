@@ -421,12 +421,18 @@ export default function App() {
     permissionState,
   ]);
 
-  // Reflect next prayer countdown in browser tab title and Windows tray tooltip
+  // Reflect next prayer countdown & active Kerahat status in browser tab title and Windows tray tooltip
   useEffect(() => {
-    const label = `${nextStatus.nextPrayer.label} ${nextStatus.nextPrayer.formattedTime} (${nextStatus.countdownFormatted}) · Mihrab`;
+    const kStatus = getActiveKerahatStatus(schedule, now);
+    const kerahatSuffix = kStatus.activeWindow
+      ? ` · Kerâhat (${kStatus.remainingMinutes} dk)`
+      : '';
+    const label = `${nextStatus.nextPrayer.label} ${nextStatus.nextPrayer.formattedTime} (${nextStatus.countdownFormatted})${kerahatSuffix} · Mihrab`;
     document.title = label;
-    updateWindowsTraySummary(`Mihrab · ${location.name} · ${label.replace(' · Mihrab', '')}`);
-  }, [nextStatus, location.name]);
+    updateWindowsTraySummary(
+      `Mihrab · ${location.name} · ${label.replace(' · Mihrab', '')}`
+    );
+  }, [nextStatus, schedule, now, location.name]);
 
   // Check and dispatch scheduled prayer notifications
   useEffect(() => {

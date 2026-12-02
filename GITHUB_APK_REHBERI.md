@@ -27,13 +27,14 @@ Bu proje **Capacitor** ve **GitHub Actions** ile doğrudan GitHub üzerinden And
 
 ## Windows Masaüstü (.exe) Oluşturma
 
-Projeye ayrıca Windows 10/11 için kurulum gerektirmeyen tek dosya **`.exe`** (`Mihrab-Windows-Portable.exe`) derleme desteği de eklenmiştir:
+Projeye ayrıca Windows 10/11 için hem kurulum gerektirmeyen tek dosya **`.exe`** (`Mihrab-Windows-Portable.exe`) hem de mevcut sürümü ayarları koruyarak güncelleyen kurulum dosyası (`Mihrab-Windows-Kurulum.exe`) desteği eklenmiştir:
 
-- **Yapılandırılan Dosyalar**: `electron/main.cjs`, `electron/preload.cjs`, `electron-builder.json`, `.github/workflows/build-windows-exe.yml`
-- **Özellikler**: Tüm namaz vakitleri, Kıble pusulası, Zikirmatik, Kur’an-ı Kerim, Hak Dini Tefsiri, Riyâzu’s-Sâlihîn, Muhtasar İlmihal ve 240 sayfalık PDF kitaplık **çevrimdışı** çalışır; Windows sistem tepsisinde (saatin yanında) sıradaki vakit geri sayımını gösterir ve Windows bildirim merkezinden uyarı gönderir.
-- **GitHub Actions ile `.exe` Alma**:
+- **Yapılandırılan Dosyalar**: `electron/main.cjs`, `electron/preload.cjs`, `electron-builder.json`, `scripts/build-windows-exe.mjs`, `.github/workflows/build-windows-exe.yml`
+- **Özellikler**: Tüm namaz vakitleri, canlı **Kerâhat vakitleri** (İşrak, İstivâ, İsfirâr), kapsamlı **Hicri/Miladi Takvim**, **Ramazan İmsakiyesi A4 PDF indirme** (doğrudan `İndirilenler` klasörüne kaydedilir), Kıble pusulası, Zikirmatik, kapsamlı Kur’an-ı Kerim (114 sure, 20 Kurra Hafız, kelime takibi), Hak Dini Tefsiri, Riyâzu’s-Sâlihîn, Muhtasar İlmihal ve 240 sayfalık PDF kitaplık **çevrimdışı** çalışır. Windows sistem tepsisinde sıradaki vakti/kerâhat durumunu gösterir ve Masaüstü Mini Widget penceresi sunar.
+- **GitHub Actions ile `.exe` Alma ve Güncelleme**:
   1. Deponuzdaki **Actions** sekmesinden **Windows EXE Oluştur** iş akışını çalıştırın (veya `main`/`master` dalına yüklediğinizde otomatik çalışır).
-  2. Tamamlandığında **Artifacts** bölümünden **`Mihrab-Windows-EXE`** dosyasını indirin ve içindeki **`Mihrab-Windows-Portable.exe`** dosyasına çift tıklayarak doğrudan çalıştırın.
+  2. Tamamlandığında **Artifacts** bölümünden **`Mihrab-Windows-EXE`** paketini indirin.
+  3. Kurulumsuz kullanım için **`Mihrab-Windows-Portable.exe`** dosyasına çift tıklayabilir, Başlat Menüsü/Masaüstü kısayolu ile kurulum ve sonraki sürümlerde üzerine güncelleyerek devam etmek için **`Mihrab-Windows-Kurulum.exe`** dosyasını çalıştırabilirsiniz (kayıtlı şehir, temkin ve notlarınız korunur).
 
 ---
 

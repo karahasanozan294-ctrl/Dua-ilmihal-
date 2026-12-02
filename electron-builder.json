@@ -19,10 +19,22 @@
       {
         "target": "portable",
         "arch": ["x64"]
+      },
+      {
+        "target": "nsis",
+        "arch": ["x64"]
       }
     ]
   },
   "portable": {
     "artifactName": "Mihrab-Windows-Portable.exe"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Mihrab",
+    "artifactName": "Mihrab-Windows-Kurulum.exe"
   }
 }

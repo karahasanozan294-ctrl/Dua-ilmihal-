@@ -6,6 +6,7 @@ const {
   nativeImage,
   Notification,
   protocol,
+  session,
   shell,
 } = require('electron');
 const { Tray } = require('electron');
@@ -214,10 +215,10 @@ function createWidgetWindow() {
   }
 
   widgetWindow = new BrowserWindow({
-    width: 348,
-    height: 236,
-    minWidth: 280,
-    minHeight: 196,
+    width: 356,
+    height: 268,
+    minWidth: 290,
+    minHeight: 224,
     frame: false,
     resizable: true,
     alwaysOnTop: true,
@@ -303,6 +304,39 @@ app.whenReady().then(() => {
   registerDistProtocol();
   createWindow();
   createTray();
+
+  session.defaultSession.on('will-download', (_event, item) => {
+    try {
+      const downloadsDir = app.getPath('downloads');
+      const suggested = item.getFilename() || 'mihrab-dosya';
+      const parsed = path.parse(suggested);
+      let destPath = path.join(downloadsDir, suggested);
+      let counter = 1;
+      while (fs.existsSync(destPath)) {
+        destPath = path.join(
+          downloadsDir,
+          `${parsed.name}-${counter}${parsed.ext}`
+        );
+        counter += 1;
+      }
+      item.setSavePath(destPath);
+      item.once('done', (_doneEvent, state) => {
+        if (state === 'completed' && Notification.isSupported()) {
+          const notif = new Notification({
+            title: 'Mihrab · Dosya Kaydedildi',
+            body: `${path.basename(destPath)} İndirilenler klasörüne kaydedildi.`,
+            icon: ICON_PNG,
+          });
+          notif.on('click', () => {
+            shell.showItemInFolder(destPath);
+          });
+          notif.show();
+        }
+      });
+    } catch {
+      // Varsayılan indirme diyaloğunu kullan
+    }
+  });
 
   ipcMain.on('mihrab:tray-summary', (_event, summary) => {
     if (tray && typeof summary === 'string') {

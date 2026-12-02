@@ -1,4 +1,8 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import {
+  Capacitor,
+  PluginListenerHandle,
+  registerPlugin,
+} from '@capacitor/core';
 import { DailyPrayerSchedule, NotificationSettings } from '../types/prayer';
 
 export type NotificationPermissionState =
@@ -35,6 +39,19 @@ interface MihrabNativePlugin {
   requestPinWidget(options: {
     variant: 'wide' | 'compact';
   }): Promise<{ requested: boolean; reason?: string }>;
+  syncQuranPlayback(options: {
+    title: string;
+    artist: string;
+    album: string;
+    isPlaying: boolean;
+    hasPrev: boolean;
+    hasNext: boolean;
+  }): Promise<{ synced: boolean }>;
+  stopQuranPlayback(): Promise<{ stopped: boolean }>;
+  addListener(
+    eventName: 'quranMediaAction',
+    listenerFunc: (event: { action: string }) => void
+  ): Promise<PluginListenerHandle>;
 }
 
 const MihrabNativeNotifications =
@@ -132,6 +149,88 @@ export function updateWindowsTraySummary(summary: string): void {
   } catch {
     // Ignore bridge errors
   }
+}
+
+export type QuranMediaAction = 'play' | 'pause' | 'prev' | 'next' | 'stop';
+
+export interface NativeQuranPlaybackPayload {
+  title: string;
+  artist: string;
+  album?: string;
+  isPlaying: boolean;
+  hasPrev: boolean;
+  hasNext: boolean;
+}
+
+export function syncNativeQuranPlayback(
+  payload: NativeQuranPlaybackPayload
+): void {
+  if (!isNativeAndroid()) return;
+  try {
+    MihrabNativeNotifications.syncQuranPlayback({
+      title: payload.title,
+      artist: payload.artist,
+      album: payload.album ?? "Mihrab · Kur'an-ı Kerim",
+      isPlaying: payload.isPlaying,
+      hasPrev: payload.hasPrev,
+      hasNext: payload.hasNext,
+    }).catch(() => undefined);
+  } catch {
+    // Ignore native bridge errors
+  }
+}
+
+export function stopNativeQuranPlayback(): void {
+  if (!isNativeAndroid()) return;
+  try {
+    MihrabNativeNotifications.stopQuranPlayback().catch(() => undefined);
+  } catch {
+    // Ignore native bridge errors
+  }
+}
+
+export function subscribeNativeQuranMediaActions(
+  handler: (action: QuranMediaAction) => void
+): () => void {
+  if (!isNativeAndroid()) {
+    return () => {};
+  }
+
+  let disposed = false;
+  let handle: PluginListenerHandle | null = null;
+
+  try {
+    MihrabNativeNotifications.addListener('quranMediaAction', (event) => {
+      const action = event?.action;
+      if (
+        action === 'play' ||
+        action === 'pause' ||
+        action === 'prev' ||
+        action === 'next' ||
+        action === 'stop'
+      ) {
+        handler(action);
+      }
+    })
+      .then((listenerHandle) => {
+        if (disposed) {
+          listenerHandle.remove().catch(() => undefined);
+        } else {
+          handle = listenerHandle;
+        }
+      })
+      .catch(() => undefined);
+  } catch {
+    // Ignore bridge listener errors
+  }
+
+  return () => {
+    disposed = true;
+    if (handle) {
+      handle.remove().catch(() => undefined);
+      handle = null;
+    }
+  };
 }
 
 export function isNativeAndroid(): boolean {

@@ -30,15 +30,18 @@ jobs:
       - name: Electron ve paketleyiciyi kur
         run: npm install --no-save --legacy-peer-deps electron@^35.0.0 electron-builder@^25.1.8 --no-audit --no-fund
 
-      - name: Taşınabilir Windows EXE oluştur
-        run: node scripts/build-windows-exe.mjs
+      - name: Windows EXE (Taşınabilir + Güncellenebilir Kurulum) oluştur
         env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: node scripts/build-windows-exe.mjs
 
-      - name: EXE dosyasını GitHub Artifact olarak yükle
+      - name: EXE dosyalarını GitHub Artifact olarak yükle
         uses: actions/upload-artifact@v6
         with:
           name: Mihrab-Windows-EXE
-          path: release/Mihrab-Windows-Portable.exe
+          path: |
+            release/Mihrab-Windows-Portable.exe
+            release/Mihrab-Windows-Kurulum.exe
           if-no-files-found: error
           retention-days: 30

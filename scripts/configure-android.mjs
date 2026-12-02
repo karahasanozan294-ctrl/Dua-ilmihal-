@@ -26,6 +26,9 @@ const requiredPermissions = [
   '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
   '<uses-permission android:name="android.permission.VIBRATE" />',
   '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
+  '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+  '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />',
+  '<uses-permission android:name="android.permission.WAKE_LOCK" />',
 ];
 
 for (const perm of requiredPermissions) {
@@ -161,6 +164,18 @@ if (!manifest.includes('android.intent.action.MY_PACKAGE_REPLACED')) {
   manifest = manifest.replace(
     '<action android:name="android.intent.action.BOOT_COMPLETED" />',
     '<action android:name="android.intent.action.BOOT_COMPLETED" />\n                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />'
+  );
+}
+
+if (!manifest.includes('QuranPlaybackService')) {
+  manifest = manifest.replace(
+    '</application>',
+    `
+        <service
+            android:name=".QuranPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+    </application>`
   );
 }
 
@@ -1258,15 +1273,465 @@ public class BootReceiver extends BroadcastReceiver {
   'utf8'
 );
 
+// 7.5. Foreground Media Service: QuranPlaybackService.java
+fs.writeFileSync(
+  path.join(javaPkgDir, 'QuranPlaybackService.java'),
+  `package com.mihrab.namazvakti;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.PowerManager;
+import android.support.v4.media.MediaMetadataCompat;
+import android.support.v4.media.session.MediaSessionCompat;
+import android.support.v4.media.session.PlaybackStateCompat;
+
+import androidx.annotation.Nullable;
+import androidx.core.app.NotificationCompat;
+import androidx.media.app.NotificationCompat.MediaStyle;
+
+public class QuranPlaybackService extends Service {
+    public static final String ACTION_SYNC = "com.mihrab.namazvakti.QURAN_SYNC";
+    public static final String ACTION_PREV = "com.mihrab.namazvakti.QURAN_PREV";
+    public static final String ACTION_TOGGLE = "com.mihrab.namazvakti.QURAN_TOGGLE";
+    public static final String ACTION_NEXT = "com.mihrab.namazvakti.QURAN_NEXT";
+    public static final String ACTION_STOP = "com.mihrab.namazvakti.QURAN_STOP";
+    public static final String ACTION_STOP_SERVICE = "com.mihrab.namazvakti.QURAN_STOP_SERVICE";
+
+    public static final String CHANNEL_QURAN_ID = "mihrab_quran_playback";
+    public static final int QURAN_NOTIFICATION_ID = 1003;
+
+    private static volatile boolean sessionActive = false;
+
+    public static boolean isSessionActive() {
+        return sessionActive;
+    }
+
+    private MediaSessionCompat mediaSession;
+    private PowerManager.WakeLock wakeLock;
+    private AudioManager audioManager;
+    private AudioFocusRequest audioFocusRequest;
+    private BroadcastReceiver noisyReceiver;
+    private boolean noisyReceiverRegistered = false;
+    private Bitmap appArtwork;
+
+    private String currentTitle = "Kur'an-ı Kerim";
+    private String currentArtist = "Mihrab";
+    private String currentAlbum = "Mihrab · Kur'an-ı Kerim";
+    private boolean currentIsPlaying = false;
+    private boolean currentHasPrev = false;
+    private boolean currentHasNext = true;
+
+    private final AudioManager.OnAudioFocusChangeListener focusListener = focusChange -> {
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS
+                || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            if (currentIsPlaying) {
+                currentIsPlaying = false;
+                updateNotificationAndSession();
+                MihrabNotificationPlugin.dispatchQuranMediaAction("pause");
+            }
+        } else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
+            if (!currentIsPlaying && sessionActive) {
+                currentIsPlaying = true;
+                updateNotificationAndSession();
+                MihrabNotificationPlugin.dispatchQuranMediaAction("play");
+            }
+        }
+    };
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        ensureChannel();
+        audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+
+        try {
+            appArtwork = BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher);
+        } catch (Throwable ignored) {
+            appArtwork = null;
+        }
+
+        mediaSession = new MediaSessionCompat(this, "MihrabQuranMedia");
+        mediaSession.setCallback(new MediaSessionCompat.Callback() {
+            @Override
+            public void onPlay() {
+                currentIsPlaying = true;
+                requestAudioFocus();
+                updateWakeLock(true);
+                updateNotificationAndSession();
+                MihrabNotificationPlugin.dispatchQuranMediaAction("play");
+            }
+
+            @Override
+            public void onPause() {
+                currentIsPlaying = false;
+                updateWakeLock(false);
+                updateNotificationAndSession();
+                MihrabNotificationPlugin.dispatchQuranMediaAction("pause");
+            }
+
+            @Override
+            public void onSkipToPrevious() {
+                if (currentHasPrev) {
+                    MihrabNotificationPlugin.dispatchQuranMediaAction("prev");
+                }
+            }
+
+            @Override
+            public void onSkipToNext() {
+                if (currentHasNext) {
+                    MihrabNotificationPlugin.dispatchQuranMediaAction("next");
+                }
+            }
+
+            @Override
+            public void onStop() {
+                MihrabNotificationPlugin.dispatchQuranMediaAction("stop");
+                stopServiceCleanly();
+            }
+        });
+        mediaSession.setActive(true);
+
+        noisyReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (intent != null && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
+                    if (currentIsPlaying) {
+                        currentIsPlaying = false;
+                        updateWakeLock(false);
+                        updateNotificationAndSession();
+                        MihrabNotificationPlugin.dispatchQuranMediaAction("pause");
+                    }
+                }
+            }
+        };
+        IntentFilter noisyFilter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(noisyReceiver, noisyFilter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(noisyReceiver, noisyFilter);
+        }
+        noisyReceiverRegistered = true;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null) {
+            return START_NOT_STICKY;
+        }
+
+        String action = intent.getAction();
+        if (ACTION_STOP_SERVICE.equals(action)) {
+            stopServiceCleanly();
+            return START_NOT_STICKY;
+        }
+        if (ACTION_STOP.equals(action)) {
+            MihrabNotificationPlugin.dispatchQuranMediaAction("stop");
+            stopServiceCleanly();
+            return START_NOT_STICKY;
+        }
+        if (ACTION_PREV.equals(action)) {
+            if (currentHasPrev) {
+                MihrabNotificationPlugin.dispatchQuranMediaAction("prev");
+            }
+            return START_STICKY;
+        }
+        if (ACTION_NEXT.equals(action)) {
+            if (currentHasNext) {
+                MihrabNotificationPlugin.dispatchQuranMediaAction("next");
+            }
+            return START_STICKY;
+        }
+        if (ACTION_TOGGLE.equals(action)) {
+            boolean nextPlaying = !currentIsPlaying;
+            currentIsPlaying = nextPlaying;
+            if (nextPlaying) {
+                requestAudioFocus();
+            }
+            updateWakeLock(nextPlaying);
+            updateNotificationAndSession();
+            MihrabNotificationPlugin.dispatchQuranMediaAction(nextPlaying ? "play" : "pause");
+            return START_STICKY;
+        }
+
+        // ACTION_SYNC
+        String title = intent.getStringExtra("title");
+        String artist = intent.getStringExtra("artist");
+        String album = intent.getStringExtra("album");
+        if (title != null && !title.isEmpty()) currentTitle = title;
+        if (artist != null && !artist.isEmpty()) currentArtist = artist;
+        if (album != null && !album.isEmpty()) currentAlbum = album;
+        currentIsPlaying = intent.getBooleanExtra("isPlaying", true);
+        currentHasPrev = intent.getBooleanExtra("hasPrev", false);
+        currentHasNext = intent.getBooleanExtra("hasNext", true);
+
+        sessionActive = true;
+        if (currentIsPlaying) {
+            requestAudioFocus();
+        }
+        updateWakeLock(currentIsPlaying);
+        updateNotificationAndSession();
+        return START_STICKY;
+    }
+
+    private void ensureChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm == null) return;
+            NotificationChannel ch = new NotificationChannel(
+                CHANNEL_QURAN_ID,
+                "Kur'an-ı Kerim Sesli Oynatıcı",
+                NotificationManager.IMPORTANCE_LOW
+            );
+            ch.setDescription("Ekran kilitliyken Kur'an-ı Kerim tilavetini sürdürür ve bildirim çubuğunda oynatma kontrollerini gösterir.");
+            ch.setShowBadge(false);
+            ch.setSound(null, null);
+            ch.enableVibration(false);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            nm.createNotificationChannel(ch);
+        }
+    }
+
+    private void requestAudioFocus() {
+        if (audioManager == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (audioFocusRequest == null) {
+                    AudioAttributes attrs = new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build();
+                    audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                        .setAudioAttributes(attrs)
+                        .setOnAudioFocusChangeListener(focusListener)
+                        .setAcceptsDelayedFocusGain(true)
+                        .build();
+                }
+                audioManager.requestAudioFocus(audioFocusRequest);
+            } else {
+                audioManager.requestAudioFocus(
+                    focusListener,
+                    AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN
+                );
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void abandonAudioFocus() {
+        if (audioManager == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && audioFocusRequest != null) {
+                audioManager.abandonAudioFocusRequest(audioFocusRequest);
+            } else {
+                audioManager.abandonAudioFocus(focusListener);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void updateWakeLock(boolean active) {
+        try {
+            if (active) {
+                if (wakeLock == null) {
+                    PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                    if (pm != null) {
+                        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Mihrab:QuranPlaybackWakeLock");
+                        wakeLock.setReferenceCounted(false);
+                    }
+                }
+                if (wakeLock != null && !wakeLock.isHeld()) {
+                    wakeLock.acquire(4 * 60 * 60 * 1000L);
+                }
+            } else if (wakeLock != null && wakeLock.isHeld()) {
+                wakeLock.release();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private PendingIntent serviceActionIntent(String action, int requestCode) {
+        Intent i = new Intent(this, QuranPlaybackService.class);
+        i.setAction(action);
+        return PendingIntent.getService(
+            this,
+            requestCode,
+            i,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+    }
+
+    private void updateNotificationAndSession() {
+        if (mediaSession != null) {
+            MediaMetadataCompat.Builder metaBuilder = new MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, currentTitle)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, currentArtist)
+                .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, currentAlbum)
+                .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, currentTitle)
+                .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, currentArtist);
+            if (appArtwork != null) {
+                metaBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, appArtwork);
+            }
+            mediaSession.setMetadata(metaBuilder.build());
+
+            long actions = PlaybackStateCompat.ACTION_PLAY
+                | PlaybackStateCompat.ACTION_PAUSE
+                | PlaybackStateCompat.ACTION_PLAY_PAUSE
+                | PlaybackStateCompat.ACTION_STOP;
+            if (currentHasPrev) actions |= PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS;
+            if (currentHasNext) actions |= PlaybackStateCompat.ACTION_SKIP_TO_NEXT;
+
+            int state = currentIsPlaying
+                ? PlaybackStateCompat.STATE_PLAYING
+                : PlaybackStateCompat.STATE_PAUSED;
+
+            mediaSession.setPlaybackState(
+                new PlaybackStateCompat.Builder()
+                    .setActions(actions)
+                    .setState(state, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1.0f)
+                    .build()
+            );
+        }
+
+        Intent launchIntent = new Intent(this, LaunchRouterActivity.class);
+        launchIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent launchPi = PendingIntent.getActivity(
+            this,
+            6001,
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        PendingIntent prevPi = serviceActionIntent(ACTION_PREV, 6002);
+        PendingIntent togglePi = serviceActionIntent(ACTION_TOGGLE, 6003);
+        PendingIntent nextPi = serviceActionIntent(ACTION_NEXT, 6004);
+        PendingIntent stopPi = serviceActionIntent(ACTION_STOP, 6005);
+
+        int toggleIcon = currentIsPlaying
+            ? android.R.drawable.ic_media_pause
+            : android.R.drawable.ic_media_play;
+        String toggleLabel = currentIsPlaying ? "Duraklat" : "Oynat";
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_QURAN_ID)
+            .setSmallIcon(R.drawable.ic_stat_mihrab)
+            .setContentTitle(currentTitle)
+            .setContentText(currentArtist)
+            .setSubText(currentAlbum)
+            .setContentIntent(launchPi)
+            .setDeleteIntent(stopPi)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+            .setOngoing(currentIsPlaying)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .addAction(android.R.drawable.ic_media_previous, "Önceki", prevPi)
+            .addAction(toggleIcon, toggleLabel, togglePi)
+            .addAction(android.R.drawable.ic_media_next, "Sonraki", nextPi)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Kapat", stopPi);
+
+        if (appArtwork != null) {
+            builder.setLargeIcon(appArtwork);
+        }
+
+        if (mediaSession != null) {
+            builder.setStyle(
+                new MediaStyle()
+                    .setMediaSession(mediaSession.getSessionToken())
+                    .setShowActionsInCompactView(0, 1, 2)
+                    .setShowCancelButton(true)
+                    .setCancelButtonIntent(stopPi)
+            );
+        }
+
+        Notification notif = builder.build();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(QURAN_NOTIFICATION_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        } else {
+            startForeground(QURAN_NOTIFICATION_ID, notif);
+        }
+    }
+
+    private void stopServiceCleanly() {
+        sessionActive = false;
+        currentIsPlaying = false;
+        updateWakeLock(false);
+        abandonAudioFocus();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        } else {
+            stopForeground(true);
+        }
+        stopSelf();
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        stopServiceCleanly();
+        super.onTaskRemoved(rootIntent);
+    }
+
+    @Override
+    public void onDestroy() {
+        sessionActive = false;
+        updateWakeLock(false);
+        abandonAudioFocus();
+        if (noisyReceiverRegistered && noisyReceiver != null) {
+            try {
+                unregisterReceiver(noisyReceiver);
+            } catch (Throwable ignored) {
+            }
+            noisyReceiverRegistered = false;
+        }
+        if (mediaSession != null) {
+            try {
+                mediaSession.setActive(false);
+                mediaSession.release();
+            } catch (Throwable ignored) {
+            }
+            mediaSession = null;
+        }
+        super.onDestroy();
+    }
+
+    @Nullable
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+}
+`,
+  'utf8'
+);
+
 // 8. Capacitor Eklentisi: MihrabNotificationPlugin.java
 fs.writeFileSync(
   path.join(javaPkgDir, 'MihrabNotificationPlugin.java'),
   `package com.mihrab.namazvakti;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -1280,6 +1745,8 @@ import com.getcapacitor.annotation.PermissionCallback;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.lang.ref.WeakReference;
+
 @CapacitorPlugin(
     name = "MihrabNotifications",
     permissions = {
@@ -1290,9 +1757,25 @@ import org.json.JSONObject;
     }
 )
 public class MihrabNotificationPlugin extends Plugin {
+    private static volatile WeakReference<MihrabNotificationPlugin> activeInstance = new WeakReference<>(null);
+    private static final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    public static void dispatchQuranMediaAction(String action) {
+        final MihrabNotificationPlugin instance = activeInstance.get();
+        if (instance == null || action == null) return;
+        mainHandler.post(() -> {
+            try {
+                JSObject ret = new JSObject();
+                ret.put("action", action);
+                instance.notifyListeners("quranMediaAction", ret);
+            } catch (Throwable ignored) {
+            }
+        });
+    }
 
     @Override
     public void load() {
+        activeInstance = new WeakReference<>(this);
         PrayerBarHelper.ensureChannels(getContext());
         PrayerBarHelper.applyFromStorage(getContext());
     }
@@ -1441,6 +1924,46 @@ public class MihrabNotificationPlugin extends Plugin {
         call.resolve(ret);
     }
 
+    @PluginMethod
+    public void syncQuranPlayback(PluginCall call) {
+        try {
+            Intent serviceIntent = new Intent(getContext(), QuranPlaybackService.class);
+            serviceIntent.setAction(QuranPlaybackService.ACTION_SYNC);
+            serviceIntent.putExtra("title", call.getString("title", "Kur'an-ı Kerim"));
+            serviceIntent.putExtra("artist", call.getString("artist", "Mihrab"));
+            serviceIntent.putExtra("album", call.getString("album", "Mihrab · Kur'an-ı Kerim"));
+            serviceIntent.putExtra("isPlaying", call.getBoolean("isPlaying", true));
+            serviceIntent.putExtra("hasPrev", call.getBoolean("hasPrev", false));
+            serviceIntent.putExtra("hasNext", call.getBoolean("hasNext", true));
+
+            ContextCompat.startForegroundService(getContext(), serviceIntent);
+            JSObject ret = new JSObject();
+            ret.put("synced", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("synced", false);
+            call.resolve(ret);
+        }
+    }
+
+    @PluginMethod
+    public void stopQuranPlayback(PluginCall call) {
+        try {
+            Intent stopIntent = new Intent(getContext(), QuranPlaybackService.class);
+            stopIntent.setAction(QuranPlaybackService.ACTION_STOP_SERVICE);
+            if (QuranPlaybackService.isSessionActive()) {
+                getContext().startService(stopIntent);
+            } else {
+                getContext().stopService(new Intent(getContext(), QuranPlaybackService.class));
+            }
+        } catch (Exception ignored) {
+        }
+        JSObject ret = new JSObject();
+        ret.put("stopped", true);
+        call.resolve(ret);
+    }
+
     private String resolvePermissionString() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             PermissionState ps = getPermissionState("notifications");
@@ -1506,13 +2029,14 @@ public class MihrabCompactWidgetProvider extends AppWidgetProvider {
   'utf8'
 );
 
-// 10. MainActivity.java içine MihrabNotificationPlugin kaydını ekle
+// 10. MainActivity.java içine MihrabNotificationPlugin kaydını ve ekran kilidi arka plan ses devamlılığını ekle
 const mainActivityPath = path.join(javaPkgDir, 'MainActivity.java');
 fs.writeFileSync(
   mainActivityPath,
   `package com.mihrab.namazvakti;
 
 import android.os.Bundle;
+import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -1520,6 +2044,21 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(MihrabNotificationPlugin.class);
         super.onCreate(savedInstanceState);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
+        }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (QuranPlaybackService.isSessionActive() && getBridge() != null) {
+            WebView webView = getBridge().getWebView();
+            if (webView != null) {
+                webView.onResume();
+                webView.resumeTimers();
+            }
+        }
     }
 }
 `,
@@ -3396,6 +3935,13 @@ if (fs.existsSync(gradlePath)) {
         'release {\n            signingConfig signingConfigs.mihrabPersistent'
       );
     }
+  }
+
+  if (gradle.includes('dependencies {') && !gradle.includes('androidx.media:media')) {
+    gradle = gradle.replace(
+      /dependencies\s*\{/,
+      'dependencies {\n    implementation "androidx.media:media:1.7.0"'
+    );
   }
 
   fs.writeFileSync(gradlePath, gradle, 'utf8');

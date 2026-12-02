@@ -51,6 +51,11 @@ import {
   tokenizeArabicAyah,
   WordTimingSegment,
 } from '../data/quranCatalog';
+import {
+  stopNativeQuranPlayback,
+  subscribeNativeQuranMediaActions,
+  syncNativeQuranPlayback,
+} from '../utils/notifications';
 
 type DisplayMode = 'both' | 'mushaf' | 'turkish' | 'arabic';
 type SidebarTab = 'surah' | 'juz' | 'search' | 'saved';
@@ -488,13 +493,32 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
     }
   }, []);
 
+  const ensureAudioElement = useCallback((): HTMLAudioElement => {
+    if (!audioRef.current) {
+      const audio = new Audio();
+      audio.preload = 'auto';
+      audio.setAttribute('playsinline', '');
+      audioRef.current = audio;
+    }
+    return audioRef.current;
+  }, []);
+
   const stopAudio = useCallback(() => {
     playSessionRef.current += 1;
     stopTrackingLoop();
     if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.removeAttribute('src');
-      audioRef.current.load();
+      const audio = audioRef.current;
+      audio.onwaiting = null;
+      audio.onplaying = null;
+      audio.oncanplay = null;
+      audio.onplay = null;
+      audio.onpause = null;
+      audio.onloadedmetadata = null;
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
     }
     repeatCountRef.current = 1;
     setRepeatIteration(1);
@@ -618,8 +642,28 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
     return () => {
       stopTrackingLoop();
       if (audioRef.current) {
-        audioRef.current.pause();
+        const audio = audioRef.current;
+        audio.onwaiting = null;
+        audio.onplaying = null;
+        audio.oncanplay = null;
+        audio.onplay = null;
+        audio.onpause = null;
+        audio.onloadedmetadata = null;
+        audio.onended = null;
+        audio.onerror = null;
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
         audioRef.current = null;
+      }
+      stopNativeQuranPlayback();
+      if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.metadata = null;
+          navigator.mediaSession.playbackState = 'none';
+        } catch {
+          // Ignore MediaSession cleanup errors
+        }
       }
       precacheAbortRef.current?.abort();
     };
@@ -715,14 +759,19 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
       const sessionId = playSessionRef.current;
       stopTrackingLoop();
 
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
-
-      const audio = new Audio(url);
-      audio.preload = 'auto';
+      const audio = ensureAudioElement();
+      audio.onwaiting = null;
+      audio.onplaying = null;
+      audio.oncanplay = null;
+      audio.onplay = null;
+      audio.onpause = null;
+      audio.onloadedmetadata = null;
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.src = url;
       audio.playbackRate = playbackSpeedRef.current;
-      audioRef.current = audio;
+      audio.load();
 
       setAudioError(null);
       setPlayingTarget(effectiveTarget);
@@ -738,6 +787,34 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
       };
       audio.oncanplay = () => {
         if (playSessionRef.current === sessionId) setIsBuffering(false);
+      };
+      audio.onplay = () => {
+        if (playSessionRef.current === sessionId) setIsPaused(false);
+      };
+      audio.onpause = () => {
+        if (playSessionRef.current === sessionId && !audio.ended) {
+          setIsPaused(true);
+        }
+      };
+      audio.onloadedmetadata = () => {
+        if (playSessionRef.current !== sessionId) return;
+        if (
+          typeof navigator !== 'undefined' &&
+          'mediaSession' in navigator &&
+          typeof navigator.mediaSession.setPositionState === 'function' &&
+          Number.isFinite(audio.duration) &&
+          audio.duration > 0
+        ) {
+          try {
+            navigator.mediaSession.setPositionState({
+              duration: audio.duration,
+              playbackRate: audio.playbackRate || 1,
+              position: Math.min(audio.currentTime || 0, audio.duration),
+            });
+          } catch {
+            // Ignore unsupported position state errors
+          }
+        }
       };
 
       audio.onended = () => {
@@ -857,7 +934,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
         setActiveWordIndex(null);
       });
     },
-    [startTrackingLoop, stopTrackingLoop]
+    [ensureAudioElement, startTrackingLoop, stopTrackingLoop]
   );
 
   const handleSelectReciter = (nextReciterId: string) => {
@@ -867,18 +944,30 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
     }
   };
 
-  const handleTogglePauseResume = () => {
+  const pauseAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || playingTarget === null) return;
+    setIsPaused(true);
+    audio.pause();
+  }, [playingTarget]);
+
+  const resumeAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || playingTarget === null) return;
+    setIsPaused(false);
+    audio.play().catch(() => {});
+  }, [playingTarget]);
+
+  const handleTogglePauseResume = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || playingTarget === null) return;
 
     if (audio.paused) {
-      setIsPaused(false);
-      audio.play().catch(() => {});
+      resumeAudio();
     } else {
-      setIsPaused(true);
-      audio.pause();
+      pauseAudio();
     }
-  };
+  }, [playingTarget, pauseAudio, resumeAudio]);
 
   const handleToggleSurahAudio = () => {
     if (playingTarget !== null) {
@@ -900,24 +989,144 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
     }
   };
 
-  const handleStepAyah = (direction: -1 | 1) => {
-    if (!surahData || playingTarget === null) return;
-    if (playingTarget === 'besmele') {
-      if (direction === 1) playTarget(1);
-      return;
-    }
-    const targetNum = playingTarget + direction;
-    if (targetNum < 1) {
-      if (selectedSurah !== 1 && selectedSurah !== 9) {
-        playTarget('besmele');
+  const handleStepAyah = useCallback(
+    (direction: -1 | 1) => {
+      if (!surahData || playingTarget === null) return;
+      if (playingTarget === 'besmele') {
+        if (direction === 1) playTarget(1);
+        return;
+      }
+      const targetNum = playingTarget + direction;
+      if (targetNum < 1) {
+        if (selectedSurah !== 1 && selectedSurah !== 9) {
+          playTarget('besmele');
+        }
+        return;
+      }
+      const exists = surahData.ayahs.some((a) => a.numberInSurah === targetNum);
+      if (exists) {
+        playTarget(targetNum);
+      }
+    },
+    [surahData, playingTarget, selectedSurah, playTarget]
+  );
+
+  const mediaHandlersRef = useRef({
+    play: () => {},
+    pause: () => {},
+    prev: () => {},
+    next: () => {},
+    stop: () => {},
+  });
+  mediaHandlersRef.current = {
+    play: resumeAudio,
+    pause: pauseAudio,
+    prev: () => handleStepAyah(-1),
+    next: () => handleStepAyah(1),
+    stop: stopAudio,
+  };
+
+  useEffect(() => {
+    return subscribeNativeQuranMediaActions((action) => {
+      if (action === 'play') mediaHandlersRef.current.play();
+      else if (action === 'pause') mediaHandlersRef.current.pause();
+      else if (action === 'prev') mediaHandlersRef.current.prev();
+      else if (action === 'next') mediaHandlersRef.current.next();
+      else if (action === 'stop') mediaHandlersRef.current.stop();
+    });
+  }, []);
+
+  useEffect(() => {
+    const hasMediaSession =
+      typeof navigator !== 'undefined' && 'mediaSession' in navigator;
+
+    if (playingTarget === null) {
+      stopNativeQuranPlayback();
+      if (hasMediaSession) {
+        try {
+          navigator.mediaSession.metadata = null;
+          navigator.mediaSession.playbackState = 'none';
+          const actions: MediaSessionAction[] = [
+            'play',
+            'pause',
+            'previoustrack',
+            'nexttrack',
+            'stop',
+          ];
+          for (const action of actions) {
+            navigator.mediaSession.setActionHandler(action, null);
+          }
+        } catch {
+          // Ignore MediaSession cleanup errors
+        }
       }
       return;
     }
-    const exists = surahData.ayahs.some((a) => a.numberInSurah === targetNum);
-    if (exists) {
-      playTarget(targetNum);
+
+    const reciter = getReciterById(selectedReciterId);
+    const title =
+      playingTarget === 'besmele'
+        ? `${currentMeta.nameTr} Suresi · Besmele`
+        : `${currentMeta.nameTr} Suresi · ${playingTarget}. Ayet`;
+    const artist = reciter.nameTr;
+    const album = "Mihrab · Kur'an-ı Kerim";
+    const hasPrev =
+      playingTarget !== 'besmele' &&
+      (playingTarget > 1 || (selectedSurah !== 1 && selectedSurah !== 9));
+    const hasNext =
+      playingTarget === 'besmele' || playingTarget < currentMeta.ayahCount;
+
+    syncNativeQuranPlayback({
+      title,
+      artist,
+      album,
+      isPlaying: !isPaused,
+      hasPrev,
+      hasNext,
+    });
+
+    if (hasMediaSession) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title,
+          artist,
+          album,
+          artwork: [
+            {
+              src: '/pwa-192x192.png',
+              sizes: '192x192',
+              type: 'image/png',
+            },
+            {
+              src: '/pwa-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+            },
+          ],
+        });
+        navigator.mediaSession.playbackState = isPaused ? 'paused' : 'playing';
+        navigator.mediaSession.setActionHandler('play', () =>
+          mediaHandlersRef.current.play()
+        );
+        navigator.mediaSession.setActionHandler('pause', () =>
+          mediaHandlersRef.current.pause()
+        );
+        navigator.mediaSession.setActionHandler(
+          'previoustrack',
+          hasPrev ? () => mediaHandlersRef.current.prev() : null
+        );
+        navigator.mediaSession.setActionHandler(
+          'nexttrack',
+          hasNext ? () => mediaHandlersRef.current.next() : null
+        );
+        navigator.mediaSession.setActionHandler('stop', () =>
+          mediaHandlersRef.current.stop()
+        );
+      } catch {
+        // Ignore MediaSession errors on unsupported browsers
+      }
     }
-  };
+  }, [playingTarget, isPaused, currentMeta, selectedReciterId, selectedSurah]);
 
   const handleCycleSpeed = () => {
     setPlaybackSpeed((prev) =>
