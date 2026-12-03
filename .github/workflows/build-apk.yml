@@ -9,7 +9,7 @@ on:
 
 jobs:
   build-android-apk:
-    name: Mihrab Android APK Derleme
+    name: Namaz Vakitleri Ve Kuran'ı Kerim · Android APK Derleme
     runs-on: ubuntu-latest
 
     steps:

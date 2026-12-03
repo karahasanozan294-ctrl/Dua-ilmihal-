@@ -199,7 +199,7 @@ export async function startNativeQuranQueue(
       tracksJson: JSON.stringify(options.tracks),
       startIndex: options.startIndex,
       artist: options.artist,
-      album: options.album ?? "Mihrab · Kur'an-ı Kerim",
+      album: options.album ?? "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
       autoContinue: options.autoContinue,
       repeatMode: options.repeatMode,
       repeatStartIndex: options.repeatStartIndex,

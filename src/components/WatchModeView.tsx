@@ -713,7 +713,7 @@ export function WatchModeView({
       </div>
 
       <p className="mt-5 max-w-xs text-center text-[11px] text-[#8EA39B]">
-        Mihrab Akıllı Saat Modu · Wear OS saatlerde ve kompakt saat tarayıcılarında otomatik etkinleşir.
+        Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması · Wear OS ve kompakt saat tarayıcılarında otomatik etkinleşir.
       </p>
     </div>
   );

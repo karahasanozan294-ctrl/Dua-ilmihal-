@@ -68,12 +68,13 @@ function ensurePlistBackgroundAudio(xml) {
 
 // 1. Info.plist izinleri, Türkçe uygulama adı ve arka plan ses desteği
 let plist = fs.readFileSync(infoPlistPath, 'utf8');
-plist = setPlistString(plist, 'CFBundleDisplayName', 'Mihrab');
+plist = setPlistString(plist, 'CFBundleDisplayName', "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması");
+plist = setPlistString(plist, 'CFBundleName', "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması");
 plist = setPlistString(plist, 'CFBundleDevelopmentRegion', 'tr');
 plist = setPlistString(
   plist,
   'NSLocationWhenInUseUsageDescription',
-  'Mihrab, bulunduğunuz konuma göre Diyanet uyumlu namaz vakitlerini ve Kıble açısını hesaplamak için konum bilginize ihtiyaç duyar.'
+  "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması, bulunduğunuz konuma göre Diyanet uyumlu namaz vakitlerini ve Kıble açısını hesaplamak için konum bilginize ihtiyaç duyar."
 );
 plist = setPlistString(
   plist,
@@ -201,7 +202,7 @@ public class MihrabNotificationPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc public func sendAlertNotification(_ call: CAPPluginCall) {
-        let title = call.getString("title") ?? "Mihrab Namaz Vakti"
+        let title = call.getString("title") ?? "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması"
         let body = call.getString("body") ?? ""
 
         UNUserNotificationCenter.current().getNotificationSettings { settings in
@@ -252,7 +253,7 @@ public class MihrabNotificationPlugin: CAPPlugin, CAPBridgedPlugin {
 
             let soundEnabled = (payload["soundEnabled"] as? Bool) ?? false
             let leadMinutes = (payload["leadMinutes"] as? Int) ?? 0
-            let locationName = (payload["locationName"] as? String) ?? "Mihrab"
+            let locationName = (payload["locationName"] as? String) ?? "İstanbul"
             let prayersJson = (payload["prayersJson"] as? String) ?? "[]"
             let enabledPrayersJson = (payload["enabledPrayersJson"] as? String) ?? "{}"
 

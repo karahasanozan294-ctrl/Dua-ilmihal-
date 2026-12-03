@@ -95,7 +95,7 @@ export function WidgetModal({
       );
     } else {
       setStatusMessage(
-        'Cihaz başlatıcınız otomatik sabitlemeyi desteklemiyor. Ana ekrana basılı tutup Widget’lar > Mihrab yolunu kullanabilirsiniz.'
+        "Cihaz başlatıcınız otomatik sabitlemeyi desteklemiyor. Ana ekrana basılı tutup Widget’lar > Namaz Vakitleri Ve Kuran'ı Kerim yolunu kullanabilirsiniz."
       );
     }
   };
@@ -118,7 +118,7 @@ export function WidgetModal({
       });
 
       const doc = pipWin.document;
-      doc.title = 'Mihrab Widget';
+      doc.title = "Namaz Vakitleri Ve Kuran'ı Kerim · Widget";
       doc.body.style.margin = '0';
       doc.body.style.fontFamily =
         "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif";
@@ -351,7 +351,7 @@ export function WidgetModal({
               </div>
               {!pinSupported && (
                 <p className="text-[11px] text-[#666C68] dark:text-[#8E9BA4]">
-                  Not: Bazı Android başlatıcılarında widget eklemek için ana ekranda boş bir alana basılı tutup <strong>Widget’lar &gt; Mihrab</strong> seçeneğini seçebilirsiniz.
+                  Not: Bazı Android başlatıcılarında widget eklemek için ana ekranda boş bir alana basılı tutup <strong>Widget’lar &gt; Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması</strong> seçeneğini seçebilirsiniz.
                 </p>
               )}
             </div>
@@ -415,11 +415,11 @@ export function WidgetModal({
               </div>
               {ios ? (
                 <p className="leading-relaxed">
-                  iOS Safari üzerinden <strong>Paylaş &gt; Ana Ekrana Ekle</strong> adımıyla Mihrab’ı uygulama gibi ana ekranınıza yerleştirebilir; kilit ekranı ve bildirim merkezi için <strong>Bildirimler</strong> sekmesinden vakit uyarılarını açabilirsiniz.
+                  iOS Safari üzerinden <strong>Paylaş &gt; Ana Ekrana Ekle</strong> adımıyla uygulamayı ana ekranınıza yerleştirebilir; kilit ekranı ve bildirim merkezi için <strong>Bildirimler</strong> sekmesinden vakit uyarılarını açabilirsiniz.
                 </p>
               ) : (
                 <p className="leading-relaxed">
-                  Android APK sürümünde telefonunuzun ana ekranında boş bir alana basılı tutup <strong>Widget’lar → Mihrab Vakitler (4×2)</strong> veya <strong>Mihrab Sıradaki Vakit (2×1)</strong> seçerek doğrudan ana ekrana ekleyebilirsiniz.
+                  Android APK sürümünde telefonunuzun ana ekranında boş bir alana basılı tutup <strong>Widget’lar → Namaz Vakitleri (4×2)</strong> veya <strong>Sıradaki Vakit (2×1)</strong> seçerek doğrudan ana ekrana ekleyebilirsiniz.
                 </p>
               )}
             </div>

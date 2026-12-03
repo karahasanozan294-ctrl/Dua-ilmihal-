@@ -41,13 +41,14 @@ export function Header({
     <>
       <header className="md:sticky md:top-0 z-30 border-b border-[#E5E0D5] bg-[#F7F5F0]/90 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:border-[#1E2936] dark:bg-[#0B1117]/90">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
-          {/* Zone 1: Single-line Brand Wordmark */}
+          {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
             onClick={() => onSelectSection('vakitler')}
-            className="font-display text-2xl font-semibold tracking-tight text-[#171A19] dark:text-[#EDF2F0] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0F6E56]"
+            title="Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması"
+            className="font-display text-sm sm:text-base lg:text-lg font-semibold leading-tight tracking-tight text-[#171A19] dark:text-[#EDF2F0] min-w-0 max-w-[185px] sm:max-w-[280px] md:max-w-[260px] lg:max-w-none truncate text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0F6E56]"
           >
-            Mihrab
+            Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması
           </button>
 
           {/* Zone 2: 5 single-line text nav links */}

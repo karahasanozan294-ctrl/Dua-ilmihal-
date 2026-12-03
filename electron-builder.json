@@ -1,7 +1,7 @@
 {
   "appId": "com.mihrab.namazvakti",
-  "productName": "Mihrab",
-  "copyright": "Mihrab Namaz Vakitleri",
+  "productName": "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
+  "copyright": "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
   "directories": {
     "output": "release"
   },
@@ -34,7 +34,7 @@
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
-    "shortcutName": "Mihrab",
+    "shortcutName": "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
     "artifactName": "Mihrab-Windows-Kurulum.exe"
   }
 }

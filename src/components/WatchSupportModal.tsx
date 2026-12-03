@@ -97,7 +97,7 @@ export function WatchSupportModal({
     await dispatchWatchSummaryNotification(title, body);
     setStatusMessage(
       android
-        ? 'Akıllı saat özet bildirimi gönderildi. Saatinizle eşli uygulamada (Huawei Health, Zepp, Mi Fitness, Galaxy Wearable) Mihrab bildirimleri açıksa bileğinizde görünecektir.'
+        ? "Akıllı saat özet bildirimi gönderildi. Saatinizle eşli uygulamada (Huawei Health, Zepp, Mi Fitness, Galaxy Wearable) Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması bildirimleri açıksa bileğinizde görünecektir."
         : 'Saat uyumlu özet bildirimi test olarak gönderildi.'
     );
   };
@@ -296,14 +296,14 @@ export function WatchSupportModal({
                 Samsung Galaxy Watch 4/5/6/7/8, Pixel Watch, Xiaomi Watch 2, TicWatch
               </div>
               <p className="leading-relaxed">
-                Mihrab’ın <strong>Mihrab-Android.apk</strong> paketi Wear OS saatlerde <strong>Android WebView gerektirmeden</strong> doğrudan yerel (native) saat arayüzü ile açılır ve telefon yanınızda olmasa bile internetsiz çalışır.
+                <strong>Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması</strong>’nın Android APK paketi Wear OS saatlerde <strong>Android WebView gerektirmeden</strong> doğrudan yerel (native) saat arayüzü ile açılır ve telefon yanınızda olmasa bile internetsiz çalışır.
               </p>
               <ol className="list-decimal pl-4 space-y-1.5 leading-relaxed">
                 <li>
                   Saatte <strong>Ayarlar &gt; Saat Hakkında &gt; Yazılım Bilgileri</strong> bölümünden <em>Yapım Numarasına</em> 7 kez dokunup Geliştirici Seçeneklerini ve <strong>ADB / Kablosuz Hata Ayıklamayı</strong> açın.
                 </li>
                 <li>
-                  Telefonunuza <strong>Bugjaeger</strong> veya <strong>Wear Installer 2</strong> kurup saate bağlanın ve güncel <strong>Mihrab-Android.apk</strong> dosyasını gönderin.
+                  Telefonunuza <strong>Bugjaeger</strong> veya <strong>Wear Installer 2</strong> kurup saate bağlanın ve güncel APK dosyasını gönderin.
                 </li>
                 <li>
                   Saat kadranında saat/ayar ikonuna veya şehir adına dokunarak 81 il, <strong>GPS ile Konum Bul</strong>, <strong>Fazilet Takvimi</strong>, <strong>Hanefi İkindi</strong> ve vakit başı <strong>± dakika Temkin</strong> ayarlarını yapabilirsiniz.
@@ -317,14 +317,14 @@ export function WatchSupportModal({
                 <span>Huawei Watch GT/Fit, Amazfit (Zepp), Xiaomi Band/Watch, Haylou, Garmin</span>
               </div>
               <p className="leading-relaxed">
-                Wear OS dışındaki Android uyumlu saatler kendi kapalı sistemini kullandığı için doğrudan APK kurulmaz; ancak telefonunuzdaki Mihrab uygulaması tüm vakit geçişlerini ve sıradaki vakit özetini saatinize anlık bildirim olarak gönderir.
+                Wear OS dışındaki Android uyumlu saatler kendi kapalı sistemini kullandığı için doğrudan APK kurulmaz; ancak telefonunuzdaki <strong>Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması</strong> tüm vakit geçişlerini ve sıradaki vakit özetini saatinize anlık bildirim olarak gönderir.
               </p>
               <ol className="list-decimal pl-4 space-y-1.5 leading-relaxed">
                 <li>
                   Telefonunuzdaki saat uygulamasını açın (<strong>Huawei Health</strong>, <strong>Zepp</strong>, <strong>Mi Fitness</strong>, <strong>Galaxy Wearable</strong> vb.).
                 </li>
                 <li>
-                  <strong>Cihazlar &gt; Bildirimler / Uygulama Uyarıları</strong> menüsünden <strong>Mihrab</strong> uygulamasını aktif edin.
+                  <strong>Cihazlar &gt; Bildirimler / Uygulama Uyarıları</strong> menüsünden <strong>Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması</strong>’nı aktif edin.
                 </li>
                 <li>
                   Yukarıdaki <strong>&ldquo;Tüm Saatlere Vakit Özeti İlet&rdquo;</strong> anahtarı açık kaldığında sesli alarmı kapattığınız vakitler bile sessiz özet olarak bileğinize düşer.

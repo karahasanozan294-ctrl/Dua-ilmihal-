@@ -9,7 +9,7 @@ on:
 
 jobs:
   build-windows-exe:
-    name: Mihrab Windows EXE Derleme
+    name: Namaz Vakitleri Ve Kuran'ı Kerim · Windows EXE Derleme
     runs-on: windows-latest
 
     steps:

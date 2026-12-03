@@ -172,7 +172,7 @@ function createWindow() {
     height: 840,
     minWidth: 420,
     minHeight: 620,
-    title: 'Mihrab — Namaz Vakitleri & İslami Kitaplık',
+    title: "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
     icon: ICON_PNG,
     autoHideMenuBar: true,
     backgroundColor: '#F7F5F0',
@@ -223,7 +223,7 @@ function createWidgetWindow() {
     resizable: true,
     alwaysOnTop: true,
     skipTaskbar: false,
-    title: 'Mihrab Mini Widget',
+    title: "Namaz Vakitleri Ve Kuran'ı Kerim · Mini Widget",
     icon: ICON_PNG,
     backgroundColor: '#F7F5F0',
     webPreferences: {
@@ -245,11 +245,11 @@ function createTray() {
   try {
     const img = nativeImage.createFromPath(ICON_PNG);
     tray = new Tray(img.isEmpty() ? ICON_PNG : img.resize({ width: 16, height: 16 }));
-    tray.setToolTip('Mihrab · Namaz Vakitleri');
+    tray.setToolTip("Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması");
 
     const menu = Menu.buildFromTemplate([
       {
-        label: 'Mihrab’ı Aç',
+        label: 'Uygulamayı Aç',
         click: () => {
           if (mainWindow) {
             mainWindow.show();
@@ -323,7 +323,7 @@ app.whenReady().then(() => {
       item.once('done', (_doneEvent, state) => {
         if (state === 'completed' && Notification.isSupported()) {
           const notif = new Notification({
-            title: 'Mihrab · Dosya Kaydedildi',
+            title: "Namaz Vakitleri Ve Kuran'ı Kerim · Dosya Kaydedildi",
             body: `${path.basename(destPath)} İndirilenler klasörüne kaydedildi.`,
             icon: ICON_PNG,
           });
@@ -347,7 +347,7 @@ app.whenReady().then(() => {
 
   ipcMain.on('mihrab:notify', (_event, payload) => {
     if (!Notification.isSupported() || !payload) return;
-    const title = String(payload.title || 'Mihrab Namaz Vakti');
+    const title = String(payload.title || "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması");
     const body = String(payload.body || '');
     const notif = new Notification({
       title,

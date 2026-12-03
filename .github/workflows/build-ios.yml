@@ -9,7 +9,7 @@ on:
 
 jobs:
   build-ios-ipa:
-    name: Mihrab iOS IPA Derleme
+    name: Namaz Vakitleri Ve Kuran'ı Kerim · iOS IPA Derleme
     runs-on: macos-latest
 
     steps:

@@ -72,7 +72,7 @@ const receiverSnippets = `
         <receiver
             android:name=".MihrabPrayerWidgetProvider"
             android:exported="true"
-            android:label="Mihrab Vakitler (4×2)">
+            android:label="Namaz Vakitleri (4×2)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -84,7 +84,7 @@ const receiverSnippets = `
         <receiver
             android:name=".MihrabCompactWidgetProvider"
             android:exported="true"
-            android:label="Mihrab Sıradaki Vakit (2×1)">
+            android:label="Sıradaki Vakit (2×1)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -105,7 +105,7 @@ if (!manifest.includes('PrayerAlarmReceiver') || !manifest.includes('MihrabPraye
         <receiver
             android:name=".MihrabPrayerWidgetProvider"
             android:exported="true"
-            android:label="Mihrab Vakitler (4×2)">
+            android:label="Namaz Vakitleri (4×2)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -117,7 +117,7 @@ if (!manifest.includes('PrayerAlarmReceiver') || !manifest.includes('MihrabPraye
         <receiver
             android:name=".MihrabCompactWidgetProvider"
             android:exported="true"
-            android:label="Mihrab Sıradaki Vakit (2×1)">
+            android:label="Sıradaki Vakit (2×1)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -198,8 +198,21 @@ fs.writeFileSync(
   'utf8'
 );
 
-// 3. Açık & Koyu Tema Renkleri (One UI / Android Bildirim Çubuğu Uyumlu)
+// 3. Açık & Koyu Tema Renkleri + Uygulama Adı (strings.xml)
 ensureDir(path.join(resDir, 'values'));
+fs.writeFileSync(
+  path.join(resDir, 'values/strings.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Namaz Vakitleri Ve Kuran\\'ı Kerim Uygulaması</string>
+    <string name="title_activity_main">Namaz Vakitleri Ve Kuran\\'ı Kerim Uygulaması</string>
+    <string name="package_name">com.mihrab.namazvakti</string>
+    <string name="custom_url_scheme">com.mihrab.namazvakti</string>
+</resources>
+`,
+  'utf8'
+);
+
 fs.writeFileSync(
   path.join(resDir, 'values/colors.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
@@ -519,7 +532,7 @@ fs.writeFileSync(
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Mihrab · İstanbul"
+                android:text="Namaz Vakitleri · İstanbul"
                 android:textColor="@color/mihrab_notif_text"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -580,7 +593,7 @@ fs.writeFileSync(
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="Mihrab · İstanbul"
+        android:text="Namaz Vakitleri · İstanbul"
         android:textColor="@color/mihrab_notif_muted"
         android:textSize="11sp" />
 
@@ -810,7 +823,7 @@ public class PrayerBarHelper {
         if (awm == null) return;
 
         long now = System.currentTimeMillis();
-        String locationName = data.optString("locationName", "Mihrab");
+        String locationName = data.optString("locationName", "İstanbul");
         String dateLabel = data.optString("dateLabel", "");
         String hijriLabel = data.optString("hijriLabel", "");
 
@@ -910,7 +923,7 @@ public class PrayerBarHelper {
 
     private static void postPrayerBar(Context context, JSONObject data) {
         long now = System.currentTimeMillis();
-        String locationName = data.optString("locationName", "Mihrab");
+        String locationName = data.optString("locationName", "İstanbul");
         String dateLabel = data.optString("dateLabel", "");
         String hijriLabel = data.optString("hijriLabel", "");
 
@@ -1126,7 +1139,7 @@ public class PrayerBarHelper {
         boolean alertsEnabled = data.optBoolean("alertsEnabled", true);
         boolean watchAlertsEnabled = data.optBoolean("watchAlertsEnabled", true);
         int leadMinutes = data.optInt("leadMinutes", 0);
-        String locationName = data.optString("locationName", "Mihrab");
+        String locationName = data.optString("locationName", "İstanbul");
         JSONObject enabledPrayers = data.optJSONObject("enabledPrayers");
         JSONArray prayers = data.optJSONArray("prayers");
         if (prayers == null) return;
@@ -1344,8 +1357,8 @@ public class QuranPlaybackService extends Service {
     // Shared in-process handoff from MihrabNotificationPlugin (avoids Binder size limits)
     private static final List<TrackItem> pendingTracks = new ArrayList<>();
     private static int pendingStartIndex = 0;
-    private static String pendingArtist = "Mihrab";
-    private static String pendingAlbum = "Mihrab · Kur'an-ı Kerim";
+    private static String pendingArtist = "Namaz Vakitleri Ve Kuran'ı Kerim";
+    private static String pendingAlbum = "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması";
     private static boolean pendingAutoContinue = true;
     private static String pendingRepeatMode = "off";
     private static int pendingRepeatStartIndex = 0;
@@ -1372,8 +1385,8 @@ public class QuranPlaybackService extends Service {
             pendingTracks.clear();
             pendingTracks.addAll(tracks);
             pendingStartIndex = Math.max(0, Math.min(tracks.size() - 1, startIndex));
-            pendingArtist = (artist != null && !artist.isEmpty()) ? artist : "Mihrab";
-            pendingAlbum = (album != null && !album.isEmpty()) ? album : "Mihrab · Kur'an-ı Kerim";
+            pendingArtist = (artist != null && !artist.isEmpty()) ? artist : "Namaz Vakitleri Ve Kuran'ı Kerim";
+            pendingAlbum = (album != null && !album.isEmpty()) ? album : "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması";
             pendingAutoContinue = autoContinue;
             pendingRepeatMode = repeatMode != null ? repeatMode : "off";
             pendingRepeatStartIndex = Math.max(0, Math.min(tracks.size() - 1, repeatStartIndex));
@@ -1441,8 +1454,8 @@ public class QuranPlaybackService extends Service {
 
     private final List<TrackItem> queue = new ArrayList<>();
     private int currentIndex = 0;
-    private String currentArtist = "Mihrab";
-    private String currentAlbum = "Mihrab · Kur'an-ı Kerim";
+    private String currentArtist = "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması";
+    private String currentAlbum = "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması";
     private boolean autoContinue = true;
     private String repeatMode = "off";
     private int repeatStartIndex = 0;
@@ -2404,7 +2417,7 @@ public class MihrabNotificationPlugin extends Plugin {
 
     @PluginMethod
     public void sendAlertNotification(PluginCall call) {
-        String title = call.getString("title", "Mihrab Namaz Vakti");
+        String title = call.getString("title", "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması");
         String body = call.getString("body", "");
         PrayerBarHelper.postAlertNotification(getContext(), title, body);
         JSObject ret = new JSObject();
@@ -2414,7 +2427,7 @@ public class MihrabNotificationPlugin extends Plugin {
 
     @PluginMethod
     public void sendWatchSummaryNotification(PluginCall call) {
-        String title = call.getString("title", "Mihrab Saat Özeti");
+        String title = call.getString("title", "Namaz Vakitleri · Saat Özeti");
         String body = call.getString("body", "");
         PrayerBarHelper.postWatchSummaryNotification(getContext(), title, body);
         JSObject ret = new JSObject();
@@ -2503,8 +2516,8 @@ public class MihrabNotificationPlugin extends Plugin {
             }
 
             int startIndex = call.getInt("startIndex", 0);
-            String artist = call.getString("artist", "Mihrab");
-            String album = call.getString("album", "Mihrab · Kur'an-ı Kerim");
+            String artist = call.getString("artist", "Namaz Vakitleri Ve Kuran'ı Kerim");
+            String album = call.getString("album", "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması");
             boolean autoContinue = call.getBoolean("autoContinue", true);
             String repeatMode = call.getString("repeatMode", "off");
             int repeatStartIndex = call.getInt("repeatStartIndex", 0);

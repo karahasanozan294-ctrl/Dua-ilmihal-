@@ -94,7 +94,7 @@ export function PrayerWidgetPreviewCard({
         className={`w-full rounded-2xl border p-4 shadow-sm transition-colors ${palette.container}`}
       >
         <div className={`text-[11px] font-medium truncate ${palette.muted}`}>
-          Mihrab · {location.name}
+          Namaz Vakitleri · {location.name}
           {showHijri ? ` · ${schedule.hijriDate}` : ''}
         </div>
         <div className="mt-1.5 flex items-baseline justify-between gap-3">
@@ -238,7 +238,7 @@ export function FloatingMiniWidget({
 
   return (
     <aside
-      aria-label="Mihrab Mini Vakit Widget"
+      aria-label="Namaz Vakitleri Mini Widget"
       className="fixed bottom-20 right-3 md:bottom-6 md:right-6 z-40 w-[312px] sm:w-[344px]"
     >
       <div className="rounded-2xl border border-[#DDD7C9] bg-[#FFFFFF]/95 p-2 shadow-lg backdrop-blur-md dark:border-[#243242] dark:bg-[#0D141C]/95">
@@ -248,7 +248,7 @@ export function FloatingMiniWidget({
             onClick={onOpenWidgetModal}
             className="font-medium hover:text-[#0F6E56] dark:hover:text-[#34D399]"
           >
-            Mihrab Widget · Özelleştir
+            Mini Widget · Özelleştir
           </button>
           <div className="flex items-center gap-1">
             <button
@@ -320,7 +320,7 @@ export function DesktopMiniWidgetView({
     <div className="min-h-screen w-full bg-[#F7F5F0] p-2.5 dark:bg-[#0B1117] flex flex-col justify-between select-none">
       <div className="[-webkit-app-region:drag] flex items-center justify-between gap-2 pb-1.5 px-1 text-[11px] text-[#575C59] dark:text-[#9CA7B0]">
         <span className="font-display font-semibold text-[#171A19] dark:text-[#EDF2F0] truncate">
-          Mihrab Masaüstü Widget
+          Namaz Vakitleri Widget
         </span>
         <div className="[-webkit-app-region:no-drag] flex items-center gap-1">
           <button

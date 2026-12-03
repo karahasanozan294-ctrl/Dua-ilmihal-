@@ -482,7 +482,7 @@ export async function generateImsakiyePdf(
   ctx.font = `500 17px ${sansFont}`;
   ctx.textAlign = 'left';
   ctx.fillText(
-    'Mihrab · Çevrimdışı Namaz Vakitleri, Kur’an & İslami Takvim',
+    "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması · Çevrimdışı İmsakiye & Takvim",
     tableX,
     sheetY + sheetH - 42
   );

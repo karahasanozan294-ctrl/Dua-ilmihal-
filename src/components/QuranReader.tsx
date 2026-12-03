@@ -389,6 +389,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
 
   const besmeleContainerRef = useRef<HTMLDivElement | null>(null);
   const ayahRefs = useRef<Record<number, HTMLElement | null>>({});
+  const activeMushafWordRef = useRef<HTMLSpanElement | null>(null);
   const pendingScrollTargetRef = useRef<{
     surah: number;
     ayah: number;
@@ -779,6 +780,23 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
     }
   }, [playingTarget]);
 
+  // Smooth auto-follow active word in long Mushaf ayahs
+  useEffect(() => {
+    if (
+      displayMode !== 'mushaf' ||
+      typeof playingTarget !== 'number' ||
+      activeWordIndex === null
+    ) {
+      return;
+    }
+    const wordEl = activeMushafWordRef.current;
+    if (!wordEl) return;
+    const rect = wordEl.getBoundingClientRect();
+    if (rect.top < 110 || rect.bottom > window.innerHeight - 130) {
+      wordEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [displayMode, playingTarget, activeWordIndex]);
+
   const startTrackingLoop = useCallback(
     (
       audio: HTMLAudioElement,
@@ -903,7 +921,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
           tracks,
           startIndex,
           artist: reciter.nameTr,
-          album: "Mihrab · Kur'an-ı Kerim",
+          album: "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
           autoContinue: options?.autoAdvanceOverride ?? autoContinueRef.current,
           repeatMode: repeatModeRef.current,
           repeatStartIndex,
@@ -1297,7 +1315,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
         ? `${currentMeta.nameTr} Suresi · Besmele`
         : `${currentMeta.nameTr} Suresi · ${playingTarget}. Ayet`;
     const artist = reciter.nameTr;
-    const album = "Mihrab · Kur'an-ı Kerim";
+    const album = "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması";
     const hasPrev =
       playingTarget !== 'besmele' &&
       (playingTarget > 1 || (selectedSurah !== 1 && selectedSurah !== 9));
@@ -2643,8 +2661,18 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                         }
                         className="inline-flex min-h-[32px] items-center gap-1 rounded-md bg-[#0F6E56] px-2.5 text-[11px] font-medium text-white dark:bg-[#10B981] dark:text-[#07130E]"
                       >
-                        <Volume2 className="h-3 w-3" />
-                        <span>Dinle</span>
+                        {playingTarget === activeMushafAyahObj.numberInSurah &&
+                        !isPaused ? (
+                          <>
+                            <Pause className="h-3 w-3" />
+                            <span>Duraklat</span>
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="h-3 w-3" />
+                            <span>Dinle</span>
+                          </>
+                        )}
                       </button>
                       <button
                         type="button"
@@ -2702,6 +2730,9 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                           selectedMushafAyah === ayah.numberInSurah;
                         const isHighlighted =
                           highlightedAyah === ayah.numberInSurah;
+                        const tokenInfo = isPlaying
+                          ? tokenizedAyahs.get(ayah.numberInSurah)
+                          : undefined;
                         return (
                           <span
                             key={ayah.numberInSurah}
@@ -2715,13 +2746,58 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                             title="Ayeti seçmek için tıklayın, dinlemek için çift tıklayın"
                             className={`cursor-pointer rounded-md px-1 transition-colors ${
                               isPlaying
-                                ? 'bg-[#0F6E56]/15 text-[#0F6E56] dark:bg-[#10B981]/20 dark:text-[#34D399]'
+                                ? 'bg-[#0F6E56]/12 text-[#171A19] dark:bg-[#10B981]/15 dark:text-[#EDF2F0]'
                                 : isHighlighted || isSelected
                                   ? 'bg-[#B4832C]/12 dark:bg-[#FBBF24]/15'
                                   : 'hover:bg-[#0F6E56]/8 dark:hover:bg-[#10B981]/10'
                             }`}
                           >
-                            {ayah.arabic}{' '}
+                            {isPlaying && tokenInfo ? (
+                              tokenInfo.tokens.map((token, idx) => {
+                                const isWordActive =
+                                  token.wordIndex !== null &&
+                                  activeWordIndex === token.wordIndex;
+                                return (
+                                  <span key={`${idx}-${token.text}`}>
+                                    <span
+                                      ref={
+                                        isWordActive
+                                          ? activeMushafWordRef
+                                          : undefined
+                                      }
+                                      className={
+                                        isWordActive
+                                          ? 'relative inline-block rounded-md bg-[#0F6E56]/20 px-1 text-[#0F6E56] dark:bg-[#10B981]/25 dark:text-[#34D399]'
+                                          : token.wordIndex === null
+                                            ? 'text-[#7C6D4F] dark:text-[#A39574]'
+                                            : ''
+                                      }
+                                    >
+                                      {token.text}
+                                      {isWordActive && (
+                                        <span
+                                          aria-hidden="true"
+                                          className="pointer-events-none absolute -bottom-2.5 left-1/2 flex -translate-x-1/2 items-center justify-center text-[#0F6E56] dark:text-[#34D399]"
+                                        >
+                                          <svg
+                                            viewBox="0 0 12 10"
+                                            className="h-2.5 w-2.5"
+                                            fill="currentColor"
+                                          >
+                                            <path d="M6 1L11 9H1L6 1Z" />
+                                          </svg>
+                                        </span>
+                                      )}
+                                    </span>
+                                    {idx < tokenInfo.tokens.length - 1
+                                      ? ' '
+                                      : ''}
+                                  </span>
+                                );
+                              })
+                            ) : (
+                              ayah.arabic
+                            )}{' '}
                             <span className="font-mono-tabular text-sm text-[#0F6E56] dark:text-[#34D399] mx-1">
                               ﴿{ayah.numberInSurah}﴾
                             </span>{' '}

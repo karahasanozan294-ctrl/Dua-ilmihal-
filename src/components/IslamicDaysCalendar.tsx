@@ -364,9 +364,9 @@ export function IslamicDaysCalendar({
     const lines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//Mihrab//Hicri Dini Gunler Takvimi//TR',
+      'PRODID:-//NamazVakitleriKuran//Hicri Dini Gunler Takvimi//TR',
       'CALSCALE:GREGORIAN',
-      `X-WR-CALNAME:Mihrab Dini Günler (${selectedHijriYear})`,
+      `X-WR-CALNAME:Namaz Vakitleri Ve Kuran'ı Kerim · Dini Günler (${selectedHijriYear})`,
     ];
 
     for (const ev of events) {

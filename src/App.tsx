@@ -427,10 +427,11 @@ export default function App() {
     const kerahatSuffix = kStatus.activeWindow
       ? ` · Kerâhat (${kStatus.remainingMinutes} dk)`
       : '';
-    const label = `${nextStatus.nextPrayer.label} ${nextStatus.nextPrayer.formattedTime} (${nextStatus.countdownFormatted})${kerahatSuffix} · Mihrab`;
+    const appTitle = "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması";
+    const label = `${nextStatus.nextPrayer.label} ${nextStatus.nextPrayer.formattedTime} (${nextStatus.countdownFormatted})${kerahatSuffix} · ${appTitle}`;
     document.title = label;
     updateWindowsTraySummary(
-      `Mihrab · ${location.name} · ${label.replace(' · Mihrab', '')}`
+      `${appTitle} · ${location.name} · ${nextStatus.nextPrayer.label} ${nextStatus.nextPrayer.formattedTime} (${nextStatus.countdownFormatted})${kerahatSuffix}`
     );
   }, [nextStatus, schedule, now, location.name]);
 
@@ -492,7 +493,7 @@ export default function App() {
     if (result === 'granted') {
       if (!isNativeMobile()) {
         dispatchBrowserNotification(
-          'Mihrab Bildirimleri Etkin',
+          "Namaz Vakitleri Ve Kuran'ı Kerim Bildirimleri Etkin",
           `${location.name} için seçili namaz vakitlerinde bildirim alacaksınız.`,
           { tag: 'mihrab-welcome' }
         );
@@ -1261,7 +1262,7 @@ export default function App() {
       <footer className="hidden md:block border-t border-[#E5E0D5] bg-[#F7F5F0] py-6 text-xs text-[#666C68] dark:border-[#1E2936] dark:bg-[#0B1117] dark:text-[#8E9BA4]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <span>
-            Mihrab · Namaz Vakitleri, Kur’an-ı Kerim, Dini Günler ve Kıble Pusulası
+            Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması · Kur’an-ı Kerim, Dini Günler ve Kıble Pusulası
           </span>
           <div className="flex items-center gap-4">
             <button

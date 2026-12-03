@@ -63,9 +63,9 @@ export function PWAInstallButton() {
                   </div>
                   <h2
                     id="ios-install-guide-title"
-                    className="mt-0.5 font-display text-xl font-semibold text-[#171A19] dark:text-[#EDF2F0]"
+                    className="mt-0.5 font-display text-lg font-semibold text-[#171A19] dark:text-[#EDF2F0]"
                   >
-                    Mihrab’ı Ana Ekrana Ekle
+                    Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması’nı Ekle
                   </h2>
                 </div>
                 <button
@@ -114,7 +114,7 @@ export function PWAInstallButton() {
                     3
                   </span>
                   <span>
-                    Sağ üst köşedeki <strong>Ekle</strong> butonuna dokunun; Mihrab simgesi ana ekranınıza tam ekran uygulama olarak yerleşir.
+                    Sağ üst köşedeki <strong>Ekle</strong> butonuna dokunun; uygulama simgesi ana ekranınıza tam ekran uygulama olarak yerleşir.
                   </span>
                 </li>
               </ol>

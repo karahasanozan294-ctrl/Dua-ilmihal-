@@ -18,8 +18,8 @@ export default defineConfig(() => {
         includeAssets: ['apple-touch-icon.png', 'icon.svg'],
         manifest: {
           id: basePath,
-          name: 'Mihrab — Namaz Vakitleri & İslami Kitaplık',
-          short_name: 'Mihrab',
+          name: "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
+          short_name: "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
           description:
             'Her konuma göre Diyanet uyumlu ezan saatleri, kıble pusulası, Kur’an-ı Kerim, tefsir, hadis külliyatı ve zikirmatik.',
           theme_color: '#0F6E56',

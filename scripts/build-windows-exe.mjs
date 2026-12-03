@@ -49,11 +49,11 @@ fs.cpSync(electronDir, path.join(stageDir, 'electron'), { recursive: true });
 
 const stagePkg = {
   name: 'mihrab-namaz-vakti',
-  productName: 'Mihrab',
+  productName: "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
   version: stageVersion,
   description:
-    'Mihrab Namaz Vakitleri, Kerâhat Takibi, Ramazan İmsakiyesi, Kıble Pusulası ve Kur’an-ı Kerim',
-  author: 'Mihrab',
+    "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması — Kerâhat Takibi, Ramazan İmsakiyesi ve Kıble Pusulası",
+  author: "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
   main: 'electron/main.cjs',
 };
 
@@ -65,8 +65,8 @@ fs.writeFileSync(
 
 const builderConfig = {
   appId: 'com.mihrab.namazvakti',
-  productName: 'Mihrab',
-  copyright: 'Mihrab Namaz Vakitleri',
+  productName: "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
+  copyright: "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
   electronVersion,
   npmRebuild: false,
   nodeGypRebuild: false,
@@ -98,7 +98,7 @@ const builderConfig = {
     allowToChangeInstallationDirectory: true,
     createDesktopShortcut: true,
     createStartMenuShortcut: true,
-    shortcutName: 'Mihrab',
+    shortcutName: "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
     artifactName: 'Mihrab-Windows-Kurulum.exe',
   },
 };
