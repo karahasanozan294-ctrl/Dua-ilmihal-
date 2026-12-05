@@ -140,26 +140,26 @@ export function MuhtasarIlmihalReader() {
   return (
     <section className="space-y-6">
       {/* Book Metadata Header */}
-      <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8 dark:border-[#1E2936] dark:bg-[#121A24]">
+      <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
         <div className="flex flex-col sm:flex-row items-start gap-6">
-          <div className="flex h-32 w-24 shrink-0 flex-col items-center justify-center rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3 text-center dark:border-[#243242] dark:bg-[#0D141C]">
-            <BookOpen className="h-7 w-7 text-[#0F6E56] dark:text-[#34D399]" />
-            <span className="mt-2 font-display text-xs font-semibold leading-tight text-[#171A19] dark:text-[#EDF2F0]">
+          <div className="flex h-32 w-24 shrink-0 flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-alt p-3 text-center ">
+            <BookOpen className="h-7 w-7 text-accent-text" />
+            <span className="mt-2 font-display text-xs font-semibold leading-tight text-ink">
               Muhtasar İlmihal
             </span>
-            <span className="mt-0.5 text-[10px] text-[#666C68] dark:text-[#8E9BA4]">
+            <span className="mt-0.5 text-[10px] text-ink-muted">
               Fazilet Neşriyat
             </span>
           </div>
 
           <div className="flex-1 space-y-2">
-            <div className="text-xs font-medium text-[#0F6E56] dark:text-[#34D399]">
+            <div className="text-xs font-medium text-accent-text">
               {ILMIHAL_BOOK_META.publisher} · {ILMIHAL_BOOK_META.madhab}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
               {ILMIHAL_BOOK_META.title}
             </h1>
-            <p className="text-sm leading-relaxed text-[#575C59] dark:text-[#9CA7B0]">
+            <p className="text-sm leading-relaxed text-ink-secondary">
               {ILMIHAL_BOOK_META.subtitle} ·{' '}
               <span className="font-mono-tabular">
                 {ILMIHAL_CHAPTERS.length}
@@ -170,14 +170,14 @@ export function MuhtasarIlmihalReader() {
             </p>
 
             <div className="flex flex-wrap items-center gap-2 pt-2">
-              <div className="inline-flex rounded-lg bg-[#EAE5DA] p-1 dark:bg-[#16202C]">
+              <div className="inline-flex rounded-lg bg-surface-muted p-1 ">
                 <button
                   type="button"
                   onClick={() => setViewMode('text')}
                   className={`min-h-[38px] rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                     viewMode === 'text'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   Metin &amp; Konular
@@ -187,8 +187,8 @@ export function MuhtasarIlmihalReader() {
                   onClick={() => setViewMode('pdf')}
                   className={`min-h-[38px] rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                     viewMode === 'pdf'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   Orijinal PDF Kitap (240 Sayfa)
@@ -199,7 +199,7 @@ export function MuhtasarIlmihalReader() {
                 <button
                   type="button"
                   onClick={handleJumpToBookmark}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#0F6E56]/30 bg-[#0F6E56]/6 px-3 py-1.5 text-xs font-medium text-[#0F6E56] hover:bg-[#0F6E56]/12 dark:border-[#34D399]/30 dark:text-[#34D399]"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-accent-text/30 bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent-text hover:bg-accent/15 "
                 >
                   <Bookmark className="h-3.5 w-3.5" />
                   <span>Kaldığım Konu: {bookmarkedLabel}</span>
@@ -215,15 +215,15 @@ export function MuhtasarIlmihalReader() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Navigation */}
-        <aside className="lg:col-span-4 rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-4 dark:border-[#1E2936] dark:bg-[#121A24] space-y-4">
+        <aside className="lg:col-span-4 theme-card rounded-2xl border border-border-subtle bg-surface p-4 space-y-4">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#666C68]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="İlmihalde konu ara (örn. abdest, sehiv, zekât)..."
-              className="w-full min-h-[42px] rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] pl-9 pr-3 text-xs focus:border-[#0F6E56] focus:outline-none dark:border-[#243242] dark:bg-[#0D141C]"
+              className="w-full min-h-[42px] rounded-xl border border-border-strong bg-surface-alt pl-9 pr-3 text-xs focus:border-accent-text focus:outline-none "
             />
           </div>
 
@@ -232,7 +232,7 @@ export function MuhtasarIlmihalReader() {
             <button
               type="button"
               onClick={() => setMobileChaptersOpen((v) => !v)}
-              className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] px-3.5 py-2 text-xs font-medium dark:border-[#243242] dark:bg-[#0D141C]"
+              className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium "
             >
               <span className="truncate">
                 {activeChapter.chapterNo}. {activeChapter.title}
@@ -250,7 +250,7 @@ export function MuhtasarIlmihalReader() {
               mobileChaptersOpen ? 'block' : 'hidden'
             } lg:block space-y-1`}
           >
-            <h2 className="px-2 pb-1 text-xs font-semibold text-[#666C68] dark:text-[#8E9BA4]">
+            <h2 className="px-2 pb-1 text-xs font-semibold text-ink-muted">
               Bölümler
             </h2>
             {ILMIHAL_CHAPTERS.map((ch) => {
@@ -266,14 +266,14 @@ export function MuhtasarIlmihalReader() {
                   }}
                   className={`flex w-full min-h-[48px] items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors ${
                     isActive
-                      ? 'bg-[#0F6E56]/8 font-medium text-[#0F6E56] dark:bg-[#10B981]/12 dark:text-[#34D399]'
-                      : 'hover:bg-[#FAF9F6] dark:hover:bg-[#17222E]'
+                      ? 'bg-accent/10 font-medium text-accent-text '
+                      : 'hover:bg-surface-alt'
                   }`}
                 >
                   <span className="truncate">
                     {ch.chapterNo}. {ch.title}
                   </span>
-                  <span className="font-mono-tabular text-xs text-[#666C68] dark:text-[#8E9BA4] shrink-0">
+                  <span className="font-mono-tabular text-xs text-ink-muted shrink-0">
                     {ch.topics.length}
                   </span>
                 </button>
@@ -283,28 +283,28 @@ export function MuhtasarIlmihalReader() {
         </aside>
 
         {/* Right Reading Canvas */}
-        <div className="lg:col-span-8 rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8 dark:border-[#1E2936] dark:bg-[#121A24] space-y-6">
+        <div className="lg:col-span-8 theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 space-y-6">
           {searchMatches ? (
             <div className="space-y-5">
-              <div className="flex items-center justify-between border-b border-[#EEEAE0] pb-4 dark:border-[#1E2936]">
-                <h2 className="font-display text-xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+              <div className="flex items-center justify-between border-b border-divider pb-4 ">
+                <h2 className="font-display text-xl font-semibold text-ink">
                   Arama Sonuçları ({searchMatches.length})
                 </h2>
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="text-xs font-medium text-[#0F6E56] hover:underline dark:text-[#34D399]"
+                  className="text-xs font-medium text-accent-text hover:underline "
                 >
                   Aramayı Temizle
                 </button>
               </div>
 
               {searchMatches.length === 0 ? (
-                <p className="py-10 text-center text-sm text-[#666C68] dark:text-[#8E9BA4]">
+                <p className="py-10 text-center text-sm text-ink-muted">
                   “{searchQuery}” ile eşleşen ilmihal konusu bulunamadı.
                 </p>
               ) : (
-                <div className="divide-y divide-[#EEEAE0] dark:divide-[#1E2936]">
+                <div className="divide-y divide-divider">
                   {searchMatches.map(({ chapterTitle, topic }) => (
                     <TopicArticle
                       key={topic.id}
@@ -321,14 +321,14 @@ export function MuhtasarIlmihalReader() {
             </div>
           ) : (
             <div className="space-y-6">
-              <div className="border-b border-[#EEEAE0] pb-4 dark:border-[#1E2936]">
-                <div className="text-xs font-medium text-[#0F6E56] dark:text-[#34D399]">
+              <div className="border-b border-divider pb-4 ">
+                <div className="text-xs font-medium text-accent-text">
                   {activeChapter.chapterNo}. Bölüm · {activeChapter.subtitle}
                 </div>
-                <h2 className="mt-1 font-display text-2xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
                   {activeChapter.title}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[#575C59] dark:text-[#9CA7B0]">
+                <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
                   {activeChapter.intro}
                 </p>
 
@@ -343,7 +343,7 @@ export function MuhtasarIlmihalReader() {
                             .getElementById(`ilmihal-topic-${t.id}`)
                             ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }}
-                        className="min-h-[36px] rounded-lg border border-[#E5E0D5] bg-[#FAF9F6] px-2.5 py-1.5 text-xs font-medium text-[#363A38] hover:border-[#0F6E56] hover:text-[#0F6E56] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#CBD5E1] dark:hover:border-[#34D399] dark:hover:text-[#34D399]"
+                        className="min-h-[36px] rounded-lg border border-border-subtle bg-surface-alt px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:border-accent-text hover:text-accent-text "
                       >
                         {t.title}
                       </button>
@@ -352,7 +352,7 @@ export function MuhtasarIlmihalReader() {
                 )}
               </div>
 
-              <div className="divide-y divide-[#EEEAE0] dark:divide-[#1E2936]">
+              <div className="divide-y divide-divider">
                 {activeChapter.topics.map((topic) => (
                   <TopicArticle
                     key={topic.id}
@@ -398,11 +398,11 @@ function TopicArticle({
       <div className="flex items-start justify-between gap-3">
         <div>
           {chapterSubtitle && (
-            <div className="text-xs text-[#666C68] dark:text-[#8E9BA4] mb-0.5">
+            <div className="text-xs text-ink-muted mb-0.5">
               {chapterSubtitle}
             </div>
           )}
-          <h3 className="font-display text-xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+          <h3 className="font-display text-xl font-semibold text-ink">
             {topic.title}
           </h3>
         </div>
@@ -414,8 +414,8 @@ function TopicArticle({
             aria-label={`${topic.title} yer imine ekle`}
             className={`inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg transition-colors ${
               isBookmarked
-                ? 'text-[#B4832C] bg-[#B4832C]/10 dark:text-[#FBBF24]'
-                : 'text-[#575C59] hover:bg-[#F1EEE7] dark:text-[#9CA7B0] dark:hover:bg-[#1A2532]'
+                ? 'text-gold bg-gold-soft '
+                : 'text-ink-secondary hover:bg-surface-muted '
             }`}
           >
             <Bookmark className="h-4 w-4" />
@@ -425,10 +425,10 @@ function TopicArticle({
             type="button"
             onClick={onCopy}
             aria-label={`${topic.title} kopyala`}
-            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-[#575C59] hover:bg-[#F1EEE7] dark:text-[#9CA7B0] dark:hover:bg-[#1A2532]"
+            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted "
           >
             {isCopied ? (
-              <Check className="h-4 w-4 text-[#0F6E56] dark:text-[#34D399]" />
+              <Check className="h-4 w-4 text-accent-text" />
             ) : (
               <Copy className="h-4 w-4" />
             )}
@@ -436,26 +436,26 @@ function TopicArticle({
         </div>
       </div>
 
-      <p className="text-sm sm:text-base font-medium leading-relaxed text-[#171A19] dark:text-[#EDF2F0]">
+      <p className="text-sm sm:text-base font-medium leading-relaxed text-ink">
         {topic.summary}
       </p>
 
       {topic.arabicText && (
-        <div className="rounded-xl bg-[#FAF9F6] p-4 sm:p-5 space-y-2.5 dark:bg-[#0D141C]">
+        <div className="rounded-xl bg-surface-alt p-4 sm:p-5 space-y-2.5 ">
           <p
             dir="rtl"
             lang="ar"
-            className="font-serif text-xl sm:text-2xl leading-[2.1] text-right text-[#171A19] dark:text-[#EDF2F0]"
+            className="font-serif text-xl sm:text-2xl leading-[2.1] text-right text-ink"
           >
             {topic.arabicText}
           </p>
           {topic.transliteration && (
-            <p className="text-xs sm:text-sm italic text-[#0F6E56] dark:text-[#34D399]">
+            <p className="text-xs sm:text-sm italic text-accent-text">
               <strong>Okunuşu:</strong> {topic.transliteration}
             </p>
           )}
           {topic.meaning && (
-            <p className="text-xs sm:text-sm leading-relaxed text-[#363A38] dark:text-[#CBD5E1]">
+            <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
               <strong>Anlamı:</strong> {topic.meaning}
             </p>
           )}
@@ -463,7 +463,7 @@ function TopicArticle({
       )}
 
       {topic.details.length > 0 && (
-        <div className="space-y-2 text-sm leading-relaxed text-[#363A38] dark:text-[#CBD5E1]">
+        <div className="space-y-2 text-sm leading-relaxed text-ink-secondary">
           {topic.details.map((p, idx) => (
             <p key={idx}>{p}</p>
           ))}
@@ -471,18 +471,18 @@ function TopicArticle({
       )}
 
       {topic.listItems && topic.listItems.length > 0 && (
-        <div className="rounded-xl bg-[#FAF9F6] p-4 sm:p-5 space-y-2 dark:bg-[#0D141C]">
+        <div className="rounded-xl bg-surface-alt p-4 sm:p-5 space-y-2 ">
           {topic.listTitle && (
-            <div className="text-xs font-semibold text-[#0F6E56] dark:text-[#34D399]">
+            <div className="text-xs font-semibold text-accent-text">
               {topic.listTitle}
             </div>
           )}
-          <ul className="space-y-1.5 text-xs sm:text-sm leading-relaxed text-[#363A38] dark:text-[#CBD5E1]">
+          <ul className="space-y-1.5 text-xs sm:text-sm leading-relaxed text-ink-secondary">
             {topic.listItems.map((item, idx) => (
               <li key={idx} className="flex items-start gap-2">
                 <span
                   aria-hidden="true"
-                  className="mt-2 h-1 w-1 rounded-full bg-[#0F6E56] dark:bg-[#34D399] shrink-0"
+                  className="mt-2 h-1 w-1 rounded-full bg-accent shrink-0"
                 />
                 <span>{item}</span>
               </li>

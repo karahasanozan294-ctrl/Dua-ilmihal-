@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Bell, X } from 'lucide-react';
 import { DailyWisdomSection } from './components/DailyWisdomSection';
+import { DesignStudioModal } from './components/DesignStudioModal';
 import {
   AppSection,
   Header,
@@ -36,6 +37,13 @@ import { WidgetModal } from './components/WidgetModal';
 import { Zikirmatik } from './components/Zikirmatik';
 import { TURKEY_PROVINCES } from './data/cities';
 import { getHijriParts } from './data/islamicCalendar';
+import {
+  applyDesignToDocument,
+  DEFAULT_DESIGN_PREFS,
+  DesignPreferences,
+  DesignThemeId,
+  getDesignThemeById,
+} from './data/themes';
 import {
   CalculationMethodId,
   InAppNotification,
@@ -193,6 +201,7 @@ export default function App() {
     number | undefined
   >(undefined);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
+  const [isDesignStudioOpen, setIsDesignStudioOpen] = useState(false);
   const [isWidgetModalOpen, setIsWidgetModalOpen] = useState(false);
   const [isWatchModalOpen, setIsWatchModalOpen] = useState(false);
   const [isWatchDeviceNative, setIsWatchDeviceNative] = useState(false);
@@ -231,9 +240,26 @@ export default function App() {
   const [temkinOffsets, setTemkinOffsets] = useState<TemkinOffsets>(() =>
     readStorage<TemkinOffsets>('mihrab_temkin', DEFAULT_TEMKIN_OFFSETS)
   );
-  const [isDark, setIsDark] = useState<boolean>(() =>
-    readStorage<boolean>('mihrab_dark', false)
+  const [designPrefs, setDesignPrefs] = useState<DesignPreferences>(() => {
+    const saved = readStorage<DesignPreferences | null>('mihrab_design', null);
+    if (saved && saved.themeId) {
+      return { ...DEFAULT_DESIGN_PREFS, ...saved };
+    }
+    const legacyDark = readStorage<boolean>('mihrab_dark', false);
+    return {
+      ...DEFAULT_DESIGN_PREFS,
+      themeId: legacyDark ? 'mescid-gece' : 'mihrab-fildisi',
+    };
+  });
+  const lastLightThemeRef = useRef<DesignThemeId>('mihrab-fildisi');
+  const lastDarkThemeRef = useRef<DesignThemeId>('mescid-gece');
+
+  const activeDesignTheme = useMemo(
+    () => getDesignThemeById(designPrefs.themeId),
+    [designPrefs.themeId]
   );
+  const isDark = activeDesignTheme.mode === 'dark';
+
   const [notificationSettings, setNotificationSettings] =
     useState<NotificationSettings>(() =>
       readStorage<NotificationSettings>(
@@ -261,20 +287,35 @@ export default function App() {
 
   const firedAlertsRef = useRef<Set<string>>(new Set());
 
-  // Sync dark mode class on <html>
+  // Apply and persist full design preferences & sync dark class
   useEffect(() => {
-    const root = document.documentElement;
-    if (isDark) {
-      root.classList.add('dark');
+    const { theme } = applyDesignToDocument(designPrefs);
+    if (theme.mode === 'dark') {
+      lastDarkThemeRef.current = theme.id;
     } else {
-      root.classList.remove('dark');
+      lastLightThemeRef.current = theme.id;
     }
     try {
-      window.localStorage.setItem('mihrab_dark', JSON.stringify(isDark));
+      window.localStorage.setItem('mihrab_design', JSON.stringify(designPrefs));
+      window.localStorage.setItem(
+        'mihrab_dark',
+        JSON.stringify(theme.mode === 'dark')
+      );
     } catch {
       // Ignore storage errors
     }
-  }, [isDark]);
+  }, [designPrefs]);
+
+  const handleToggleLightDark = () => {
+    setDesignPrefs((prev) => {
+      const current = getDesignThemeById(prev.themeId);
+      const nextThemeId =
+        current.mode === 'dark'
+          ? lastLightThemeRef.current
+          : lastDarkThemeRef.current;
+      return { ...prev, themeId: nextThemeId };
+    });
+  };
 
   // Persist core user settings
   useEffect(() => {
@@ -319,7 +360,7 @@ export default function App() {
         if (e.key === 'mihrab_method') setMethodId(JSON.parse(e.newValue));
         if (e.key === 'mihrab_madhab') setMadhabId(JSON.parse(e.newValue));
         if (e.key === 'mihrab_temkin') setTemkinOffsets(JSON.parse(e.newValue));
-        if (e.key === 'mihrab_dark') setIsDark(JSON.parse(e.newValue));
+        if (e.key === 'mihrab_design') setDesignPrefs(JSON.parse(e.newValue));
         if (e.key === 'mihrab_widget_prefs') setWidgetPrefs(JSON.parse(e.newValue));
       } catch {
         // Ignore malformed storage updates
@@ -338,6 +379,20 @@ export default function App() {
   }, []);
 
   const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  const localDateKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+
+  // Automatically reset daily Zikir counter and clear stale alert keys at midnight / New Year rollover
+  useEffect(() => {
+    firedAlertsRef.current.clear();
+    setZikirState((prev) => {
+      if (prev.dailyDateKey === localDateKey) return prev;
+      return {
+        ...prev,
+        dailyTotal: 0,
+        dailyDateKey: localDateKey,
+      };
+    });
+  }, [localDateKey]);
 
   const schedule = useMemo(
     () =>
@@ -345,16 +400,31 @@ export default function App() {
     [location, todayKey, methodId, madhabId, temkinOffsets]
   );
 
-  const tomorrowSchedule = useMemo(() => {
-    const tomorrow = new Date(now.getTime() + 86_400_000);
-    return calculateDailySchedule(
-      location,
-      tomorrow,
-      methodId,
-      madhabId,
-      temkinOffsets
-    );
-  }, [location, todayKey, methodId, madhabId, temkinOffsets]);
+  const weeklySchedules = useMemo(() => {
+    const list = [schedule];
+    for (let offset = 1; offset <= 6; offset++) {
+      const target = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + offset,
+        12,
+        0,
+        0
+      );
+      list.push(
+        calculateDailySchedule(
+          location,
+          target,
+          methodId,
+          madhabId,
+          temkinOffsets
+        )
+      );
+    }
+    return list;
+  }, [schedule, location, todayKey, methodId, madhabId, temkinOffsets]);
+
+  const tomorrowSchedule = weeklySchedules[1];
 
   const nextStatus = useMemo(
     () => getNextPrayerStatus(location, now, methodId, madhabId, temkinOffsets),
@@ -391,7 +461,7 @@ export default function App() {
     };
   }, []);
 
-  // Push 2-day prayer schedule to native Android notification shade / iOS local notifications
+  // Push 7-day rolling prayer schedule to native Android notification shade / iOS local notifications
   useEffect(() => {
     if (!isNativeMobile()) return;
     const refDate = new Date(
@@ -414,14 +484,14 @@ export default function App() {
       locationName: location.name,
       dateLabel,
       hijriLabel,
-      schedules: [schedule, tomorrowSchedule],
+      schedules: weeklySchedules,
     });
   }, [
     location,
-    schedule,
-    tomorrowSchedule,
+    weeklySchedules,
     notificationSettings,
     permissionState,
+    todayKey,
   ]);
 
   // Reflect next prayer countdown & active Kerahat status in browser tab title and Windows tray tooltip
@@ -560,7 +630,7 @@ export default function App() {
           month: 'short',
         }).format(refDate),
         hijriLabel: `${hijri.day} ${hijri.monthNameTr} ${hijri.year}`,
-        schedules: [schedule, tomorrowSchedule],
+        schedules: weeklySchedules,
       });
     }
 
@@ -822,7 +892,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F5F0] text-[#171A19] dark:bg-[#0B1117] dark:text-[#EDF2F0]">
+    <div className="min-h-screen flex flex-col theme-canvas-bg text-ink">
       <Header
         activeSection={activeSection}
         activeLibrarySubView={librarySubView}
@@ -832,7 +902,9 @@ export default function App() {
         nextPrayerSummary={`${nextStatus.nextPrayer.label} ${nextStatus.nextPrayer.formattedTime} (${nextStatus.countdownFormatted})`}
         dailyZikirTotal={zikirState.dailyTotal}
         isDark={isDark}
-        onToggleTheme={() => setIsDark((d) => !d)}
+        onToggleTheme={handleToggleLightDark}
+        designThemeName={activeDesignTheme.name}
+        onOpenDesignStudio={() => setIsDesignStudioOpen(true)}
         onOpenLocationModal={() => setIsLocationModalOpen(true)}
         onOpenWidgetModal={() => setIsWidgetModalOpen(true)}
         onOpenWatchModal={() => setIsWatchModalOpen(true)}
@@ -841,19 +913,19 @@ export default function App() {
 
       {/* Persistent In-App Prayer Notification Strip */}
       {notificationSettings.persistentSummary && (
-        <div className="border-b border-[#E5E0D5] bg-[#FFFFFF] dark:border-[#1E2936] dark:bg-[#101820]">
+        <div className="border-b border-border-subtle bg-surface ">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-4 py-2 text-xs sm:px-6 lg:px-8">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[#575C59] dark:text-[#9CA7B0]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-secondary">
               <Bell
-                className="h-3.5 w-3.5 text-[#0F6E56] dark:text-[#34D399]"
+                className="h-3.5 w-3.5 text-accent-text"
                 aria-hidden="true"
               />
-              <span className="font-medium text-[#171A19] dark:text-[#EDF2F0]">
+              <span className="font-medium text-ink">
                 {location.name}:
               </span>
               <span>
                 Sıradaki vakit{' '}
-                <strong className="font-semibold text-[#0F6E56] dark:text-[#34D399]">
+                <strong className="font-semibold text-accent-text">
                   {nextStatus.nextPrayer.label} ({nextStatus.nextPrayer.formattedTime})
                 </strong>
               </span>
@@ -867,7 +939,7 @@ export default function App() {
                   return (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="font-semibold text-[#9A5A0A] dark:text-[#FBBF24]">
+                      <span className="font-semibold text-gold-text">
                         Kerâhat: {kStatus.activeWindow.startFormatted}–
                         {kStatus.activeWindow.endFormatted} (
                         {kStatus.remainingMinutes} dk)
@@ -879,7 +951,7 @@ export default function App() {
                   return (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="text-[#7D5817] dark:text-[#FCD34D]">
+                      <span className="text-gold-text">
                         Kerâhat {kStatus.nextWindow.startFormatted}–
                         {kStatus.nextWindow.endFormatted}
                       </span>
@@ -890,13 +962,13 @@ export default function App() {
               })()}
             </div>
 
-            <div className="hidden lg:flex items-center gap-3 font-mono-tabular text-[11px] text-[#666C68] dark:text-[#8E9BA4]">
+            <div className="hidden lg:flex items-center gap-3 font-mono-tabular text-[11px] text-ink-muted">
               {schedule.prayers.map((p) => (
                 <span
                   key={p.key}
                   className={
                     p.key === nextStatus.nextPrayer.key
-                      ? 'font-semibold text-[#0F6E56] dark:text-[#34D399]'
+                      ? 'font-semibold text-accent-text'
                       : ''
                   }
                 >
@@ -913,9 +985,9 @@ export default function App() {
         {isNativeMobile() &&
           permissionState !== 'granted' &&
           notificationSettings.persistentSummary && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0F6E56]/30 bg-[#FFFFFF] px-4 py-3 text-xs dark:border-[#34D399]/30 dark:bg-[#121A24]">
-              <div className="flex items-center gap-2.5 text-[#363A38] dark:text-[#CBD5E1]">
-                <Bell className="h-4 w-4 shrink-0 text-[#0F6E56] dark:text-[#34D399]" />
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent-text/30 bg-surface px-4 py-3 text-xs ">
+              <div className="flex items-center gap-2.5 text-ink-secondary">
+                <Bell className="h-4 w-4 shrink-0 text-accent-text" />
                 <span>
                   {isNativeIos()
                     ? 'Namaz vakti uyarılarını kilit ekranı ve bildirim merkezinde almak için bildirim izni verin.'
@@ -925,7 +997,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleRequestPermission}
-                className="min-h-[38px] rounded-lg bg-[#0F6E56] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#0B5744] dark:bg-[#10B981] dark:text-[#07130E] whitespace-nowrap"
+                className="min-h-[38px] rounded-lg bg-accent px-3.5 py-1.5 text-xs font-medium text-on-accent hover:bg-accent-hover whitespace-nowrap"
               >
                 Bildirim İzni Ver
               </button>
@@ -936,15 +1008,15 @@ export default function App() {
           <div
             role="status"
             aria-live="polite"
-            className="mb-6 flex items-start justify-between gap-4 rounded-xl border border-[#0F6E56]/35 bg-[#FFFFFF] p-4 shadow-sm dark:border-[#34D399]/35 dark:bg-[#121A24]"
+            className="mb-6 flex items-start justify-between gap-4 rounded-xl border border-accent-text/35 bg-surface p-4 shadow-sm "
           >
             <div className="flex items-start gap-3">
-              <Bell className="mt-0.5 h-4 w-4 shrink-0 text-[#0F6E56] dark:text-[#34D399]" />
+              <Bell className="mt-0.5 h-4 w-4 shrink-0 text-accent-text" />
               <div>
-                <div className="text-sm font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                <div className="text-sm font-semibold text-ink">
                   {activeToast.title}
                 </div>
-                <p className="mt-0.5 text-xs text-[#575C59] dark:text-[#9CA7B0]">
+                <p className="mt-0.5 text-xs text-ink-secondary">
                   {activeToast.body}
                 </p>
               </div>
@@ -953,7 +1025,7 @@ export default function App() {
               type="button"
               onClick={() => setActiveToast(null)}
               aria-label="Bildirimi kapat"
-              className="rounded-lg p-1.5 text-[#666C68] hover:bg-[#F1EEE7] dark:text-[#8E9BA4] dark:hover:bg-[#1A2532]"
+              className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-muted "
             >
               <X className="h-4 w-4" />
             </button>
@@ -961,16 +1033,16 @@ export default function App() {
         )}
 
         {activeSection !== 'vakitler' && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E0D5] pb-4 dark:border-[#1E2936]">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4 ">
             <button
               type="button"
               onClick={() => setActiveSection('vakitler')}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#DDD7C9] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#171A19] transition-colors hover:border-[#0F6E56] hover:text-[#0F6E56] dark:border-[#243242] dark:bg-[#121A24] dark:text-[#EDF2F0] dark:hover:border-[#34D399] dark:hover:text-[#34D399]"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-border-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:border-accent-text hover:text-accent-text "
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Namaz Vakitlerine Dön</span>
             </button>
-            <h1 className="font-display text-lg font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+            <h1 className="font-display text-lg font-semibold text-ink">
               {SECTION_TITLES[activeSection]}
             </h1>
           </div>
@@ -988,7 +1060,14 @@ export default function App() {
               madhabId={madhabId}
               onChangeMadhab={setMadhabId}
               isDark={isDark}
-              onToggleTheme={() => setIsDark((d) => !d)}
+              onToggleTheme={handleToggleLightDark}
+              designThemeName={activeDesignTheme.name}
+              designSwatches={{
+                canvas: activeDesignTheme.palette.canvas,
+                accent: activeDesignTheme.palette.accent,
+                gold: activeDesignTheme.palette.gold,
+              }}
+              onOpenDesignStudio={() => setIsDesignStudioOpen(true)}
               onOpenQibla={() => setActiveSection('kible')}
               onOpenLocationModal={() => setIsLocationModalOpen(true)}
             />
@@ -996,6 +1075,7 @@ export default function App() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
               <div className="lg:col-span-6">
                 <DailyWisdomSection
+                  now={now}
                   hadithOnly
                   onOpenRiyaz={() => {
                     setLibrarySubView('riyaz');
@@ -1035,6 +1115,7 @@ export default function App() {
 
         {activeSection === 'imsakiye' && (
           <MonthlySchedule
+            now={now}
             location={location}
             methodId={methodId}
             madhabId={madhabId}
@@ -1056,7 +1137,7 @@ export default function App() {
               <div
                 role="tablist"
                 aria-label="İslami Kitaplık Bölümleri"
-                className="inline-flex flex-wrap rounded-lg bg-[#EAE5DA] p-1 dark:bg-[#16202C]"
+                className="inline-flex flex-wrap rounded-lg bg-surface-muted p-1 "
               >
                 <button
                   type="button"
@@ -1065,8 +1146,8 @@ export default function App() {
                   onClick={() => setLibrarySubView('mushaf')}
                   className={`min-h-[40px] rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     librarySubView === 'mushaf'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   Kur’an-ı Kerim
@@ -1078,8 +1159,8 @@ export default function App() {
                   onClick={() => setLibrarySubView('tefsir')}
                   className={`min-h-[40px] rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     librarySubView === 'tefsir'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   Hak Dini Kur’an Dili (Tefsir)
@@ -1091,8 +1172,8 @@ export default function App() {
                   onClick={() => setLibrarySubView('riyaz')}
                   className={`min-h-[40px] rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     librarySubView === 'riyaz'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   Riyâzu’s-Sâlihîn
@@ -1104,8 +1185,8 @@ export default function App() {
                   onClick={() => setLibrarySubView('ramuz')}
                   className={`min-h-[40px] rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     librarySubView === 'ramuz'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   Râmûzü’l-Ehâdîs
@@ -1117,8 +1198,8 @@ export default function App() {
                   onClick={() => setLibrarySubView('sahihayn')}
                   className={`min-h-[40px] rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     librarySubView === 'sahihayn'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   Buhârî & Müslim
@@ -1130,8 +1211,8 @@ export default function App() {
                   onClick={() => setLibrarySubView('ilmihal')}
                   className={`min-h-[40px] rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     librarySubView === 'ilmihal'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   Muhtasar İlmihal
@@ -1143,8 +1224,8 @@ export default function App() {
                   onClick={() => setLibrarySubView('esma')}
                   className={`min-h-[40px] rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     librarySubView === 'esma'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   Esmâü’l-Hüsnâ (99 İsim)
@@ -1156,8 +1237,8 @@ export default function App() {
                   onClick={() => setLibrarySubView('pdf')}
                   className={`min-h-[40px] rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     librarySubView === 'pdf'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   PDF Kitaplık
@@ -1198,6 +1279,7 @@ export default function App() {
 
         {activeSection === 'takvim' && (
           <IslamicDaysCalendar
+            now={now}
             location={location}
             methodId={methodId}
             madhabId={madhabId}
@@ -1223,18 +1305,34 @@ export default function App() {
       </main>
 
       {/* Clean Quiet Footer */}
-      <footer className="border-t border-[#E5E0D5] bg-[#F7F5F0] py-5 text-xs text-[#666C68] dark:border-[#1E2936] dark:bg-[#0B1117] dark:text-[#8E9BA4]">
+      <footer className="border-t border-border-subtle bg-canvas py-5 text-xs text-ink-muted ">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <span>Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması</span>
-          <button
-            type="button"
-            onClick={() => setMenuOpenTrigger((c) => c + 1)}
-            className="font-medium text-[#0F6E56] hover:underline dark:text-[#34D399]"
-          >
-            Tüm Özellikler (Menü)
-          </button>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setIsDesignStudioOpen(true)}
+              className="font-medium text-accent-text hover:underline"
+            >
+              Tasarımı Değiştir ({activeDesignTheme.name})
+            </button>
+            <button
+              type="button"
+              onClick={() => setMenuOpenTrigger((c) => c + 1)}
+              className="font-medium text-accent-text hover:underline "
+            >
+              Tüm Özellikler (Menü)
+            </button>
+          </div>
         </div>
       </footer>
+
+      <DesignStudioModal
+        isOpen={isDesignStudioOpen}
+        onClose={() => setIsDesignStudioOpen(false)}
+        preferences={designPrefs}
+        onChangePreferences={setDesignPrefs}
+      />
 
       <LocationModal
         isOpen={isLocationModalOpen}

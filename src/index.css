@@ -1,17 +1,124 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --color-canvas: var(--app-canvas);
+  --color-surface: var(--app-surface);
+  --color-surface-alt: var(--app-surface-alt);
+  --color-surface-muted: var(--app-surface-muted);
+  --color-surface-hover: var(--app-surface-hover);
+  --color-surface-elevated: var(--app-surface-elevated);
+  --color-border-subtle: var(--app-border);
+  --color-border-strong: var(--app-border-strong);
+  --color-divider: var(--app-divider);
+  --color-ink: var(--app-text);
+  --color-ink-secondary: var(--app-text-secondary);
+  --color-ink-muted: var(--app-text-muted);
+  --color-accent: var(--app-accent);
+  --color-accent-hover: var(--app-accent-hover);
+  --color-accent-text: var(--app-accent-text);
+  --color-on-accent: var(--app-on-accent);
+  --color-gold: var(--app-gold);
+  --color-gold-soft: var(--app-gold-soft);
+  --color-gold-text: var(--app-gold-text);
+  --color-danger: var(--app-danger);
+  --color-danger-soft: var(--app-danger-soft);
+}
+
 @layer base {
   :root {
     --font-display: 'Fraunces', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     --font-arabic: 'Amiri', 'Scheherazade New', 'Traditional Arabic', Georgia, serif;
+    --font-mushaf: 'Amiri Quran', 'Scheherazade New', 'Noto Naskh Arabic', 'Amiri', 'Traditional Arabic', Georgia, serif;
+
+    --mushaf-paper-top: #FEFBF0;
+    --mushaf-paper-bottom: #F7EED7;
+    --mushaf-ink: #1B150D;
+    --mushaf-gold: #C8962E;
+    --mushaf-gold-deep: #8A5E14;
+    --mushaf-gold-shine: #E9C76B;
+    --mushaf-gold-tint: rgba(200, 150, 46, 0.14);
+    --mushaf-frame-shadow: 0 10px 30px -12px rgba(95, 65, 16, 0.18), inset 0 0 36px rgba(212, 169, 64, 0.08);
+
+    --app-canvas: #F7F5F0;
+    --app-canvas-tint: rgba(15, 110, 86, 0.035);
+    --app-surface: #FFFFFF;
+    --app-surface-alt: #FAF9F6;
+    --app-surface-muted: #EFECE4;
+    --app-surface-hover: #E6E1D5;
+    --app-surface-elevated: #FFFFFF;
+    --app-border: #E5E0D5;
+    --app-border-strong: #D8D1C2;
+    --app-divider: #EEEAE0;
+    --app-text: #171A19;
+    --app-text-secondary: #4A4F4C;
+    --app-text-muted: #666C68;
+    --app-accent: #0F6E56;
+    --app-accent-hover: #0B5744;
+    --app-accent-text: #0F6E56;
+    --app-on-accent: #FFFFFF;
+    --app-gold: #B4832C;
+    --app-gold-soft: #FEF7E6;
+    --app-gold-text: #854D0E;
+    --app-danger: #B91C1C;
+    --app-danger-soft: #FEF2F2;
+    --app-header-bg: rgba(247, 245, 240, 0.92);
+    --app-shadow-card: 0 1px 2px rgba(23, 26, 25, 0.04);
+
+    --app-radius-card: 16px;
+    --app-radius-inner: 12px;
+    --app-radius-btn: 10px;
+  }
+
+  .dark {
+    --app-canvas: #0B1117;
+    --app-canvas-tint: rgba(16, 185, 129, 0.045);
+    --app-surface: #121A24;
+    --app-surface-alt: #0D141C;
+    --app-surface-muted: #18222E;
+    --app-surface-hover: #202D3D;
+    --app-surface-elevated: #233142;
+    --app-border: #1E2936;
+    --app-border-strong: #283748;
+    --app-divider: #1A2532;
+    --app-text: #EDF2F0;
+    --app-text-secondary: #BCC7D0;
+    --app-text-muted: #8E9BA4;
+    --app-accent: #10B981;
+    --app-accent-hover: #34D399;
+    --app-accent-text: #34D399;
+    --app-on-accent: #06150F;
+    --app-gold: #FBBF24;
+    --app-gold-soft: #29200C;
+    --app-gold-text: #FDE68A;
+    --app-danger: #F87171;
+    --app-danger-soft: #2E1418;
+    --app-header-bg: rgba(11, 17, 23, 0.92);
+    --app-shadow-card: 0 4px 16px rgba(0, 0, 0, 0.25);
+
+    --mushaf-paper-top: #141922;
+    --mushaf-paper-bottom: #0E131B;
+    --mushaf-ink: #F5EFE0;
+    --mushaf-gold: #E4BD5A;
+    --mushaf-gold-deep: #A77B22;
+    --mushaf-gold-shine: #F7DF92;
+    --mushaf-gold-tint: rgba(228, 189, 90, 0.15);
+    --mushaf-frame-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55), inset 0 0 36px rgba(228, 189, 90, 0.06);
   }
 
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    background-color: var(--app-canvas);
+    color: var(--app-text);
+  }
+
+  body {
+    background-color: var(--app-canvas);
+    color: var(--app-text);
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   h1, h2, .font-display {
@@ -27,6 +134,98 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Global Theme Surface & Texture Utilities */
+.bg-header-glass {
+  background-color: var(--app-header-bg);
+}
+
+.theme-canvas-bg {
+  background-color: var(--app-canvas);
+  background-image: radial-gradient(
+    ellipse 85% 45% at 50% 0%,
+    var(--app-canvas-tint),
+    transparent 70%
+  );
+}
+
+[data-pattern="geometric"] .theme-canvas-bg {
+  background-color: var(--app-canvas);
+  background-image:
+    radial-gradient(ellipse 85% 45% at 50% 0%, var(--app-canvas-tint), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23888888' stroke-opacity='0.065' stroke-width='0.9'%3E%3Crect x='14' y='14' width='36' height='36'/%3E%3Crect x='14' y='14' width='36' height='36' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+[data-pattern="frame"] .theme-canvas-bg {
+  background-color: var(--app-canvas);
+  background-image:
+    radial-gradient(ellipse 90% 50% at 50% -10%, var(--app-canvas-tint), transparent 75%),
+    radial-gradient(circle at 85% 15%, var(--app-canvas-tint), transparent 45%);
+}
+
+.theme-card {
+  border-radius: var(--app-radius-card);
+  box-shadow: var(--app-shadow-card);
+  transition: background-color 180ms ease, border-color 180ms ease, border-radius 180ms ease, box-shadow 180ms ease;
+}
+
+[data-pattern="frame"] .theme-card {
+  box-shadow:
+    inset 0 2px 0 0 color-mix(in oklab, var(--app-accent) 42%, transparent),
+    var(--app-shadow-card);
+}
+
+.theme-card-inner {
+  border-radius: var(--app-radius-inner);
+  transition: background-color 180ms ease, border-color 180ms ease, border-radius 180ms ease;
+}
+
+.theme-btn {
+  border-radius: var(--app-radius-btn);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, border-radius 180ms ease;
+}
+
+/* Bilgisayar Hatlı & Altın Varaklı Mushaf Sayfası */
+.font-mushaf {
+  font-family: var(--font-mushaf);
+  font-feature-settings: "liga" 1, "calt" 1, "kern" 1, "mark" 1, "mkmk" 1;
+  font-variant-ligatures: common-ligatures contextual;
+  text-rendering: optimizeLegibility;
+}
+
+.mushaf-leaf {
+  background: linear-gradient(180deg, var(--mushaf-paper-top) 0%, var(--mushaf-paper-bottom) 100%);
+  color: var(--mushaf-ink);
+  border: 2px solid color-mix(in oklab, var(--mushaf-gold) 78%, transparent);
+  box-shadow: var(--mushaf-frame-shadow);
+}
+
+.mushaf-frame-outer {
+  border: 1.5px solid color-mix(in oklab, var(--mushaf-gold) 72%, transparent);
+  background:
+    radial-gradient(circle at 50% 0%, var(--mushaf-gold-tint), transparent 55%),
+    radial-gradient(circle at 50% 100%, var(--mushaf-gold-tint), transparent 55%);
+}
+
+.mushaf-frame-inner {
+  border: 1px solid color-mix(in oklab, var(--mushaf-gold-deep) 48%, transparent);
+}
+
+.mushaf-gold-text {
+  color: var(--mushaf-gold-deep);
+}
+
+.dark .mushaf-gold-text {
+  color: var(--mushaf-gold-shine);
+}
+
+.mushaf-ayah-active {
+  background-color: color-mix(in oklab, var(--mushaf-gold) 20%, transparent);
+}
+
+.mushaf-ayah-selected {
+  background-color: color-mix(in oklab, var(--mushaf-gold) 12%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

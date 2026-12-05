@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -13,6 +13,7 @@ import {
 } from '../data/versesAndHadiths';
 
 interface DailyWisdomSectionProps {
+  now?: Date;
   hadithOnly?: boolean;
   onOpenQuran?: () => void;
   onOpenTefsir?: () => void;
@@ -22,6 +23,7 @@ interface DailyWisdomSectionProps {
 }
 
 export function DailyWisdomSection({
+  now,
   hadithOnly = false,
   onOpenQuran,
   onOpenTefsir,
@@ -29,13 +31,20 @@ export function DailyWisdomSection({
   onOpenRamuz,
   onOpenSahihayn,
 }: DailyWisdomSectionProps) {
-  const dayIdx = getDayOfYearIndex(new Date());
+  const refDate = now ?? new Date();
+  const dayKey = `${refDate.getFullYear()}-${refDate.getMonth()}-${refDate.getDate()}`;
+  const dayIdx = getDayOfYearIndex(refDate);
   const [ayetIdx, setAyetIdx] = useState<number>(
     dayIdx % AYET_COLLECTION.length
   );
   const [hadisIdx, setHadisIdx] = useState<number>(
     dayIdx % HADIS_COLLECTION.length
   );
+
+  useEffect(() => {
+    setAyetIdx(dayIdx % AYET_COLLECTION.length);
+    setHadisIdx(dayIdx % HADIS_COLLECTION.length);
+  }, [dayKey, dayIdx]);
 
   const [copiedType, setCopiedType] = useState<'ayet' | 'hadis' | null>(null);
 
@@ -57,14 +66,14 @@ export function DailyWisdomSection({
   };
 
   const hadisCard = (
-    <article className="flex h-full flex-col justify-between rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 dark:border-[#1E2936] dark:bg-[#121A24]">
+    <article className="flex h-full flex-col justify-between theme-card rounded-2xl border border-border-subtle bg-surface p-6 ">
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2 border-b border-[#EEEAE0] pb-3.5 dark:border-[#1E2936]">
+        <div className="flex items-center justify-between gap-2 border-b border-divider pb-3.5 ">
           <div>
-            <h2 className="font-display text-lg font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+            <h2 className="font-display text-lg font-semibold text-ink">
               Günün Hadis-i Şerifi
             </h2>
-            <p className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+            <p className="text-xs text-ink-muted">
               Konu · {hadis.topic}
             </p>
           </div>
@@ -77,7 +86,7 @@ export function DailyWisdomSection({
                 )
               }
               aria-label="Önceki hadis"
-              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-[#F1EEE7] dark:hover:bg-[#1A2532]"
+              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-surface-hover"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -87,7 +96,7 @@ export function DailyWisdomSection({
                 setHadisIdx(Math.floor(Math.random() * HADIS_COLLECTION.length))
               }
               aria-label="Rastgele hadis"
-              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-[#F1EEE7] dark:hover:bg-[#1A2532]"
+              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-surface-hover"
             >
               <Shuffle className="h-3.5 w-3.5" />
             </button>
@@ -97,24 +106,24 @@ export function DailyWisdomSection({
                 setHadisIdx((i) => (i + 1) % HADIS_COLLECTION.length)
               }
               aria-label="Sonraki hadis"
-              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-[#F1EEE7] dark:hover:bg-[#1A2532]"
+              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-surface-hover"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        <p className="font-display text-lg sm:text-xl leading-relaxed text-[#171A19] dark:text-[#EDF2F0]">
+        <p className="font-display text-lg sm:text-xl leading-relaxed text-ink">
           “{hadis.textTr}”
         </p>
 
-        <p className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+        <p className="text-xs text-ink-muted">
           Hz. Muhammed Mustafa (s.a.v.)
         </p>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#EEEAE0] pt-4 text-xs dark:border-[#1E2936]">
-        <span className="font-medium text-[#B4832C] dark:text-[#FBBF24]">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-4 text-xs ">
+        <span className="font-medium text-gold">
           {hadis.source}
         </span>
 
@@ -123,7 +132,7 @@ export function DailyWisdomSection({
             <button
               type="button"
               onClick={onOpenRiyaz}
-              className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-[#0F6E56] hover:bg-[#0F6E56]/8 dark:text-[#34D399] dark:hover:bg-[#10B981]/12 whitespace-nowrap shrink-0"
+              className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-accent-text hover:bg-accent/10 whitespace-nowrap shrink-0"
             >
               Riyâzu’s-Sâlihîn
             </button>
@@ -132,7 +141,7 @@ export function DailyWisdomSection({
             <button
               type="button"
               onClick={onOpenRamuz}
-              className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-[#575C59] hover:bg-[#F1EEE7] hover:text-[#171A19] dark:text-[#9CA7B0] dark:hover:bg-[#1A2532] whitespace-nowrap shrink-0"
+              className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink whitespace-nowrap shrink-0"
             >
               Râmûzü’l-Ehâdîs
             </button>
@@ -141,7 +150,7 @@ export function DailyWisdomSection({
             <button
               type="button"
               onClick={onOpenSahihayn}
-              className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-[#575C59] hover:bg-[#F1EEE7] hover:text-[#171A19] dark:text-[#9CA7B0] dark:hover:bg-[#1A2532] whitespace-nowrap shrink-0"
+              className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink whitespace-nowrap shrink-0"
             >
               Buhârî & Müslim
             </button>
@@ -149,11 +158,11 @@ export function DailyWisdomSection({
           <button
             type="button"
             onClick={() => handleCopy('hadis')}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#DDD7C9] px-2.5 py-1 font-medium text-[#575C59] hover:text-[#171A19] dark:border-[#243242] dark:text-[#9CA7B0] whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-border-strong px-2.5 py-1 font-medium text-ink-secondary hover:text-ink whitespace-nowrap shrink-0"
           >
             {copiedType === 'hadis' ? (
               <>
-                <Check className="h-3.5 w-3.5 text-[#0F6E56] dark:text-[#34D399]" />
+                <Check className="h-3.5 w-3.5 text-accent-text" />
                 <span>Kopyalandı</span>
               </>
             ) : (
@@ -175,9 +184,9 @@ export function DailyWisdomSection({
   return (
     <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {/* Günün Ayet-i Kerimesi */}
-      <article className="flex flex-col justify-between rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 dark:border-[#1E2936] dark:bg-[#121A24]">
+      <article className="flex flex-col justify-between theme-card rounded-2xl border border-border-subtle bg-surface p-6 ">
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-2 text-xs text-[#666C68] dark:text-[#8E9BA4]">
+          <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
             <span>
               Günün Ayet-i Kerimesi · {ayet.topic}
             </span>
@@ -190,7 +199,7 @@ export function DailyWisdomSection({
                   )
                 }
                 aria-label="Önceki ayet"
-                className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-[#F1EEE7] dark:hover:bg-[#1A2532]"
+                className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-surface-hover"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -200,7 +209,7 @@ export function DailyWisdomSection({
                   setAyetIdx(Math.floor(Math.random() * AYET_COLLECTION.length))
                 }
                 aria-label="Rastgele ayet"
-                className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-[#F1EEE7] dark:hover:bg-[#1A2532]"
+                className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-surface-hover"
               >
                 <Shuffle className="h-3.5 w-3.5" />
               </button>
@@ -210,7 +219,7 @@ export function DailyWisdomSection({
                   setAyetIdx((i) => (i + 1) % AYET_COLLECTION.length)
                 }
                 aria-label="Sonraki ayet"
-                className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-[#F1EEE7] dark:hover:bg-[#1A2532]"
+                className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-surface-hover"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -220,18 +229,18 @@ export function DailyWisdomSection({
           <p
             dir="rtl"
             lang="ar"
-            className="font-serif text-xl sm:text-2xl leading-[2.1] text-right text-[#171A19] dark:text-[#EDF2F0]"
+            className="font-serif text-xl sm:text-2xl leading-[2.1] text-right text-ink"
           >
             {ayet.arabic}
           </p>
 
-          <p className="text-sm sm:text-base leading-relaxed text-[#363A38] dark:text-[#CBD5E1]">
+          <p className="text-sm sm:text-base leading-relaxed text-ink-secondary">
             “{ayet.turkish}”
           </p>
         </div>
 
-        <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#EEEAE0] pt-4 text-xs dark:border-[#1E2936]">
-          <span className="font-medium text-[#0F6E56] dark:text-[#34D399]">
+        <div className="mt-5 flex items-center justify-between gap-3 border-t border-divider pt-4 text-xs ">
+          <span className="font-medium text-accent-text">
             {ayet.reference}
           </span>
 
@@ -240,7 +249,7 @@ export function DailyWisdomSection({
               <button
                 type="button"
                 onClick={onOpenTefsir}
-                className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-[#0F6E56] hover:bg-[#0F6E56]/8 dark:text-[#34D399] dark:hover:bg-[#10B981]/12 whitespace-nowrap shrink-0"
+                className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-accent-text hover:bg-accent/10 whitespace-nowrap shrink-0"
               >
                 Elmalılı Tefsiri
               </button>
@@ -249,7 +258,7 @@ export function DailyWisdomSection({
               <button
                 type="button"
                 onClick={onOpenQuran}
-                className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-[#575C59] hover:bg-[#F1EEE7] hover:text-[#171A19] dark:text-[#9CA7B0] dark:hover:bg-[#1A2532] whitespace-nowrap shrink-0"
+                className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink whitespace-nowrap shrink-0"
               >
                 Kur’an’ı Aç
               </button>
@@ -257,11 +266,11 @@ export function DailyWisdomSection({
             <button
               type="button"
               onClick={() => handleCopy('ayet')}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#DDD7C9] px-2.5 py-1 font-medium text-[#575C59] hover:text-[#171A19] dark:border-[#243242] dark:text-[#9CA7B0]"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-border-strong px-2.5 py-1 font-medium text-ink-secondary hover:text-ink "
             >
               {copiedType === 'ayet' ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[#0F6E56] dark:text-[#34D399]" />
+                  <Check className="h-3.5 w-3.5 text-accent-text" />
                   <span>Kopyalandı</span>
                 </>
               ) : (

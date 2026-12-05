@@ -8,6 +8,7 @@ import {
   Rounding,
   SunnahTimes,
 } from 'adhan';
+import { getHijriParts } from '../data/islamicCalendar';
 import {
   CalculationMethodId,
   DailyPrayerSchedule,
@@ -165,16 +166,9 @@ export function formatGregorianDate(date: Date, timezone: string): string {
 
 export function formatHijriDate(date: Date, timezone: string): string {
   try {
-    const formatted = new Intl.DateTimeFormat(
-      'tr-TR-u-ca-islamic-umalqura',
-      {
-        timeZone: timezone,
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }
-    ).format(date);
-    return formatted.replace(/\s*AH$/i, '').trim() + ' (Hicri)';
+    const { year, month, day } = getZoneDateComponents(date, timezone);
+    const hijri = getHijriParts(new Date(year, month - 1, day, 12, 0, 0));
+    return `${hijri.day} ${hijri.monthNameTr} ${hijri.year} (Hicri)`;
   } catch {
     return 'Hicri Takvim';
   }

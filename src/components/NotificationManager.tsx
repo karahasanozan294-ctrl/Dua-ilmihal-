@@ -90,13 +90,13 @@ export function NotificationManager({
 
   return (
     <section className="space-y-6">
-      <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8 dark:border-[#1E2936] dark:bg-[#121A24]">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EEEAE0] pb-5 dark:border-[#1E2936]">
+      <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-divider pb-5 ">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
               Namaz Vakti Bildirimleri
             </h1>
-            <p className="mt-1 text-sm text-[#575C59] dark:text-[#9CA7B0]">
+            <p className="mt-1 text-sm text-ink-secondary">
               {location.name} vakitleri yaklaştığında masaüstü/mobil bildirim alın ve vakit özetini bildirim alanında görüntüleyin.
             </p>
           </div>
@@ -106,9 +106,9 @@ export function NotificationManager({
               <button
                 type="button"
                 onClick={onOpenWidgetModal}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#DDD7C9] bg-[#FAF9F6] px-3.5 py-2 text-xs font-medium text-[#171A19] hover:border-[#0F6E56] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#EDF2F0] whitespace-nowrap"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium text-ink hover:border-accent-text whitespace-nowrap"
               >
-                <LayoutGrid className="h-3.5 w-3.5 text-[#0F6E56] dark:text-[#34D399]" />
+                <LayoutGrid className="h-3.5 w-3.5 text-accent-text" />
                 <span>Widget Ekle</span>
               </button>
             )}
@@ -117,9 +117,9 @@ export function NotificationManager({
               <button
                 type="button"
                 onClick={onOpenWatchModal}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#DDD7C9] bg-[#FAF9F6] px-3.5 py-2 text-xs font-medium text-[#171A19] hover:border-[#0F6E56] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#EDF2F0] whitespace-nowrap"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium text-ink hover:border-accent-text whitespace-nowrap"
               >
-                <Watch className="h-3.5 w-3.5 text-[#0F6E56] dark:text-[#34D399]" />
+                <Watch className="h-3.5 w-3.5 text-accent-text" />
                 <span>Akıllı Saat</span>
               </button>
             )}
@@ -127,16 +127,16 @@ export function NotificationManager({
             <button
               type="button"
               onClick={onSendTestNotification}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#DDD7C9] bg-[#FAF9F6] px-3.5 py-2 text-xs font-medium text-[#171A19] hover:border-[#0F6E56] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#EDF2F0] whitespace-nowrap"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium text-ink hover:border-accent-text whitespace-nowrap"
             >
-              <Send className="h-3.5 w-3.5 text-[#0F6E56] dark:text-[#34D399]" />
+              <Send className="h-3.5 w-3.5 text-accent-text" />
               <span>Test Bildirimi Gönder</span>
             </button>
 
             <button
               type="button"
               onClick={onSendSummaryNotification}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#0F6E56] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B5744] dark:bg-[#10B981] dark:text-[#07130E] dark:hover:bg-[#34D399] whitespace-nowrap"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover whitespace-nowrap"
             >
               <BellRing className="h-3.5 w-3.5" />
               <span>Bildirimde Vakitleri Göster</span>
@@ -146,13 +146,13 @@ export function NotificationManager({
 
         {/* Permission & Master Switch Row */}
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-5 space-y-3 dark:border-[#1E2936] dark:bg-[#0D141C]">
+          <div className="rounded-xl border border-border-subtle bg-surface-alt p-5 space-y-3 ">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                <h2 className="text-base font-semibold text-ink">
                   Bildirim İzni ve Durumu
                 </h2>
-                <p className="mt-0.5 text-xs text-[#666C68] dark:text-[#8E9BA4]">
+                <p className="mt-0.5 text-xs text-ink-muted">
                   {permissionLabel}
                 </p>
               </div>
@@ -161,17 +161,17 @@ export function NotificationManager({
                   <button
                     type="button"
                     onClick={onRequestPermission}
-                    className="min-h-[40px] rounded-lg bg-[#0F6E56] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#0B5744] dark:bg-[#10B981] dark:text-[#07130E] whitespace-nowrap"
+                    className="min-h-[40px] rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover whitespace-nowrap"
                   >
                     İzin Ver
                   </button>
                 )}
             </div>
 
-            <div className="flex items-center justify-between border-t border-[#E5E0D5] pt-3 dark:border-[#1E2936]">
+            <div className="flex items-center justify-between border-t border-border-subtle pt-3 ">
               <div>
                 <div className="text-sm font-medium">Vakit Uyarılarını Etkinleştir</div>
-                <div className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+                <div className="text-xs text-ink-muted">
                   Seçili vakitlerde hem tarayıcı hem uygulama içi uyarı verir
                 </div>
               </div>
@@ -184,8 +184,8 @@ export function NotificationManager({
                 }
                 className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
                   settings.enabled
-                    ? 'bg-[#0F6E56] dark:bg-[#10B981]'
-                    : 'bg-[#D2CCC0] dark:bg-[#2B3949]'
+                    ? 'bg-accent'
+                    : 'bg-border-strong'
                 }`}
               >
                 <span
@@ -198,17 +198,17 @@ export function NotificationManager({
           </div>
 
           {/* Sound, Persistent Bar & Lead Time */}
-          <div className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-5 space-y-4 dark:border-[#1E2936] dark:bg-[#0D141C]">
+          <div className="rounded-xl border border-border-subtle bg-surface-alt p-5 space-y-4 ">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 {settings.soundEnabled ? (
-                  <Volume2 className="h-4 w-4 text-[#0F6E56] dark:text-[#34D399]" />
+                  <Volume2 className="h-4 w-4 text-accent-text" />
                 ) : (
-                  <VolumeX className="h-4 w-4 text-[#666C68] dark:text-[#8E9BA4]" />
+                  <VolumeX className="h-4 w-4 text-ink-muted" />
                 )}
                 <div>
                   <div className="text-sm font-medium">Bildirim Sesi (Yumuşak Melodi)</div>
-                  <div className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+                  <div className="text-xs text-ink-muted">
                     Vakit girdiğinde kısa bir uyarı sesi çalar
                   </div>
                 </div>
@@ -226,8 +226,8 @@ export function NotificationManager({
                 }
                 className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
                   settings.soundEnabled
-                    ? 'bg-[#0F6E56] dark:bg-[#10B981]'
-                    : 'bg-[#D2CCC0] dark:bg-[#2B3949]'
+                    ? 'bg-accent'
+                    : 'bg-border-strong'
                 }`}
               >
                 <span
@@ -238,14 +238,14 @@ export function NotificationManager({
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-3 border-t border-[#E5E0D5] pt-3 dark:border-[#1E2936]">
+            <div className="flex items-center justify-between gap-3 border-t border-border-subtle pt-3 ">
               <div className="flex items-center gap-2.5">
-                <Bell className="h-4 w-4 text-[#0F6E56] dark:text-[#34D399]" />
+                <Bell className="h-4 w-4 text-accent-text" />
                 <div>
                   <div className="text-sm font-medium">
                     Bildirim Çubuğunda Vakitleri Göster
                   </div>
-                  <div className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+                  <div className="text-xs text-ink-muted">
                     {nativeAndroid
                       ? 'Telefonun bildirim çubuğunda günlük 6 vakti ve geri sayımı sabit gösterir'
                       : nativeIos
@@ -267,8 +267,8 @@ export function NotificationManager({
                 }
                 className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
                   settings.persistentSummary
-                    ? 'bg-[#0F6E56] dark:bg-[#10B981]'
-                    : 'bg-[#D2CCC0] dark:bg-[#2B3949]'
+                    ? 'bg-accent'
+                    : 'bg-border-strong'
                 }`}
               >
                 <span
@@ -279,14 +279,14 @@ export function NotificationManager({
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-3 border-t border-[#E5E0D5] pt-3 dark:border-[#1E2936]">
+            <div className="flex items-center justify-between gap-3 border-t border-border-subtle pt-3 ">
               <div className="flex items-center gap-2.5">
-                <Watch className="h-4 w-4 text-[#0F6E56] dark:text-[#34D399]" />
+                <Watch className="h-4 w-4 text-accent-text" />
                 <div>
                   <div className="text-sm font-medium">
                     Akıllı Saat & Bileklik Vakit Özeti
                   </div>
-                  <div className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+                  <div className="text-xs text-ink-muted">
                     Tüm Android saatlere (Huawei, Amazfit, Xiaomi, Wear OS) vakit geçişini aynalar
                   </div>
                 </div>
@@ -304,8 +304,8 @@ export function NotificationManager({
                 }
                 className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
                   (settings.watchAlertsEnabled ?? true)
-                    ? 'bg-[#0F6E56] dark:bg-[#10B981]'
-                    : 'bg-[#D2CCC0] dark:bg-[#2B3949]'
+                    ? 'bg-accent'
+                    : 'bg-border-strong'
                 }`}
               >
                 <span
@@ -320,7 +320,7 @@ export function NotificationManager({
 
         {/* Lead Time Selection */}
         <div className="mt-6 space-y-2.5">
-          <div className="text-xs font-medium text-[#575C59] dark:text-[#9CA7B0]">
+          <div className="text-xs font-medium text-ink-secondary">
             Hatırlatma Zamanlaması
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -335,8 +335,8 @@ export function NotificationManager({
                   }
                   className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
                     active
-                      ? 'border-[#0F6E56] bg-[#0F6E56]/8 text-[#0F6E56] dark:border-[#34D399] dark:bg-[#10B981]/12 dark:text-[#34D399]'
-                      : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#575C59] hover:text-[#171A19] dark:border-[#1E2936] dark:bg-[#0D141C] dark:text-[#9CA7B0]'
+                      ? 'border-accent-text bg-accent/10 text-accent-text '
+                      : 'border-border-subtle bg-surface-alt text-ink-secondary hover:text-ink '
                   }`}
                 >
                   {opt.label}
@@ -348,7 +348,7 @@ export function NotificationManager({
 
         {/* Per-Prayer Toggles + Scheduled Times */}
         <div className="mt-6 space-y-3">
-          <div className="flex items-center justify-between text-xs text-[#666C68] dark:text-[#8E9BA4]">
+          <div className="flex items-center justify-between text-xs text-ink-muted">
             <span>Bildirim Gönderilecek Vakitler ({location.name})</span>
             <span>
               Sıradaki bildirim: {nextStatus.nextPrayer.label}
@@ -373,15 +373,15 @@ export function NotificationManager({
                   onClick={() => togglePrayer(prayer.key)}
                   className={`flex min-h-[64px] items-center justify-between rounded-xl border p-4 text-left transition-colors ${
                     isChecked
-                      ? 'border-[#0F6E56]/40 bg-[#0F6E56]/5 dark:border-[#34D399]/35 dark:bg-[#10B981]/10'
-                      : 'border-[#E5E0D5] bg-[#FAF9F6] opacity-75 dark:border-[#1E2936] dark:bg-[#0D141C]'
+                      ? 'border-accent-text/40 bg-accent/8 '
+                      : 'border-border-subtle bg-surface-alt opacity-75 '
                   }`}
                 >
                   <div>
-                    <div className="text-sm font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                    <div className="text-sm font-semibold text-ink">
                       {prayer.label}
                     </div>
-                    <div className="mt-0.5 text-xs text-[#666C68] dark:text-[#8E9BA4]">
+                    <div className="mt-0.5 text-xs text-ink-muted">
                       Ezan:{' '}
                       <span className="font-mono-tabular">
                         {prayer.formattedTime}
@@ -400,8 +400,8 @@ export function NotificationManager({
                   <span
                     className={`flex h-6 w-6 items-center justify-center rounded-md border transition-colors ${
                       isChecked
-                        ? 'border-[#0F6E56] bg-[#0F6E56] text-white dark:border-[#10B981] dark:bg-[#10B981] dark:text-[#07130E]'
-                        : 'border-[#C8C2B4] bg-white dark:border-[#334355] dark:bg-[#121A24]'
+                        ? 'border-accent-text bg-accent text-on-accent '
+                        : 'border-border-strong bg-surface '
                     }`}
                   >
                     {isChecked && <Check className="h-3.5 w-3.5" />}

@@ -234,11 +234,11 @@ export function LocationModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl max-h-[88vh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] text-[#171A19] shadow-xl dark:border-[#233040] dark:bg-[#121A24] dark:text-[#EDF2F0]">
+      <div className="w-full max-w-xl max-h-[88vh] flex flex-col rounded-t-2xl sm:theme-card rounded-2xl border border-border-subtle bg-surface text-ink shadow-xl ">
         {/* Drag affordance on mobile */}
-        <div className="sm:hidden mx-auto mt-3 h-1.5 w-10 rounded-full bg-[#D7D2C7] dark:bg-[#2C3A4A]" />
+        <div className="sm:hidden mx-auto mt-3 h-1.5 w-10 rounded-full bg-border-strong " />
 
-        <div className="flex items-center justify-between border-b border-[#E5E0D5] px-5 py-4 dark:border-[#1E2936]">
+        <div className="flex items-center justify-between border-b border-border-subtle px-5 py-4 ">
           <div>
             <h2
               id="location-modal-title"
@@ -246,7 +246,7 @@ export function LocationModal({
             >
               Konum Seçimi
             </h2>
-            <p className="text-xs text-[#666C68] dark:text-[#8E9BA4] mt-0.5">
+            <p className="text-xs text-ink-muted mt-0.5">
               Dünyanın her noktası için ezan saatleri ve kıble açısı hesaplanır
             </p>
           </div>
@@ -254,7 +254,7 @@ export function LocationModal({
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#575C59] hover:bg-[#F1EEE7] dark:text-[#9CA7B0] dark:hover:bg-[#1A2532]"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted "
           >
             <X className="h-5 w-5" />
           </button>
@@ -267,7 +267,7 @@ export function LocationModal({
               type="button"
               onClick={handleUseGps}
               disabled={isLocatingGps}
-              className="flex w-full min-h-[48px] items-center justify-center gap-2.5 rounded-xl bg-[#0F6E56] px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-[#0B5744] disabled:opacity-60 dark:bg-[#10B981] dark:text-[#07130E] dark:hover:bg-[#34D399]"
+              className="flex w-full min-h-[48px] items-center justify-center gap-2.5 rounded-xl bg-accent px-4 py-3 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60 "
             >
               {isLocatingGps ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -281,21 +281,21 @@ export function LocationModal({
               </span>
             </button>
             {gpsError && (
-              <p className="mt-2 text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
+              <p className="mt-2 text-xs text-danger">
                 {gpsError}
               </p>
             )}
           </div>
 
           {/* Mode Tabs */}
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#F1EEE7] p-1 dark:bg-[#18222E]">
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1 ">
             <button
               type="button"
               onClick={() => setTab('search')}
               className={`min-h-[40px] rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                 tab === 'search'
-                  ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                  : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0] dark:hover:text-[#EDF2F0]'
+                  ? 'bg-surface-elevated text-ink shadow-xs '
+                  : 'text-ink-secondary hover:text-ink '
               }`}
             >
               Şehir veya İlçe Ara
@@ -305,8 +305,8 @@ export function LocationModal({
               onClick={() => setTab('manual')}
               className={`min-h-[40px] rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                 tab === 'manual'
-                  ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                  : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0] dark:hover:text-[#EDF2F0]'
+                  ? 'bg-surface-elevated text-ink shadow-xs '
+                  : 'text-ink-secondary hover:text-ink '
               }`}
             >
               Enlem / Boylam Gir
@@ -318,7 +318,7 @@ export function LocationModal({
               {/* Search Box */}
               <div className="relative">
                 <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#666C68] dark:text-[#8E9BA4]"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
                   aria-hidden="true"
                 />
                 <input
@@ -327,14 +327,14 @@ export function LocationModal({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="İl, ilçe veya dünya şehri yazın (örn. Konya, Londra, Tokyo)..."
-                  className="w-full min-h-[46px] rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] pl-10 pr-10 text-sm text-[#171A19] placeholder:text-[#7D827E] focus:border-[#0F6E56] focus:outline-none dark:border-[#263445] dark:bg-[#0D141C] dark:text-[#EDF2F0] dark:placeholder:text-[#6E7B85] dark:focus:border-[#34D399]"
+                  className="w-full min-h-[46px] rounded-xl border border-border-strong bg-surface-alt pl-10 pr-10 text-sm text-ink placeholder:text-ink-muted focus:border-accent-text focus:outline-none dark:placeholder:text-ink-muted "
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => setQuery('')}
                     aria-label="Aramayı temizle"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-[#666C68] hover:text-[#171A19] dark:text-[#8E9BA4]"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-ink-muted hover:text-ink "
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -342,7 +342,7 @@ export function LocationModal({
               </div>
 
               {searchError && (
-                <p className="text-xs text-[#9A6700] dark:text-[#FCD34D]">
+                <p className="text-xs text-gold-text ">
                   {searchError}
                 </p>
               )}
@@ -350,7 +350,7 @@ export function LocationModal({
               {/* Search Results or Recent + Popular */}
               {query.trim().length > 0 ? (
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-[#666C68] dark:text-[#8E9BA4]">
+                  <div className="flex items-center justify-between text-xs text-ink-muted">
                     <span>Arama Sonuçları</span>
                     {isSearchingGlobal && (
                       <span className="inline-flex items-center gap-1.5">
@@ -360,11 +360,11 @@ export function LocationModal({
                     )}
                   </div>
                   {mergedResults.length === 0 && !isSearchingGlobal ? (
-                    <div className="rounded-xl border border-[#E5E0D5] p-6 text-center text-sm text-[#666C68] dark:border-[#1E2936] dark:text-[#8E9BA4]">
+                    <div className="rounded-xl border border-border-subtle p-6 text-center text-sm text-ink-muted ">
                       “{query}” için eşleşen konum bulunamadı. Farklı bir şehir adı deneyin veya “Enlem / Boylam Gir” sekmesini kullanın.
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#EEEAE0] rounded-xl border border-[#E5E0D5] dark:divide-[#1E2936] dark:border-[#1E2936]">
+                    <div className="divide-y divide-divider rounded-xl border border-border-subtle ">
                       {mergedResults.map((city) => {
                         const isSelected =
                           Math.abs(city.latitude - currentLocation.latitude) < 0.01 &&
@@ -377,9 +377,9 @@ export function LocationModal({
                               onSelectLocation(city);
                               onClose();
                             }}
-                            className={`flex w-full min-h-[54px] items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[#F7F5F0] dark:hover:bg-[#17222E] ${
+                            className={`flex w-full min-h-[54px] items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-canvas ${
                               isSelected
-                                ? 'bg-[#0F6E56]/5 dark:bg-[#10B981]/10'
+                                ? 'bg-accent/8'
                                 : ''
                             }`}
                           >
@@ -387,13 +387,13 @@ export function LocationModal({
                               <div className="text-sm font-medium truncate">
                                 {city.name}
                               </div>
-                              <div className="text-xs text-[#666C68] dark:text-[#8E9BA4] truncate">
+                              <div className="text-xs text-ink-muted truncate">
                                 {[city.region, city.country]
                                   .filter(Boolean)
                                   .join(' · ')}
                               </div>
                             </div>
-                            <span className="font-mono-tabular text-xs text-[#666C68] dark:text-[#8E9BA4] shrink-0">
+                            <span className="font-mono-tabular text-xs text-ink-muted shrink-0">
                               {city.latitude.toFixed(2)}°, {city.longitude.toFixed(2)}°
                             </span>
                           </button>
@@ -406,7 +406,7 @@ export function LocationModal({
                 <div className="space-y-5">
                   {recentLocations.length > 0 && (
                     <div className="space-y-2">
-                      <h3 className="text-xs font-medium text-[#666C68] dark:text-[#8E9BA4]">
+                      <h3 className="text-xs font-medium text-ink-muted">
                         Son Kullanılan Konumlar
                       </h3>
                       <div className="grid grid-cols-2 gap-2">
@@ -418,14 +418,14 @@ export function LocationModal({
                               onSelectLocation(city);
                               onClose();
                             }}
-                            className="flex min-h-[48px] items-center gap-2.5 rounded-xl border border-[#E5E0D5] px-3 py-2 text-left transition-colors hover:border-[#0F6E56] hover:bg-[#F7F5F0] dark:border-[#1E2936] dark:hover:border-[#34D399] dark:hover:bg-[#17222E]"
+                            className="flex min-h-[48px] items-center gap-2.5 rounded-xl border border-border-subtle px-3 py-2 text-left transition-colors hover:border-accent-text hover:bg-canvas "
                           >
-                            <MapPin className="h-4 w-4 shrink-0 text-[#0F6E56] dark:text-[#34D399]" />
+                            <MapPin className="h-4 w-4 shrink-0 text-accent-text" />
                             <div className="min-w-0">
                               <div className="text-sm font-medium truncate">
                                 {city.name}
                               </div>
-                              <div className="text-[11px] text-[#666C68] dark:text-[#8E9BA4] truncate">
+                              <div className="text-[11px] text-ink-muted truncate">
                                 {city.country}
                               </div>
                             </div>
@@ -436,7 +436,7 @@ export function LocationModal({
                   )}
 
                   <div className="space-y-2">
-                    <h3 className="text-xs font-medium text-[#666C68] dark:text-[#8E9BA4]">
+                    <h3 className="text-xs font-medium text-ink-muted">
                       Sık Seçilen Şehirler (81 İl & Dünya)
                     </h3>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -452,12 +452,12 @@ export function LocationModal({
                             }}
                             className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-sm transition-colors ${
                               isActive
-                                ? 'border-[#0F6E56] bg-[#0F6E56]/8 font-medium text-[#0F6E56] dark:border-[#34D399] dark:bg-[#10B981]/12 dark:text-[#34D399]'
-                                : 'border-[#E5E0D5] hover:border-[#C5BFB0] hover:bg-[#F7F5F0] dark:border-[#1E2936] dark:hover:border-[#2E3E52] dark:hover:bg-[#17222E]'
+                                ? 'border-accent-text bg-accent/10 font-medium text-accent-text '
+                                : 'border-border-subtle hover:border-border-strong hover:bg-canvas '
                             }`}
                           >
                             <div className="truncate">{city.name}</div>
-                            <div className="text-[11px] text-[#666C68] dark:text-[#8E9BA4] truncate">
+                            <div className="text-[11px] text-ink-muted truncate">
                               {city.country}
                             </div>
                           </button>
@@ -473,7 +473,7 @@ export function LocationModal({
               <div>
                 <label
                   htmlFor="manual-name"
-                  className="block text-xs font-medium text-[#575C59] dark:text-[#9CA7B0] mb-1.5"
+                  className="block text-xs font-medium text-ink-secondary mb-1.5"
                 >
                   Konum Adı (İsteğe Bağlı)
                 </label>
@@ -483,7 +483,7 @@ export function LocationModal({
                   value={manualName}
                   onChange={(e) => setManualName(e.target.value)}
                   placeholder="Örn. Yayla, Köy veya Şehir Adı"
-                  className="w-full min-h-[44px] rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] px-3.5 text-sm focus:border-[#0F6E56] focus:outline-none dark:border-[#263445] dark:bg-[#0D141C] dark:focus:border-[#34D399]"
+                  className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt px-3.5 text-sm focus:border-accent-text focus:outline-none "
                 />
               </div>
 
@@ -491,7 +491,7 @@ export function LocationModal({
                 <div>
                   <label
                     htmlFor="manual-lat"
-                    className="block text-xs font-medium text-[#575C59] dark:text-[#9CA7B0] mb-1.5"
+                    className="block text-xs font-medium text-ink-secondary mb-1.5"
                   >
                     Enlem (Latitude)
                   </label>
@@ -502,13 +502,13 @@ export function LocationModal({
                     value={manualLat}
                     onChange={(e) => setManualLat(e.target.value)}
                     placeholder="41.0082"
-                    className="w-full min-h-[44px] rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] px-3.5 font-mono-tabular text-sm focus:border-[#0F6E56] focus:outline-none dark:border-[#263445] dark:bg-[#0D141C] dark:focus:border-[#34D399]"
+                    className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt px-3.5 font-mono-tabular text-sm focus:border-accent-text focus:outline-none "
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="manual-lon"
-                    className="block text-xs font-medium text-[#575C59] dark:text-[#9CA7B0] mb-1.5"
+                    className="block text-xs font-medium text-ink-secondary mb-1.5"
                   >
                     Boylam (Longitude)
                   </label>
@@ -519,7 +519,7 @@ export function LocationModal({
                     value={manualLon}
                     onChange={(e) => setManualLon(e.target.value)}
                     placeholder="28.9784"
-                    className="w-full min-h-[44px] rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] px-3.5 font-mono-tabular text-sm focus:border-[#0F6E56] focus:outline-none dark:border-[#263445] dark:bg-[#0D141C] dark:focus:border-[#34D399]"
+                    className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt px-3.5 font-mono-tabular text-sm focus:border-accent-text focus:outline-none "
                   />
                 </div>
               </div>
@@ -527,7 +527,7 @@ export function LocationModal({
               <div>
                 <label
                   htmlFor="manual-tz"
-                  className="block text-xs font-medium text-[#575C59] dark:text-[#9CA7B0] mb-1.5"
+                  className="block text-xs font-medium text-ink-secondary mb-1.5"
                 >
                   Saat Dilimi
                 </label>
@@ -535,7 +535,7 @@ export function LocationModal({
                   id="manual-tz"
                   value={manualTz}
                   onChange={(e) => setManualTz(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] px-3.5 text-sm focus:border-[#0F6E56] focus:outline-none dark:border-[#263445] dark:bg-[#0D141C] dark:focus:border-[#34D399]"
+                  className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt px-3.5 text-sm focus:border-accent-text focus:outline-none "
                 >
                   {!COMMON_TIMEZONES.includes(manualTz) && (
                     <option value={manualTz}>{manualTz}</option>
@@ -549,14 +549,14 @@ export function LocationModal({
               </div>
 
               {manualError && (
-                <p className="text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
+                <p className="text-xs text-danger">
                   {manualError}
                 </p>
               )}
 
               <button
                 type="submit"
-                className="flex w-full min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0F6E56] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#0B5744] dark:bg-[#10B981] dark:text-[#07130E] dark:hover:bg-[#34D399]"
+                className="flex w-full min-h-[46px] items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover "
               >
                 <Compass className="h-4 w-4" />
                 <span>Bu Koordinatlarla Hesapla</span>

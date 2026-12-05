@@ -58,9 +58,41 @@ interface MihrabNativePlugin {
     repeatEndIndex?: number;
     playbackSpeed?: number;
   }): Promise<{ ok: boolean }>;
+  downloadQuranSurahAudio(options: {
+    reciterId: string;
+    surahNumber: number;
+    tracksJson: string;
+  }): Promise<{
+    completed: boolean;
+    cancelled: boolean;
+    completedTracks: number;
+    totalTracks: number;
+    failedTracks: number;
+  }>;
+  cancelQuranAudioDownload(): Promise<{ cancelled: boolean }>;
+  getQuranOfflineAudioStatus(options: {
+    reciterId: string;
+    surahAyahCountsJson: string;
+  }): Promise<{
+    reciterId: string;
+    downloadedSurahs: number[];
+    partialSurahs: number[];
+    surahTrackCounts: Record<string, number>;
+    totalTracks: number;
+    reciterBytes: number;
+    totalBytesAllReciters: number;
+  }>;
+  deleteQuranOfflineAudio(options: {
+    reciterId: string;
+    surahNumber?: number;
+  }): Promise<{ deleted: boolean }>;
   addListener(
     eventName: 'quranPlaybackState',
     listenerFunc: (event: NativeQuranPlaybackState) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'quranAudioDownloadProgress',
+    listenerFunc: (event: NativeQuranDownloadProgress) => void
   ): Promise<PluginListenerHandle>;
 }
 
@@ -165,6 +197,7 @@ export interface NativeQuranQueueTrack {
   id: string;
   title: string;
   url: string;
+  cacheKey?: string;
 }
 
 export interface NativeQuranQueueOptions {
@@ -187,7 +220,15 @@ export interface NativeQuranPlaybackState {
   currentTimeSec: number;
   durationSec: number;
   repeatIteration: number;
+  isOfflineSource?: boolean;
   error?: string;
+}
+
+export interface NativeQuranDownloadProgress {
+  reciterId: string;
+  surahNumber: number;
+  completedTracks: number;
+  totalTracks: number;
 }
 
 export async function startNativeQuranQueue(
@@ -284,6 +325,137 @@ export function subscribeNativeQuranPlaybackState(
   };
 }
 
+export async function downloadNativeQuranSurahAudio(options: {
+  reciterId: string;
+  surahNumber: number;
+  tracks: { cacheKey: string; url: string }[];
+}): Promise<{
+  completed: boolean;
+  cancelled: boolean;
+  completedTracks: number;
+  totalTracks: number;
+  failedTracks: number;
+}> {
+  if (!isNativeAndroid()) {
+    return {
+      completed: false,
+      cancelled: false,
+      completedTracks: 0,
+      totalTracks: options.tracks.length,
+      failedTracks: options.tracks.length,
+    };
+  }
+  return MihrabNativeNotifications.downloadQuranSurahAudio({
+    reciterId: options.reciterId,
+    surahNumber: options.surahNumber,
+    tracksJson: JSON.stringify(options.tracks),
+  });
+}
+
+export async function cancelNativeQuranAudioDownload(): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await MihrabNativeNotifications.cancelQuranAudioDownload();
+  } catch {
+    // Ignore native cancel errors
+  }
+}
+
+export function subscribeNativeQuranDownloadProgress(
+  handler: (event: NativeQuranDownloadProgress) => void
+): () => void {
+  if (!isNativeAndroid()) return () => {};
+  let disposed = false;
+  let handle: PluginListenerHandle | null = null;
+
+  try {
+    MihrabNativeNotifications.addListener(
+      'quranAudioDownloadProgress',
+      (event) => {
+        if (event) handler(event);
+      }
+    )
+      .then((listenerHandle) => {
+        if (disposed) {
+          listenerHandle.remove().catch(() => undefined);
+        } else {
+          handle = listenerHandle;
+        }
+      })
+      .catch(() => undefined);
+  } catch {
+    // Ignore bridge listener errors
+  }
+
+  return () => {
+    disposed = true;
+    if (handle) {
+      handle.remove().catch(() => undefined);
+      handle = null;
+    }
+  };
+}
+
+export async function getNativeQuranOfflineAudioStatus(
+  reciterId: string,
+  surahAyahCounts: number[]
+): Promise<{
+  downloadedSurahs: number[];
+  partialSurahs: number[];
+  surahTrackCounts: Record<number, number>;
+  totalTracks: number;
+  reciterBytes: number;
+  totalBytesAllReciters: number;
+}> {
+  if (!isNativeAndroid()) {
+    return {
+      downloadedSurahs: [],
+      partialSurahs: [],
+      surahTrackCounts: {},
+      totalTracks: 0,
+      reciterBytes: 0,
+      totalBytesAllReciters: 0,
+    };
+  }
+  const res = await MihrabNativeNotifications.getQuranOfflineAudioStatus({
+    reciterId,
+    surahAyahCountsJson: JSON.stringify(surahAyahCounts),
+  });
+  const numericCounts: Record<number, number> = {};
+  if (res.surahTrackCounts) {
+    for (const [k, v] of Object.entries(res.surahTrackCounts)) {
+      const n = Number(k);
+      if (Number.isFinite(n)) numericCounts[n] = Number(v) || 0;
+    }
+  }
+  return {
+    downloadedSurahs: Array.isArray(res.downloadedSurahs)
+      ? res.downloadedSurahs
+      : [],
+    partialSurahs: Array.isArray(res.partialSurahs) ? res.partialSurahs : [],
+    surahTrackCounts: numericCounts,
+    totalTracks: Number(res.totalTracks) || 0,
+    reciterBytes: Number(res.reciterBytes) || 0,
+    totalBytesAllReciters: Number(res.totalBytesAllReciters) || 0,
+  };
+}
+
+export async function deleteNativeQuranOfflineAudio(
+  reciterId: string,
+  surahNumber?: number
+): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  try {
+    const res = await MihrabNativeNotifications.deleteQuranOfflineAudio({
+      reciterId,
+      surahNumber,
+    });
+    return Boolean(res?.deleted);
+  } catch {
+    return false;
+  }
+}
+
 export function isNativeAndroid(): boolean {
   try {
     return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
@@ -375,14 +547,22 @@ export async function syncNativeAndroidPrayerBar(params: {
   if (!isNativeMobile()) return null;
 
   try {
-    const flatPrayers = params.schedules.flatMap((daySchedule) =>
-      daySchedule.prayers.map((p) => ({
+    const flatPrayers = params.schedules.flatMap((daySchedule) => {
+      const dayDateLabel = new Intl.DateTimeFormat('tr-TR', {
+        day: 'numeric',
+        month: 'short',
+      }).format(daySchedule.date);
+      const dayHijriLabel = daySchedule.hijriDate.replace(/\s*\(Hicri\)$/i, '').trim();
+
+      return daySchedule.prayers.map((p) => ({
         key: p.key,
         label: p.label,
         time: p.formattedTime,
         epochMs: p.date.getTime(),
-      }))
-    );
+        dateLabel: dayDateLabel,
+        hijriLabel: dayHijriLabel,
+      }));
+    });
 
     const res = await MihrabNativeNotifications.syncPrayerSchedule({
       persistentEnabled: params.settings.persistentSummary,

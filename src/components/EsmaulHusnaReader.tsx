@@ -110,33 +110,33 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
   return (
     <section className="space-y-6">
       {/* Header + Daily Spotlight */}
-      <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8 dark:border-[#1E2936] dark:bg-[#121A24]">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-[#EEEAE0] pb-6 dark:border-[#1E2936]">
+      <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-divider pb-6 ">
           <div className="space-y-1.5">
-            <div className="text-xs font-medium text-[#0F6E56] dark:text-[#34D399]">
+            <div className="text-xs font-medium text-accent-text">
               Allah Teâlâ’nın 99 Güzel İsmi
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
               Esmâü’l-Hüsnâ
             </h1>
-            <p className="text-sm text-[#575C59] dark:text-[#9CA7B0] max-w-2xl">
+            <p className="text-sm text-ink-secondary max-w-2xl">
               “En güzel isimler Allah’ındır. O halde O’na o güzel isimlerle dua edin.” (A’râf, 7/180)
             </p>
           </div>
 
           {/* Günün Esmâsı Quick Jump */}
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] px-4 py-3 dark:border-[#1E2936] dark:bg-[#0D141C]">
-            <Sparkles className="h-4 w-4 text-[#B4832C] dark:text-[#FBBF24] shrink-0" />
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-subtle bg-surface-alt px-4 py-3 ">
+            <Sparkles className="h-4 w-4 text-gold shrink-0" />
             <div className="text-xs">
-              <div className="text-[#666C68] dark:text-[#8E9BA4]">Günün Esmâsı</div>
-              <div className="font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+              <div className="text-ink-muted">Günün Esmâsı</div>
+              <div className="font-semibold text-ink">
                 {dailyEsma.order}. {dailyEsma.nameTr}
               </div>
             </div>
             <button
               type="button"
               onClick={() => setSelectedOrder(dailyEsma.order)}
-              className="min-h-[36px] rounded-lg border border-[#DDD7C9] bg-white px-3 text-xs font-medium text-[#0F6E56] hover:border-[#0F6E56] dark:border-[#243242] dark:bg-[#121A24] dark:text-[#34D399] whitespace-nowrap"
+              className="min-h-[36px] rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium text-accent-text hover:border-accent-text whitespace-nowrap"
             >
               İncele
             </button>
@@ -144,11 +144,11 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
         </div>
 
         {/* Selected Esma Detail Panel */}
-        <div className="mt-6 rounded-2xl border border-[#0F6E56]/25 bg-[#FAF9F6] p-5 sm:p-6 dark:border-[#34D399]/25 dark:bg-[#0D141C]">
+        <div className="mt-6 theme-card rounded-2xl border border-accent-text/25 bg-surface-alt p-5 sm:p-6 ">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
-              <div className="flex items-center gap-2.5 text-xs text-[#666C68] dark:text-[#8E9BA4]">
-                <span className="font-mono-tabular font-semibold text-[#0F6E56] dark:text-[#34D399]">
+              <div className="flex items-center gap-2.5 text-xs text-ink-muted">
+                <span className="font-mono-tabular font-semibold text-accent-text">
                   {String(selectedEsma.order).padStart(2, '0')} / 99
                 </span>
                 <span>·</span>
@@ -159,15 +159,15 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
                 </span>
               </div>
 
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
                 {selectedEsma.nameTr}
               </h2>
 
-              <p className="text-sm sm:text-base leading-relaxed text-[#2C312F] dark:text-[#E2E8F0]">
+              <p className="text-sm sm:text-base leading-relaxed text-ink-secondary ">
                 {selectedEsma.meaning}
               </p>
 
-              <p className="text-xs sm:text-sm leading-relaxed text-[#575C59] dark:text-[#9CA7B0]">
+              <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
                 {selectedEsma.reflection}
               </p>
             </div>
@@ -176,7 +176,7 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
               <div
                 dir="rtl"
                 lang="ar"
-                className="font-serif text-4xl sm:text-5xl leading-relaxed text-[#0F6E56] dark:text-[#34D399] select-all"
+                className="font-serif text-4xl sm:text-5xl leading-relaxed text-accent-text select-all"
               >
                 {selectedEsma.arabic}
               </div>
@@ -188,8 +188,8 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
                   aria-label="Favorilere ekle"
                   className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
                     favorites.includes(selectedEsma.order)
-                      ? 'border-[#B4832C]/50 bg-[#B4832C]/10 text-[#9A6E1F] dark:border-[#FBBF24]/50 dark:text-[#FBBF24]'
-                      : 'border-[#DDD7C9] bg-white text-[#575C59] dark:border-[#243242] dark:bg-[#121A24] dark:text-[#9CA7B0]'
+                      ? 'border-gold/50 bg-gold-soft text-gold-text '
+                      : 'border-border-strong bg-surface-elevated text-ink-secondary '
                   }`}
                 >
                   <Bookmark className="h-3.5 w-3.5" />
@@ -199,11 +199,11 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
                 <button
                   type="button"
                   onClick={() => handleCopy(selectedEsma)}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#DDD7C9] bg-white px-3 text-xs font-medium text-[#575C59] hover:text-[#171A19] dark:border-[#243242] dark:bg-[#121A24] dark:text-[#9CA7B0]"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium text-ink-secondary hover:text-ink "
                 >
                   {copiedOrder === selectedEsma.order ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[#0F6E56] dark:text-[#34D399]" />
+                      <Check className="h-3.5 w-3.5 text-accent-text" />
                       <span>Kopyalandı</span>
                     </>
                   ) : (
@@ -218,12 +218,12 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
           </div>
 
           {/* Detail Actions: Quick Mini Counter + Send to Zikirmatik + Prev/Next */}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E0D5] pt-4 dark:border-[#1E2936]">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4 ">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setQuickTasbihCount((c) => c + 1)}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#0F6E56] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B5744] dark:bg-[#10B981] dark:text-[#07130E] dark:hover:bg-[#34D399] whitespace-nowrap"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover whitespace-nowrap"
               >
                 <span>{formatZikirTitle(selectedEsma)}</span>
                 <span className="font-mono-tabular rounded bg-white/20 px-1.5 py-0.5 text-[11px]">
@@ -236,7 +236,7 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
                   type="button"
                   onClick={() => setQuickTasbihCount(0)}
                   aria-label="Hızlı sayacı sıfırla"
-                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-[#DDD7C9] bg-white text-[#575C59] hover:text-[#171A19] dark:border-[#243242] dark:bg-[#121A24] dark:text-[#9CA7B0]"
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-strong bg-surface-elevated text-ink-secondary hover:text-ink "
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
@@ -252,7 +252,7 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
                       selectedEsma.ebced
                     )
                   }
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#0F6E56]/40 bg-white px-3.5 py-2 text-xs font-medium text-[#0F6E56] hover:bg-[#0F6E56]/8 dark:border-[#34D399]/40 dark:bg-[#121A24] dark:text-[#34D399] whitespace-nowrap"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-accent-text/40 bg-surface px-3.5 py-2 text-xs font-medium text-accent-text hover:bg-accent/10 whitespace-nowrap"
                 >
                   <span>Zikirmatik’te Çek →</span>
                 </button>
@@ -265,7 +265,7 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
                 onClick={() =>
                   setSelectedOrder((o) => (o <= 1 ? 99 : o - 1))
                 }
-                className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#DDD7C9] bg-white px-3 text-xs font-medium text-[#575C59] hover:text-[#171A19] dark:border-[#243242] dark:bg-[#121A24] dark:text-[#9CA7B0]"
+                className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium text-ink-secondary hover:text-ink "
               >
                 <ChevronLeft className="h-4 w-4" />
                 <span>Önceki</span>
@@ -275,7 +275,7 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
                 onClick={() =>
                   setSelectedOrder((o) => (o >= 99 ? 1 : o + 1))
                 }
-                className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#DDD7C9] bg-white px-3 text-xs font-medium text-[#575C59] hover:text-[#171A19] dark:border-[#243242] dark:bg-[#121A24] dark:text-[#9CA7B0]"
+                className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium text-ink-secondary hover:text-ink "
               >
                 <span>Sonraki</span>
                 <ChevronRight className="h-4 w-4" />
@@ -289,7 +289,7 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#666C68] dark:text-[#8E9BA4]"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
             aria-hidden="true"
           />
           <input
@@ -297,7 +297,7 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="İsim, anlam veya sıra no ara (örn: Latîf, rızık, 31)..."
-            className="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-[#FFFFFF] pl-10 pr-4 text-sm text-[#171A19] placeholder:text-[#848A86] focus:border-[#0F6E56] focus:outline-none dark:border-[#1E2936] dark:bg-[#121A24] dark:text-[#EDF2F0]"
+            className="min-h-[44px] w-full rounded-xl border border-border-strong bg-surface pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:border-accent-text focus:outline-none "
           />
         </div>
 
@@ -307,8 +307,8 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
             onClick={() => setShowFavoritesOnly(false)}
             className={`min-h-[40px] rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
               !showFavoritesOnly
-                ? 'bg-[#0F6E56] text-white dark:bg-[#10B981] dark:text-[#07130E]'
-                : 'border border-[#DDD7C9] bg-[#FFFFFF] text-[#575C59] dark:border-[#1E2936] dark:bg-[#121A24] dark:text-[#9CA7B0]'
+                ? 'bg-accent text-on-accent '
+                : 'border border-border-strong bg-surface text-ink-secondary '
             }`}
           >
             Tümü (99)
@@ -318,8 +318,8 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
             onClick={() => setShowFavoritesOnly(true)}
             className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
               showFavoritesOnly
-                ? 'bg-[#0F6E56] text-white dark:bg-[#10B981] dark:text-[#07130E]'
-                : 'border border-[#DDD7C9] bg-[#FFFFFF] text-[#575C59] dark:border-[#1E2936] dark:bg-[#121A24] dark:text-[#9CA7B0]'
+                ? 'bg-accent text-on-accent '
+                : 'border border-border-strong bg-surface text-ink-secondary '
             }`}
           >
             <Bookmark className="h-3.5 w-3.5" />
@@ -330,7 +330,7 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
 
       {/* 99 Names Grid */}
       {filteredList.length === 0 ? (
-        <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-10 text-center text-sm text-[#666C68] dark:border-[#1E2936] dark:bg-[#121A24] dark:text-[#8E9BA4]">
+        <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-10 text-center text-sm text-ink-muted ">
           Aramanızla veya filtrenizle eşleşen bir Esmâ bulunamadı.
         </div>
       ) : (
@@ -352,19 +352,19 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
                 }}
                 className={`group cursor-pointer rounded-2xl border p-4 transition-colors ${
                   isSelected
-                    ? 'border-[#0F6E56] bg-[#0F6E56]/[0.04] dark:border-[#34D399] dark:bg-[#10B981]/[0.07]'
-                    : 'border-[#E5E0D5] bg-[#FFFFFF] hover:border-[#C5BFA8] dark:border-[#1E2936] dark:bg-[#121A24] dark:hover:border-[#2E3F54]'
+                    ? 'border-accent-text bg-accent/[0.04] /[0.07]'
+                    : 'border-border-subtle bg-surface hover:border-border-strong '
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span className="font-mono-tabular text-xs font-semibold text-[#0F6E56] dark:text-[#34D399]">
+                  <span className="font-mono-tabular text-xs font-semibold text-accent-text">
                     {String(item.order).padStart(2, '0')}
                   </span>
 
                   <div
                     dir="rtl"
                     lang="ar"
-                    className="font-serif text-2xl leading-relaxed text-[#171A19] dark:text-[#EDF2F0]"
+                    className="font-serif text-2xl leading-relaxed text-ink"
                   >
                     {item.arabic}
                   </div>
@@ -372,7 +372,7 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
 
                 <div className="mt-2 space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-lg font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                    <h3 className="font-display text-lg font-semibold text-ink">
                       {item.nameTr}
                     </h3>
                     <button
@@ -384,8 +384,8 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
                       aria-label={`${item.nameTr} kaydet`}
                       className={`rounded-md p-1.5 transition-colors ${
                         isFav
-                          ? 'text-[#B4832C] dark:text-[#FBBF24]'
-                          : 'text-[#9CA3AF] opacity-70 hover:opacity-100'
+                          ? 'text-gold'
+                          : 'text-ink-muted opacity-70 hover:opacity-100'
                       }`}
                     >
                       <Bookmark
@@ -395,12 +395,12 @@ export function EsmaulHusnaReader({ onSendToZikirmatik }: EsmaulHusnaReaderProps
                     </button>
                   </div>
 
-                  <p className="text-xs leading-relaxed text-[#575C59] dark:text-[#9CA7B0] line-clamp-2">
+                  <p className="text-xs leading-relaxed text-ink-secondary line-clamp-2">
                     {item.meaning}
                   </p>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between border-t border-[#EEEAE0] pt-2.5 text-[11px] text-[#666C68] dark:border-[#1E2936] dark:text-[#8E9BA4]">
+                <div className="mt-3 flex items-center justify-between border-t border-divider pt-2.5 text-[11px] text-ink-muted ">
                   <span className="truncate">{item.source}</span>
                   <span className="font-mono-tabular shrink-0">
                     Zikir: {item.ebced}

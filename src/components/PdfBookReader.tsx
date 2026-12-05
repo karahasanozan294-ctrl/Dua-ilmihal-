@@ -383,16 +383,16 @@ export function PdfBookReader({
     <section className="space-y-6">
       {/* Header Card in Library Mode */}
       {mode === 'library' && (
-        <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8 dark:border-[#1E2936] dark:bg-[#121A24]">
+        <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="text-xs font-medium text-[#0F6E56] dark:text-[#34D399]">
+              <div className="text-xs font-medium text-accent-text">
                 Çevrimdışı PDF Kitap Okuyucu
               </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+              <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
                 PDF Kitaplık
               </h1>
-              <p className="text-sm text-[#575C59] dark:text-[#9CA7B0]">
+              <p className="text-sm text-ink-secondary">
                 Fazilet Neşriyat Resimli Muhtasar İlmihal (240 sayfa) dahili
                 olarak yüklüdür. İsterseniz cihazınızdan yeni PDF kitaplar da
                 ekleyebilirsiniz.
@@ -410,7 +410,7 @@ export function PdfBookReader({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F6E56] px-4 py-2 text-xs font-medium text-white hover:bg-[#0C5A46] transition-colors whitespace-nowrap dark:bg-[#10B981] dark:text-[#08130F] dark:hover:bg-[#34D399]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover transition-colors whitespace-nowrap "
               >
                 <FolderPlus className="h-4 w-4" />
                 <span>Cihazdan PDF Ekle</span>
@@ -429,10 +429,10 @@ export function PdfBookReader({
       {/* Main Split Reader */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Sidebar: Book Picker & Chapters */}
-        <aside className="lg:col-span-4 rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-4 dark:border-[#1E2936] dark:bg-[#121A24] space-y-5">
+        <aside className="lg:col-span-4 theme-card rounded-2xl border border-border-subtle bg-surface p-4 space-y-5">
           {mode === 'library' && (
             <div className="space-y-2">
-              <h2 className="px-1 text-xs font-semibold text-[#666C68] dark:text-[#8E9BA4]">
+              <h2 className="px-1 text-xs font-semibold text-ink-muted">
                 Kayıtlı PDF Kitaplar ({BUILTIN_PDF_BOOKS.length + customBooks.length})
               </h2>
 
@@ -446,8 +446,8 @@ export function PdfBookReader({
                       onClick={() => setSelectedBookId(book.id)}
                       className={`flex w-full min-h-[52px] items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
                         isActive
-                          ? 'bg-[#0F6E56]/8 text-[#0F6E56] dark:bg-[#10B981]/12 dark:text-[#34D399]'
-                          : 'hover:bg-[#FAF9F6] dark:hover:bg-[#17222E]'
+                          ? 'bg-accent/10 text-accent-text '
+                          : 'hover:bg-surface-alt'
                       }`}
                     >
                       <FileText className="mt-0.5 h-4 w-4 shrink-0" />
@@ -455,7 +455,7 @@ export function PdfBookReader({
                         <div className="text-sm font-medium truncate">
                           {book.title}
                         </div>
-                        <div className="mt-0.5 text-[11px] text-[#666C68] dark:text-[#8E9BA4]">
+                        <div className="mt-0.5 text-[11px] text-ink-muted">
                           {book.authorOrPublisher} ·{' '}
                           <span className="font-mono-tabular">
                             {book.pageCount} sayfa
@@ -474,8 +474,8 @@ export function PdfBookReader({
                       key={book.id}
                       className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 transition-colors ${
                         isActive
-                          ? 'bg-[#0F6E56]/8 text-[#0F6E56] dark:bg-[#10B981]/12 dark:text-[#34D399]'
-                          : 'hover:bg-[#FAF9F6] dark:hover:bg-[#17222E]'
+                          ? 'bg-accent/10 text-accent-text '
+                          : 'hover:bg-surface-alt'
                       }`}
                     >
                       <button
@@ -488,7 +488,7 @@ export function PdfBookReader({
                           <div className="text-sm font-medium truncate">
                             {book.title}
                           </div>
-                          <div className="mt-0.5 text-[11px] text-[#666C68] dark:text-[#8E9BA4]">
+                          <div className="mt-0.5 text-[11px] text-ink-muted">
                             Eklenen PDF · {formatFileSize(book.sizeBytes)}
                           </div>
                         </div>
@@ -498,7 +498,7 @@ export function PdfBookReader({
                         type="button"
                         onClick={() => handleDeleteCustom(book.id)}
                         aria-label={`${book.title} sil`}
-                        className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-[#666C68] hover:bg-rose-50 hover:text-rose-600 dark:text-[#8E9BA4] dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                        className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-ink-muted hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -513,7 +513,7 @@ export function PdfBookReader({
           <form onSubmit={handlePageInputSubmit} className="space-y-2">
             <label
               htmlFor={`pdf-page-jump-${mode}`}
-              className="block px-1 text-xs font-semibold text-[#666C68] dark:text-[#8E9BA4]"
+              className="block px-1 text-xs font-semibold text-ink-muted"
             >
               Sayfaya Git (1 – {numPages})
             </label>
@@ -525,11 +525,11 @@ export function PdfBookReader({
                 max={numPages || 1}
                 value={pageInput}
                 onChange={(e) => setPageInput(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] px-3 text-sm font-mono-tabular focus:border-[#0F6E56] focus:outline-none dark:border-[#243242] dark:bg-[#0D141C]"
+                className="w-full min-h-[42px] rounded-xl border border-border-strong bg-surface-alt px-3 text-sm font-mono-tabular focus:border-accent-text focus:outline-none "
               />
               <button
                 type="submit"
-                className="min-h-[42px] rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] px-4 text-xs font-medium hover:border-[#0F6E56] hover:text-[#0F6E56] transition-colors whitespace-nowrap dark:border-[#243242] dark:bg-[#0D141C]"
+                className="min-h-[42px] rounded-xl border border-border-strong bg-surface-alt px-4 text-xs font-medium hover:border-accent-text hover:text-accent-text transition-colors whitespace-nowrap "
               >
                 Git
               </button>
@@ -543,7 +543,7 @@ export function PdfBookReader({
                 <button
                   type="button"
                   onClick={() => setMobileTocOpen((v) => !v)}
-                  className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] px-3.5 py-2 text-xs font-medium dark:border-[#243242] dark:bg-[#0D141C]"
+                  className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium "
                 >
                   <span>İçindekiler ve Bölüm Geçişleri</span>
                   <ChevronDown
@@ -559,7 +559,7 @@ export function PdfBookReader({
                   mobileTocOpen ? 'block' : 'hidden'
                 } lg:block space-y-1 max-h-[440px] overflow-y-auto pr-1`}
               >
-                <h3 className="px-1 pb-1 text-xs font-semibold text-[#666C68] dark:text-[#8E9BA4]">
+                <h3 className="px-1 pb-1 text-xs font-semibold text-ink-muted">
                   Hızlı Bölüm Geçişi
                 </h3>
                 {chapters.map((ch, idx) => {
@@ -573,12 +573,12 @@ export function PdfBookReader({
                       onClick={() => goToPage(ch.page)}
                       className={`flex w-full min-h-[40px] items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
                         isCurrentChapter
-                          ? 'bg-[#0F6E56]/8 font-medium text-[#0F6E56] dark:bg-[#10B981]/12 dark:text-[#34D399]'
-                          : 'text-[#363A38] hover:bg-[#FAF9F6] dark:text-[#CBD5E1] dark:hover:bg-[#17222E]'
+                          ? 'bg-accent/10 font-medium text-accent-text '
+                          : 'text-ink-secondary hover:bg-surface-alt '
                       }`}
                     >
                       <span className="truncate">{ch.label}</span>
-                      <span className="font-mono-tabular text-[11px] text-[#666C68] dark:text-[#8E9BA4] shrink-0">
+                      <span className="font-mono-tabular text-[11px] text-ink-muted shrink-0">
                         s. {ch.page}
                       </span>
                     </button>
@@ -590,20 +590,20 @@ export function PdfBookReader({
         </aside>
 
         {/* Right Canvas Reading Surface */}
-        <div className="lg:col-span-8 rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-4 sm:p-6 dark:border-[#1E2936] dark:bg-[#121A24] space-y-4">
+        <div className="lg:col-span-8 theme-card rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6 space-y-4">
           {/* Reader Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEEAE0] pb-4 dark:border-[#1E2936]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-4 ">
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-[#171A19] dark:text-[#EDF2F0] truncate">
+              <div className="text-sm font-semibold text-ink truncate">
                 {activeTitle}
               </div>
-              <div className="flex items-center gap-2 text-xs text-[#666C68] dark:text-[#8E9BA4]">
+              <div className="flex items-center gap-2 text-xs text-ink-muted">
                 <span className="font-mono-tabular">
                   Sayfa {currentPage} / {numPages}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1">
-                  <Bookmark className="h-3 w-3 text-[#B4832C] dark:text-[#FBBF24]" />
+                  <Bookmark className="h-3 w-3 text-gold" />
                   Otomatik kaydedilir
                 </span>
               </div>
@@ -617,7 +617,7 @@ export function PdfBookReader({
                   setZoomScale((s) => Math.max(0.6, Number((s - 0.15).toFixed(2))));
                 }}
                 aria-label="Küçült"
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-[#DDD7C9] bg-[#FAF9F6] text-[#171A19] hover:border-[#0F6E56] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#EDF2F0]"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-strong bg-surface-alt text-ink hover:border-accent-text "
               >
                 <ZoomOut className="h-4 w-4" />
               </button>
@@ -627,8 +627,8 @@ export function PdfBookReader({
                 onClick={() => setFitToWidth((v) => !v)}
                 className={`min-h-[40px] rounded-lg border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
                   fitToWidth
-                    ? 'border-[#0F6E56] bg-[#0F6E56]/8 text-[#0F6E56] dark:border-[#34D399] dark:text-[#34D399]'
-                    : 'border-[#DDD7C9] bg-[#FAF9F6] text-[#171A19] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#EDF2F0]'
+                    ? 'border-accent-text bg-accent/10 text-accent-text '
+                    : 'border-border-strong bg-surface-alt text-ink '
                 }`}
               >
                 {fitToWidth ? 'Genişliğe Sığdır' : `%${Math.round(zoomScale * 100)}`}
@@ -641,7 +641,7 @@ export function PdfBookReader({
                   setZoomScale((s) => Math.min(2.4, Number((s + 0.15).toFixed(2))));
                 }}
                 aria-label="Büyüt"
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-[#DDD7C9] bg-[#FAF9F6] text-[#171A19] hover:border-[#0F6E56] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#EDF2F0]"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-strong bg-surface-alt text-ink hover:border-accent-text "
               >
                 <ZoomIn className="h-4 w-4" />
               </button>
@@ -650,7 +650,7 @@ export function PdfBookReader({
                 type="button"
                 onClick={handleDownloadActive}
                 aria-label="PDF İndir"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#DDD7C9] bg-[#FAF9F6] px-3 text-xs font-medium text-[#171A19] hover:border-[#0F6E56] hover:text-[#0F6E56] whitespace-nowrap dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#EDF2F0]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border-strong bg-surface-alt px-3 text-xs font-medium text-ink hover:border-accent-text hover:text-accent-text whitespace-nowrap "
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>İndir</span>
@@ -661,11 +661,11 @@ export function PdfBookReader({
           {/* PDF Canvas Stage */}
           <div
             ref={viewportWrapRef}
-            className="relative flex min-h-[460px] flex-col items-center justify-start overflow-x-auto rounded-xl border border-[#EEEAE0] bg-[#F3EFE6] p-2 sm:p-4 dark:border-[#1E2936] dark:bg-[#0B1117]"
+            className="relative flex min-h-[460px] flex-col items-center justify-start overflow-x-auto rounded-xl border border-divider bg-surface-muted p-2 sm:p-4 "
           >
             {isLoadingDoc && (
-              <div className="flex flex-col items-center justify-center py-24 text-sm text-[#575C59] dark:text-[#9CA7B0]">
-                <Loader2 className="h-6 w-6 animate-spin text-[#0F6E56] dark:text-[#34D399]" />
+              <div className="flex flex-col items-center justify-center py-24 text-sm text-ink-secondary">
+                <Loader2 className="h-6 w-6 animate-spin text-accent-text" />
                 <span className="mt-3">PDF sayfaları hazırlanıyor...</span>
               </div>
             )}
@@ -697,13 +697,13 @@ export function PdfBookReader({
               type="button"
               disabled={currentPage <= 1 || isLoadingDoc}
               onClick={() => goToPage(currentPage - 1)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] px-4 py-2 text-xs font-medium text-[#171A19] hover:border-[#0F6E56] disabled:opacity-40 dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#EDF2F0]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border-strong bg-surface-alt px-4 py-2 text-xs font-medium text-ink hover:border-accent-text disabled:opacity-40 "
             >
               <ChevronLeft className="h-4 w-4" />
               <span>Önceki Sayfa</span>
             </button>
 
-            <div className="text-xs font-mono-tabular text-[#575C59] dark:text-[#9CA7B0]">
+            <div className="text-xs font-mono-tabular text-ink-secondary">
               {currentPage} / {numPages}
             </div>
 
@@ -711,7 +711,7 @@ export function PdfBookReader({
               type="button"
               disabled={currentPage >= numPages || isLoadingDoc}
               onClick={() => goToPage(currentPage + 1)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#0F6E56] px-4 py-2 text-xs font-medium text-white hover:bg-[#0C5A46] disabled:opacity-40 dark:bg-[#10B981] dark:text-[#08130F] dark:hover:bg-[#34D399]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover disabled:opacity-40 "
             >
               <span>Sonraki Sayfa</span>
               <ChevronRight className="h-4 w-4" />

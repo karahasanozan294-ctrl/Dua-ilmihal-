@@ -192,16 +192,16 @@ export function WidgetModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 shadow-xl dark:border-[#1E2936] dark:bg-[#121A24] space-y-5">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto theme-card rounded-2xl border border-border-subtle bg-surface p-6 shadow-xl space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#EEEAE0] pb-4 dark:border-[#1E2936]">
+        <div className="flex items-start justify-between gap-4 border-b border-divider pb-4 ">
           <div>
-            <div className="text-xs font-medium text-[#0F6E56] dark:text-[#34D399]">
+            <div className="text-xs font-medium text-accent-text">
               Ana Ekran ve Masaüstü Widget Merkezi
             </div>
             <h2
               id="widget-modal-title"
-              className="mt-1 font-display text-xl sm:text-2xl font-semibold text-[#171A19] dark:text-[#EDF2F0]"
+              className="mt-1 font-display text-xl sm:text-2xl font-semibold text-ink"
             >
               Namaz Vakitleri Widget Ekle
             </h2>
@@ -210,15 +210,15 @@ export function WidgetModal({
             type="button"
             onClick={onClose}
             aria-label="Widget penceresini kapat"
-            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-[#666C68] hover:bg-[#F1EEE7] dark:text-[#8E9BA4] dark:hover:bg-[#1A2532]"
+            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted "
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Live Interactive Preview */}
-        <div className="rounded-xl border border-[#E5E0D5] bg-[#F7F5F0] p-4 dark:border-[#243242] dark:bg-[#0B1117] space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#666C68] dark:text-[#8E9BA4]">
+        <div className="rounded-xl border border-border-subtle bg-canvas p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
             <span>Canlı Önizleme · {location.name}</span>
             <span>
               {preferences.variant === 'wide' ? '4×2 Tam Vakit Çubuğu' : '2×1 Kompakt Sayaç'}
@@ -244,17 +244,17 @@ export function WidgetModal({
         {/* Customization Controls */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <div className="text-xs font-medium text-[#575C59] dark:text-[#9CA7B0]">
+            <div className="text-xs font-medium text-ink-secondary">
               Widget Boyutu
             </div>
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#EAE5DA] p-1 dark:bg-[#16202C]">
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1 ">
               <button
                 type="button"
                 onClick={() => setVariant('wide')}
                 className={`min-h-[36px] rounded-md px-2.5 text-xs font-medium transition-colors ${
                   preferences.variant === 'wide'
-                    ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                    : 'text-[#575C59] dark:text-[#9CA7B0]'
+                    ? 'bg-surface-elevated text-ink shadow-xs '
+                    : 'text-ink-secondary'
                 }`}
               >
                 4×2 Tam Vakit
@@ -264,8 +264,8 @@ export function WidgetModal({
                 onClick={() => setVariant('compact')}
                 className={`min-h-[36px] rounded-md px-2.5 text-xs font-medium transition-colors ${
                   preferences.variant === 'compact'
-                    ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                    : 'text-[#575C59] dark:text-[#9CA7B0]'
+                    ? 'bg-surface-elevated text-ink shadow-xs '
+                    : 'text-ink-secondary'
                 }`}
               >
                 2×1 Kompakt
@@ -274,10 +274,10 @@ export function WidgetModal({
           </div>
 
           <div className="space-y-1.5">
-            <div className="text-xs font-medium text-[#575C59] dark:text-[#9CA7B0]">
+            <div className="text-xs font-medium text-ink-secondary">
               Widget Görünümü
             </div>
-            <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#EAE5DA] p-1 dark:bg-[#16202C]">
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface-muted p-1 ">
               {(
                 [
                   { id: 'light', label: 'Açık' },
@@ -291,8 +291,8 @@ export function WidgetModal({
                   onClick={() => setTheme(opt.id)}
                   className={`min-h-[36px] rounded-md px-2 text-xs font-medium transition-colors ${
                     preferences.theme === opt.id
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary'
                   }`}
                 >
                   {opt.label}
@@ -302,7 +302,7 @@ export function WidgetModal({
           </div>
         </div>
 
-        <label className="flex items-center justify-between rounded-xl border border-[#E5E0D5] px-4 py-3 text-xs font-medium text-[#171A19] dark:border-[#243242] dark:text-[#EDF2F0] cursor-pointer">
+        <label className="flex items-center justify-between rounded-xl border border-border-subtle px-4 py-3 text-xs font-medium text-ink cursor-pointer">
           <span>Widget üzerinde Hicri tarihi göster</span>
           <input
             type="checkbox"
@@ -313,14 +313,14 @@ export function WidgetModal({
                 showHijri: e.target.checked,
               })
             }
-            className="h-4 w-4 accent-[#0F6E56]"
+            className="h-4 w-4 accent-accent"
           />
         </label>
 
         {statusMessage && (
           <div
             role="status"
-            className="flex items-start gap-2 rounded-xl border border-[#0F6E56]/30 bg-[#0F6E56]/8 px-3.5 py-2.5 text-xs text-[#0F6E56] dark:border-[#34D399]/30 dark:bg-[#10B981]/12 dark:text-[#34D399]"
+            className="flex items-start gap-2 rounded-xl border border-accent-text/30 bg-accent/10 px-3.5 py-2.5 text-xs text-accent-text "
           >
             <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{statusMessage}</span>
@@ -328,14 +328,14 @@ export function WidgetModal({
         )}
 
         {/* Platform Actions */}
-        <div className="space-y-3 border-t border-[#EEEAE0] pt-4 dark:border-[#1E2936]">
+        <div className="space-y-3 border-t border-divider pt-4 ">
           {android && (
             <div className="space-y-2.5">
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => handlePinAndroid('wide')}
-                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#0F6E56] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B5744] dark:bg-[#10B981] dark:text-[#07130E]"
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover "
                 >
                   <Smartphone className="h-4 w-4" />
                   <span>Ana Ekrana 4×2 Widget Ekle</span>
@@ -343,14 +343,14 @@ export function WidgetModal({
                 <button
                   type="button"
                   onClick={() => handlePinAndroid('compact')}
-                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] px-4 py-2 text-xs font-medium text-[#171A19] hover:border-[#0F6E56] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#EDF2F0]"
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface-alt px-4 py-2 text-xs font-medium text-ink hover:border-accent-text "
                 >
-                  <LayoutGrid className="h-4 w-4 text-[#0F6E56] dark:text-[#34D399]" />
+                  <LayoutGrid className="h-4 w-4 text-accent-text" />
                   <span>2×1 Kompakt Widget Ekle</span>
                 </button>
               </div>
               {!pinSupported && (
-                <p className="text-[11px] text-[#666C68] dark:text-[#8E9BA4]">
+                <p className="text-[11px] text-ink-muted">
                   Not: Bazı Android başlatıcılarında widget eklemek için ana ekranda boş bir alana basılı tutup <strong>Widget’lar &gt; Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması</strong> seçeneğini seçebilirsiniz.
                 </p>
               )}
@@ -361,7 +361,7 @@ export function WidgetModal({
             <button
               type="button"
               onClick={handleOpenWindowsWidget}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F6E56] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B5744] dark:bg-[#10B981] dark:text-[#07130E]"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover "
             >
               <Monitor className="h-4 w-4" />
               <span>Masaüstü Mini Widget Penceresini Aç</span>
@@ -384,8 +384,8 @@ export function WidgetModal({
               }}
               className={`inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-medium transition-colors ${
                 preferences.floatingEnabled
-                  ? 'border-[#0F6E56] bg-[#0F6E56]/10 text-[#0F6E56] dark:border-[#34D399] dark:text-[#34D399]'
-                  : 'border-[#DDD7C9] bg-[#FAF9F6] text-[#171A19] hover:border-[#0F6E56] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#EDF2F0]'
+                  ? 'border-accent-text bg-accent/12 text-accent-text '
+                  : 'border-border-strong bg-surface-alt text-ink hover:border-accent-text '
               }`}
             >
               <LayoutGrid className="h-4 w-4" />
@@ -400,7 +400,7 @@ export function WidgetModal({
               <button
                 type="button"
                 onClick={handleOpenBrowserPip}
-                className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#0F6E56] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B5744] dark:bg-[#10B981] dark:text-[#07130E]"
+                className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover "
               >
                 <PictureInPicture2 className="h-4 w-4" />
                 <span>Masaüstü Yüzer Pencere Aç</span>
@@ -409,8 +409,8 @@ export function WidgetModal({
           </div>
 
           {!windowsDesktop && (
-            <div className="rounded-xl border border-[#EEEAE0] bg-[#FAF9F6] p-3.5 text-xs text-[#575C59] dark:border-[#1E2936] dark:bg-[#0D141C] dark:text-[#9CA7B0] space-y-1.5">
-              <div className="font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+            <div className="rounded-xl border border-divider bg-surface-alt p-3.5 text-xs text-ink-secondary space-y-1.5">
+              <div className="font-semibold text-ink">
                 {ios ? 'iPhone / iPad Ana Ekran Ekleme' : 'Telefon Ana Ekranına Widget / Kısayol Ekleme'}
               </div>
               {ios ? (

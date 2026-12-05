@@ -208,9 +208,9 @@ export function RiyazusSalihinReader() {
   return (
     <section className="space-y-6">
       {/* Book Metadata Header (Darussalam Complete Edition) */}
-      <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8 dark:border-[#1E2936] dark:bg-[#121A24]">
+      <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
         <div className="flex flex-col sm:flex-row items-start gap-6">
-          <div className="w-24 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] dark:border-[#243242] dark:bg-[#0D141C]">
+          <div className="w-24 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-border-subtle bg-surface-alt ">
             {!imageFailed ? (
               <img
                 src={RIYAZ_BOOK_META.coverImagePath}
@@ -221,8 +221,8 @@ export function RiyazusSalihinReader() {
               />
             ) : (
               <div className="flex h-36 w-full flex-col items-center justify-center p-2 text-center">
-                <BookOpen className="h-6 w-6 text-[#0F6E56] dark:text-[#34D399]" />
-                <span className="mt-1.5 text-[10px] font-medium text-[#575C59] dark:text-[#9CA7B0]">
+                <BookOpen className="h-6 w-6 text-accent-text" />
+                <span className="mt-1.5 text-[10px] font-medium text-ink-secondary">
                   Riyâzu’s-Sâlihîn
                 </span>
               </div>
@@ -230,16 +230,16 @@ export function RiyazusSalihinReader() {
           </div>
 
           <div className="flex-1 space-y-2.5">
-            <div className="text-xs font-medium text-[#0F6E56] dark:text-[#34D399]">
+            <div className="text-xs font-medium text-accent-text">
               {RIYAZ_BOOK_META.author} · {RIYAZ_BOOK_META.publisher}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
               {RIYAZ_BOOK_META.title} — Tam Kitap (1.900 Hadis)
             </h1>
-            <p className="text-sm font-medium text-[#363A38] dark:text-[#CBD5E1]">
+            <p className="text-sm font-medium text-ink-secondary">
               {RIYAZ_BOOK_META.subtitle}
             </p>
-            <p className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+            <p className="text-xs text-ink-muted">
               Hazırlayanlar: {RIYAZ_BOOK_META.preparedBy} · Çeviren:{' '}
               {RIYAZ_BOOK_META.translators} · 20 Kitâb ·{' '}
               <span className="font-mono-tabular">
@@ -253,7 +253,7 @@ export function RiyazusSalihinReader() {
                 <button
                   type="button"
                   onClick={() => jumpToHadithNumber(bookmarkedHadith)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#0F6E56]/30 bg-[#0F6E56]/6 px-3.5 py-2 text-xs font-medium text-[#0F6E56] hover:bg-[#0F6E56]/12 dark:border-[#34D399]/30 dark:text-[#34D399] whitespace-nowrap shrink-0"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-accent-text/30 bg-accent/10 px-3.5 py-2 text-xs font-medium text-accent-text hover:bg-accent/15 whitespace-nowrap shrink-0"
                 >
                   <Bookmark className="h-3.5 w-3.5" />
                   <span>
@@ -268,7 +268,7 @@ export function RiyazusSalihinReader() {
                 className="inline-flex items-center gap-1.5"
               >
                 <div className="relative">
-                  <Hash className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#666C68]" />
+                  <Hash className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
                   <input
                     type="number"
                     min={1}
@@ -277,12 +277,12 @@ export function RiyazusSalihinReader() {
                     onChange={(e) => setHadithJumpInput(e.target.value)}
                     placeholder="Hadis No (1–1900)"
                     aria-label="Hadis numarasına git"
-                    className="w-36 min-h-[40px] rounded-lg border border-[#DDD7C9] bg-[#FAF9F6] pl-8 pr-2.5 text-xs font-mono-tabular focus:border-[#0F6E56] focus:outline-none dark:border-[#243242] dark:bg-[#0D141C]"
+                    className="w-36 min-h-[40px] rounded-lg border border-border-strong bg-surface-alt pl-8 pr-2.5 text-xs font-mono-tabular focus:border-accent-text focus:outline-none "
                   />
                 </div>
                 <button
                   type="submit"
-                  className="min-h-[40px] rounded-lg bg-[#0F6E56] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#0B5744] dark:bg-[#10B981] dark:text-[#07130E] whitespace-nowrap shrink-0"
+                  className="min-h-[40px] rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover whitespace-nowrap shrink-0"
                 >
                   Git
                 </button>
@@ -295,9 +295,9 @@ export function RiyazusSalihinReader() {
       {/* Main Reader Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Sidebar: Full-Book Search + 20 Books Directory */}
-        <aside className="lg:col-span-4 rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-4 dark:border-[#1E2936] dark:bg-[#121A24] space-y-4">
+        <aside className="lg:col-span-4 theme-card rounded-2xl border border-border-subtle bg-surface p-4 space-y-4">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#666C68]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
               type="text"
               value={searchQuery}
@@ -306,7 +306,7 @@ export function RiyazusSalihinReader() {
                 setCurrentPage(1);
               }}
               placeholder="1.900 hadis içinde ara (örn. namaz, sabır, 626)..."
-              className="w-full min-h-[42px] rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] pl-9 pr-3 text-xs focus:border-[#0F6E56] focus:outline-none dark:border-[#243242] dark:bg-[#0D141C]"
+              className="w-full min-h-[42px] rounded-xl border border-border-strong bg-surface-alt pl-9 pr-3 text-xs focus:border-accent-text focus:outline-none "
             />
           </div>
 
@@ -315,7 +315,7 @@ export function RiyazusSalihinReader() {
             <button
               type="button"
               onClick={() => setMobileBooksOpen((v) => !v)}
-              className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] px-3.5 py-2 text-xs font-medium dark:border-[#243242] dark:bg-[#0D141C]"
+              className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium "
             >
               <span className="truncate">
                 {activeBook
@@ -335,7 +335,7 @@ export function RiyazusSalihinReader() {
               mobileBooksOpen ? 'block' : 'hidden'
             } lg:block space-y-1 max-h-[480px] lg:max-h-[640px] overflow-y-auto pr-1`}
           >
-            <h2 className="px-2 pb-1 text-xs font-semibold text-[#666C68] dark:text-[#8E9BA4]">
+            <h2 className="px-2 pb-1 text-xs font-semibold text-ink-muted">
               Kitâblar Dizini (20 Kitâb · 1.900 Hadis)
             </h2>
 
@@ -349,19 +349,19 @@ export function RiyazusSalihinReader() {
                   onClick={() => handleSelectBook(bk.id)}
                   className={`flex w-full min-h-[48px] items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition-colors ${
                     isActive
-                      ? 'bg-[#0F6E56]/8 font-medium text-[#0F6E56] dark:bg-[#10B981]/12 dark:text-[#34D399]'
-                      : 'hover:bg-[#FAF9F6] dark:hover:bg-[#17222E]'
+                      ? 'bg-accent/10 font-medium text-accent-text '
+                      : 'hover:bg-surface-alt'
                   }`}
                 >
                   <div className="min-w-0">
                     <div className="truncate text-sm">
                       {bk.id + 1}. {bk.titleTr}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#666C68] dark:text-[#8E9BA4] font-mono-tabular">
+                    <div className="mt-0.5 text-[11px] text-ink-muted font-mono-tabular">
                       Hadis {bk.start}–{bk.end}
                     </div>
                   </div>
-                  <span className="font-mono-tabular text-xs text-[#666C68] dark:text-[#8E9BA4] shrink-0">
+                  <span className="font-mono-tabular text-xs text-ink-muted shrink-0">
                     {count}
                   </span>
                 </button>
@@ -373,24 +373,24 @@ export function RiyazusSalihinReader() {
         {/* Right Reading Canvas */}
         <div
           ref={contentTopRef}
-          className="lg:col-span-8 rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-5 sm:p-8 dark:border-[#1E2936] dark:bg-[#121A24] space-y-6"
+          className="lg:col-span-8 theme-card rounded-2xl border border-border-subtle bg-surface p-5 sm:p-8 space-y-6"
         >
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-16 text-sm text-[#666C68] dark:text-[#8E9BA4]">
-              <Loader2 className="h-6 w-6 animate-spin text-[#0F6E56] dark:text-[#34D399]" />
+            <div className="flex flex-col items-center justify-center py-16 text-sm text-ink-muted">
+              <Loader2 className="h-6 w-6 animate-spin text-accent-text" />
               <p className="mt-3">
                 Riyâzu’s-Sâlihîn tam metni (1.900 hadis) hazırlanıyor...
               </p>
             </div>
           ) : loadError ? (
             <div className="flex flex-col items-center justify-center py-12 text-center space-y-3">
-              <p className="text-sm text-[#B45309] dark:text-[#FBBF24]">
+              <p className="text-sm text-gold-text ">
                 {loadError}
               </p>
               <button
                 type="button"
                 onClick={() => setReloadNonce((n) => n + 1)}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#0F6E56] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B5744] dark:bg-[#10B981] dark:text-[#07130E]"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover "
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>Tekrar Dene</span>
@@ -399,25 +399,25 @@ export function RiyazusSalihinReader() {
           ) : (
             <>
               {/* Active Book / Search Header + Display Toggle */}
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EEEAE0] pb-4 dark:border-[#1E2936]">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-divider pb-4 ">
                 <div>
                   {normalizedQuery ? (
                     <>
-                      <div className="text-xs font-medium text-[#0F6E56] dark:text-[#34D399]">
+                      <div className="text-xs font-medium text-accent-text">
                         Tam Kitap Arama Sonuçları ·{' '}
                         <span className="font-mono-tabular">
                           {filteredHadiths.length}
                         </span>{' '}
                         hadis
                       </div>
-                      <h2 className="mt-1 font-display text-2xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                      <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
                         “{searchQuery}”
                       </h2>
                     </>
                   ) : (
                     activeBook && (
                       <>
-                        <div className="text-xs font-medium text-[#0F6E56] dark:text-[#34D399]">
+                        <div className="text-xs font-medium text-accent-text">
                           {activeBook.id + 1}. Kitâb · Hadis{' '}
                           <span className="font-mono-tabular">
                             {activeBook.start}–{activeBook.end}
@@ -428,13 +428,13 @@ export function RiyazusSalihinReader() {
                           </span>{' '}
                           Hadis
                         </div>
-                        <h2 className="mt-1 font-display text-2xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                        <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
                           {activeBook.titleTr}
                         </h2>
                         <div
                           dir="rtl"
                           lang="ar"
-                          className="mt-1 font-serif text-lg text-[#575C59] dark:text-[#9CA7B0]"
+                          className="mt-1 font-serif text-lg text-ink-secondary"
                         >
                           {activeBook.titleAr}
                         </div>
@@ -449,12 +449,12 @@ export function RiyazusSalihinReader() {
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-medium text-[#0F6E56] hover:bg-[#0F6E56]/8 dark:text-[#34D399]"
+                      className="min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-medium text-accent-text hover:bg-accent/10 "
                     >
                       Aramayı Temizle
                     </button>
                   )}
-                  <div className="inline-flex rounded-lg bg-[#EAE5DA] p-1 dark:bg-[#16202C]">
+                  <div className="inline-flex rounded-lg bg-surface-muted p-1 ">
                     {(
                       [
                         ['both', 'Arapça + Türkçe'],
@@ -468,8 +468,8 @@ export function RiyazusSalihinReader() {
                         onClick={() => setDisplayMode(mode)}
                         className={`min-h-[34px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                           displayMode === mode
-                            ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                            : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                            ? 'bg-surface-elevated text-ink shadow-xs '
+                            : 'text-ink-secondary hover:text-ink '
                         }`}
                       >
                         {label}
@@ -481,8 +481,8 @@ export function RiyazusSalihinReader() {
 
               {/* Mukaddimat Topic Milestones when viewing Book 0 */}
               {!normalizedQuery && selectedBookId === 0 && (
-                <div className="space-y-2 border-b border-[#EEEAE0] pb-4 dark:border-[#1E2936]">
-                  <div className="text-xs font-medium text-[#666C68] dark:text-[#8E9BA4]">
+                <div className="space-y-2 border-b border-divider pb-4 ">
+                  <div className="text-xs font-medium text-ink-muted">
                     Başlangıç Bâblarına Hızlı Geçiş:
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -491,7 +491,7 @@ export function RiyazusSalihinReader() {
                         key={m.hadithNo}
                         type="button"
                         onClick={() => jumpToHadithNumber(m.hadithNo)}
-                        className="min-h-[36px] rounded-lg border border-[#E5E0D5] bg-[#FAF9F6] px-2.5 py-1.5 text-xs font-medium text-[#363A38] hover:border-[#0F6E56] hover:text-[#0F6E56] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#CBD5E1] dark:hover:border-[#34D399] dark:hover:text-[#34D399] whitespace-nowrap shrink-0"
+                        className="min-h-[36px] rounded-lg border border-border-subtle bg-surface-alt px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:border-accent-text hover:text-accent-text whitespace-nowrap shrink-0"
                       >
                         {m.label}
                       </button>
@@ -512,11 +512,11 @@ export function RiyazusSalihinReader() {
 
               {/* Hadith List */}
               {pageHadiths.length === 0 ? (
-                <p className="py-12 text-center text-sm text-[#666C68] dark:text-[#8E9BA4]">
+                <p className="py-12 text-center text-sm text-ink-muted">
                   “{searchQuery}” ile eşleşen hadis-i şerif bulunamadı.
                 </p>
               ) : (
-                <div className="divide-y divide-[#EEEAE0] dark:divide-[#1E2936]">
+                <div className="divide-y divide-divider">
                   {pageHadiths.map((h) => {
                     const isBookmarked = bookmarkedHadith === h.n;
                     const isHighlighted = highlightedHadith === h.n;
@@ -530,13 +530,13 @@ export function RiyazusSalihinReader() {
                         id={`riyaz-hadith-${h.n}`}
                         className={`py-6 space-y-4 first:pt-2 transition-colors ${
                           isHighlighted
-                            ? 'bg-[#0F6E56]/5 -mx-3 px-3 rounded-xl dark:bg-[#10B981]/10'
+                            ? 'bg-accent/8 -mx-3 px-3 rounded-xl '
                             : ''
                         }`}
                       >
                         <div className="flex items-center justify-between gap-3">
-                          <div className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
-                            <span className="font-mono-tabular font-semibold text-[#0F6E56] dark:text-[#34D399]">
+                          <div className="text-xs text-ink-muted">
+                            <span className="font-mono-tabular font-semibold text-accent-text">
                               Hadis No {h.n}
                             </span>
                             {bookMeta && (
@@ -554,8 +554,8 @@ export function RiyazusSalihinReader() {
                               aria-label={`Hadis ${h.n} yer imine ekle`}
                               className={`inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg transition-colors ${
                                 isBookmarked
-                                  ? 'text-[#B4832C] bg-[#B4832C]/10 dark:text-[#FBBF24]'
-                                  : 'text-[#575C59] hover:bg-[#F1EEE7] dark:text-[#9CA7B0] dark:hover:bg-[#1A2532]'
+                                  ? 'text-gold bg-gold-soft '
+                                  : 'text-ink-secondary hover:bg-surface-muted '
                               }`}
                             >
                               <Bookmark className="h-4 w-4" />
@@ -565,10 +565,10 @@ export function RiyazusSalihinReader() {
                               type="button"
                               onClick={() => handleCopyHadith(h)}
                               aria-label={`Hadis ${h.n} kopyala`}
-                              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-[#575C59] hover:bg-[#F1EEE7] dark:text-[#9CA7B0] dark:hover:bg-[#1A2532]"
+                              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted "
                             >
                               {copiedNo === h.n ? (
-                                <Check className="h-4 w-4 text-[#0F6E56] dark:text-[#34D399]" />
+                                <Check className="h-4 w-4 text-accent-text" />
                               ) : (
                                 <Copy className="h-4 w-4" />
                               )}
@@ -580,14 +580,14 @@ export function RiyazusSalihinReader() {
                           <p
                             dir="rtl"
                             lang="ar"
-                            className="font-serif text-xl sm:text-2xl leading-[2.2] text-right text-[#171A19] dark:text-[#EDF2F0]"
+                            className="font-serif text-xl sm:text-2xl leading-[2.2] text-right text-ink"
                           >
                             {h.a}
                           </p>
                         )}
 
                         {displayMode !== 'arabic' && (
-                          <div className="space-y-2.5 text-sm sm:text-base leading-relaxed text-[#171A19] dark:text-[#EDF2F0]">
+                          <div className="space-y-2.5 text-sm sm:text-base leading-relaxed text-ink">
                             {paragraphs.map((para, idx) => {
                               const isLast =
                                 paragraphs.length > 1 &&
@@ -600,7 +600,7 @@ export function RiyazusSalihinReader() {
                                   key={idx}
                                   className={
                                     isLast
-                                      ? 'text-xs font-medium text-[#B4832C] dark:text-[#FBBF24]'
+                                      ? 'text-xs font-medium text-gold'
                                       : ''
                                   }
                                 >
@@ -612,7 +612,7 @@ export function RiyazusSalihinReader() {
                         )}
 
                         {commentary && (
-                          <p className="rounded-xl bg-[#FAF9F6] p-4 text-xs sm:text-sm leading-relaxed text-[#363A38] dark:bg-[#0D141C] dark:text-[#CBD5E1]">
+                          <p className="rounded-xl bg-surface-alt p-4 text-xs sm:text-sm leading-relaxed text-ink-secondary ">
                             {commentary}
                           </p>
                         )}
@@ -624,7 +624,7 @@ export function RiyazusSalihinReader() {
 
               {/* Pagination Bottom */}
               {filteredHadiths.length > PAGE_SIZE && (
-                <div className="border-t border-[#EEEAE0] pt-4 dark:border-[#1E2936]">
+                <div className="border-t border-divider pt-4 ">
                   <PaginationControls
                     safePage={safePage}
                     totalPages={totalPages}
@@ -659,7 +659,7 @@ function PaginationControls({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-      <span className="text-[#666C68] dark:text-[#8E9BA4] font-mono-tabular">
+      <span className="text-ink-muted font-mono-tabular">
         {startItem}–{endItem} / {totalItems} hadis · Sayfa {safePage}/{totalPages}
       </span>
       <div className="flex items-center gap-1.5">
@@ -667,7 +667,7 @@ function PaginationControls({
           type="button"
           onClick={() => onPageChange(safePage - 1)}
           disabled={safePage <= 1}
-          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#DDD7C9] px-3 py-1.5 font-medium text-[#363A38] hover:bg-[#FAF9F6] disabled:opacity-40 dark:border-[#243242] dark:text-[#CBD5E1] dark:hover:bg-[#1A2532] whitespace-nowrap shrink-0"
+          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-border-strong px-3 py-1.5 font-medium text-ink-secondary hover:bg-surface-alt disabled:opacity-40 whitespace-nowrap shrink-0"
         >
           <ChevronLeft className="h-4 w-4" />
           <span>Önceki</span>
@@ -676,7 +676,7 @@ function PaginationControls({
           type="button"
           onClick={() => onPageChange(safePage + 1)}
           disabled={safePage >= totalPages}
-          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#DDD7C9] px-3 py-1.5 font-medium text-[#363A38] hover:bg-[#FAF9F6] disabled:opacity-40 dark:border-[#243242] dark:text-[#CBD5E1] dark:hover:bg-[#1A2532] whitespace-nowrap shrink-0"
+          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-border-strong px-3 py-1.5 font-medium text-ink-secondary hover:bg-surface-alt disabled:opacity-40 whitespace-nowrap shrink-0"
         >
           <span>Sonraki</span>
           <ChevronRight className="h-4 w-4" />

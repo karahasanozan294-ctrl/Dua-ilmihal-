@@ -242,29 +242,29 @@ export function RamuzElHadisReader() {
   return (
     <section className="space-y-6">
       {/* Archival Book Header */}
-      <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8 dark:border-[#1E2936] dark:bg-[#121A24]">
+      <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
         <div className="flex flex-col sm:flex-row items-start gap-6">
-          <div className="flex h-36 w-28 shrink-0 flex-col items-center justify-center rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3 text-center dark:border-[#243242] dark:bg-[#0D141C]">
-            <Library className="h-7 w-7 text-[#0F6E56] dark:text-[#34D399]" />
-            <span className="mt-2 font-display text-xs font-semibold leading-tight text-[#171A19] dark:text-[#EDF2F0]">
+          <div className="flex h-36 w-28 shrink-0 flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-alt p-3 text-center ">
+            <Library className="h-7 w-7 text-accent-text" />
+            <span className="mt-2 font-display text-xs font-semibold leading-tight text-ink">
               Râmûzü’l-Ehâdîs
             </span>
-            <span className="mt-0.5 text-[10px] text-[#666C68] dark:text-[#8E9BA4]">
+            <span className="mt-0.5 text-[10px] text-ink-muted">
               Gümüşhânevî (k.s.)
             </span>
           </div>
 
           <div className="flex-1 space-y-2.5">
-            <div className="text-xs font-medium text-[#0F6E56] dark:text-[#34D399]">
+            <div className="text-xs font-medium text-accent-text">
               {RAMUZ_BOOK_META.author}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#171A19] dark:text-[#EDF2F0] [text-wrap:balance]">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink [text-wrap:balance]">
               {RAMUZ_BOOK_META.title} — Hadis Külliyatı ve Dersleri
             </h1>
-            <p className="text-sm font-medium text-[#363A38] dark:text-[#CBD5E1]">
+            <p className="text-sm font-medium text-ink-secondary">
               {RAMUZ_BOOK_META.commentator}
             </p>
-            <p className="text-xs leading-relaxed text-[#666C68] dark:text-[#8E9BA4]">
+            <p className="text-xs leading-relaxed text-ink-muted">
               {RAMUZ_BOOK_META.structureSummary} ·{' '}
               <span className="font-mono-tabular">
                 {RAMUZ_BOOK_META.totalVolumes}
@@ -285,7 +285,7 @@ export function RamuzElHadisReader() {
               <div
                 role="tablist"
                 aria-label="Râmûzü’l-Ehâdîs Görünüm Modu"
-                className="inline-flex flex-wrap rounded-lg bg-[#EAE5DA] p-1 dark:bg-[#16202C]"
+                className="inline-flex flex-wrap rounded-lg bg-surface-muted p-1 "
               >
                 <button
                   type="button"
@@ -294,8 +294,8 @@ export function RamuzElHadisReader() {
                   onClick={() => setViewMode('text')}
                   className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     viewMode === 'text'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   <BookOpen className="h-3.5 w-3.5" />
@@ -308,8 +308,8 @@ export function RamuzElHadisReader() {
                   onClick={() => setViewMode('selected')}
                   className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     viewMode === 'selected'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   <Library className="h-3.5 w-3.5" />
@@ -325,8 +325,8 @@ export function RamuzElHadisReader() {
                   }}
                   className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     viewMode === 'pdf1'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   <FileText className="h-3.5 w-3.5" />
@@ -342,8 +342,8 @@ export function RamuzElHadisReader() {
                   }}
                   className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     viewMode === 'pdf2'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
                   <FileText className="h-3.5 w-3.5" />
@@ -355,13 +355,13 @@ export function RamuzElHadisReader() {
             {viewMode === 'text' && (
               <div className="pt-2 flex flex-col md:flex-row gap-2.5">
                 <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#666C68] dark:text-[#8E9BA4]" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="İki cilt (1.283 sayfa) içinde kelime veya hadis ara (ör. niyet, sabır, anne, salât)..."
-                    className="w-full min-h-[44px] rounded-xl border border-[#DDD7C9] bg-[#FAF9F6] pl-9 pr-3 text-sm text-[#171A19] outline-none focus:border-[#0F6E56] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#EDF2F0]"
+                    className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt pl-9 pr-3 text-sm text-ink outline-none focus:border-accent-text "
                   />
                 </div>
                 {bookmark && (
@@ -370,7 +370,7 @@ export function RamuzElHadisReader() {
                     onClick={() =>
                       handleSelectChapter(bookmark.chapterId, bookmark.page)
                     }
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#DDD7C9] px-3.5 text-xs font-medium text-[#0F6E56] hover:bg-[#FAF9F6] dark:border-[#243242] dark:text-[#34D399] dark:hover:bg-[#17222E] whitespace-nowrap shrink-0"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border-strong px-3.5 text-xs font-medium text-accent-text hover:bg-surface-alt whitespace-nowrap shrink-0"
                   >
                     <Bookmark className="h-3.5 w-3.5" />
                     <span>
@@ -387,15 +387,15 @@ export function RamuzElHadisReader() {
       {/* Mode: Selected Hadiths + Gümüşhanevî Source Remizleri */}
       {viewMode === 'selected' && (
         <div className="space-y-6">
-          <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 dark:border-[#1E2936] dark:bg-[#121A24] space-y-5">
-            <div className="border-b border-[#EEEAE0] pb-4 dark:border-[#1E2936]">
-              <div className="text-xs font-medium text-[#0F6E56] dark:text-[#34D399]">
+          <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 space-y-5">
+            <div className="border-b border-divider pb-4 ">
+              <div className="text-xs font-medium text-accent-text">
                 Harekeli Arapça Metin · Kaynak Remizleri · Türkçe Tercüme
               </div>
-              <h2 className="mt-1 font-display text-xl sm:text-2xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+              <h2 className="mt-1 font-display text-xl sm:text-2xl font-semibold text-ink">
                 Râmûzü’l-Ehâdîs’ten Seçme Hadis-i Şerifler
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-[#666C68] dark:text-[#8E9BA4]">
+              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
                 Gümüşhânevî Hazretleri’nin alfabetik tertibinden derlenen temel hadis-i şerifler ve müellifin kullandığı orijinal kaynak kısaltma (remiz) anahtarı.
               </p>
             </div>
@@ -404,11 +404,11 @@ export function RamuzElHadisReader() {
               {RAMUZ_FEATURED_HADITHS.map((item) => (
                 <article
                   key={item.id}
-                  className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-5 dark:border-[#243242] dark:bg-[#0D141C] space-y-3"
+                  className="rounded-xl border border-border-subtle bg-surface-alt p-5 space-y-3"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#666C68] dark:text-[#8E9BA4]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-[#0F6E56] dark:text-[#34D399]">
+                      <span className="font-medium text-accent-text">
                         {item.letterGroup}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -424,7 +424,7 @@ export function RamuzElHadisReader() {
                               item.lessonPage
                             )
                           }
-                          className="min-h-[32px] rounded-lg border border-[#DDD7C9] px-2.5 py-1 text-[11px] font-medium text-[#0F6E56] hover:bg-white dark:border-[#243242] dark:text-[#34D399] dark:hover:bg-[#17222E] whitespace-nowrap"
+                          className="min-h-[32px] rounded-lg border border-border-strong px-2.5 py-1 text-[11px] font-medium text-accent-text hover:bg-surface whitespace-nowrap"
                         >
                           PDF s. {item.lessonPage}’de Gör
                         </button>
@@ -437,11 +437,11 @@ export function RamuzElHadisReader() {
                             `${item.arabic}\n\n${item.turkish}\n— ${item.narrator} (${item.sourceDetail} · ${item.ramuzRef})`
                           )
                         }
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-[#DDD7C9] px-2.5 py-1 text-[11px] font-medium text-[#575C59] hover:bg-white dark:border-[#243242] dark:text-[#9CA7B0] dark:hover:bg-[#17222E]"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-border-strong px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface "
                       >
                         {copiedKey === item.id ? (
                           <>
-                            <Check className="h-3 w-3 text-[#0F6E56] dark:text-[#34D399]" />
+                            <Check className="h-3 w-3 text-accent-text" />
                             <span>Kopyalandı</span>
                           </>
                         ) : (
@@ -457,24 +457,24 @@ export function RamuzElHadisReader() {
                   <p
                     dir="rtl"
                     lang="ar"
-                    className="font-serif text-xl sm:text-2xl leading-[2.1] text-right text-[#171A19] dark:text-[#EDF2F0]"
+                    className="font-serif text-xl sm:text-2xl leading-[2.1] text-right text-ink"
                   >
                     {item.arabic}
                   </p>
 
-                  <p className="text-xs italic text-[#666C68] dark:text-[#8E9BA4]">
+                  <p className="text-xs italic text-ink-muted">
                     ({item.transliteration})
                   </p>
 
-                  <p className="max-w-prose text-sm sm:text-base leading-relaxed text-[#171A19] dark:text-[#EDF2F0]">
+                  <p className="max-w-prose text-sm sm:text-base leading-relaxed text-ink">
                     “{item.turkish}”
                   </p>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E0D5] pt-3 text-xs dark:border-[#1E2936]">
-                    <span className="font-medium text-[#363A38] dark:text-[#CBD5E1]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs ">
+                    <span className="font-medium text-ink-secondary">
                       Râvi: {item.narrator}
                     </span>
-                    <span className="text-[#B4832C] dark:text-[#FBBF24]">
+                    <span className="text-gold">
                       {item.remiz} · {item.sourceDetail}
                     </span>
                   </div>
@@ -484,15 +484,15 @@ export function RamuzElHadisReader() {
           </div>
 
           {/* Gümüşhanevî Source Abbreviation Glossary */}
-          <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 dark:border-[#1E2936] dark:bg-[#121A24] space-y-4">
-            <div className="border-b border-[#EEEAE0] pb-4 dark:border-[#1E2936]">
-              <div className="text-xs font-medium text-[#B4832C] dark:text-[#FBBF24]">
+          <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 space-y-4">
+            <div className="border-b border-divider pb-4 ">
+              <div className="text-xs font-medium text-gold">
                 Hadis Usûlü · Kısaltmalar Sözlüğü
               </div>
-              <h2 className="mt-1 font-display text-xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+              <h2 className="mt-1 font-display text-xl font-semibold text-ink">
                 Râmûzü’l-Ehâdîs Kaynak Remizleri (Kısaltmaları)
               </h2>
-              <p className="mt-1 text-xs text-[#666C68] dark:text-[#8E9BA4]">
+              <p className="mt-1 text-xs text-ink-muted">
                 Ahmed Ziyâeddin Gümüşhânevî Hazretleri’nin her hadis metninin sonunda muhaddisi ve kitabını göstermek için kullandığı rumuzlar:
               </p>
             </div>
@@ -501,20 +501,20 @@ export function RamuzElHadisReader() {
               {RAMUZ_SOURCE_REMIZLERI.map((r) => (
                 <div
                   key={r.symbol}
-                  className="flex items-center gap-3 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] px-3.5 py-2.5 dark:border-[#243242] dark:bg-[#0D141C]"
+                  className="flex items-center gap-3 rounded-xl border border-border-subtle bg-surface-alt px-3.5 py-2.5 "
                 >
                   <span
                     dir="rtl"
                     lang="ar"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#DDD7C9] bg-white font-serif text-lg font-bold text-[#0F6E56] dark:border-[#243242] dark:bg-[#121A24] dark:text-[#34D399]"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border-strong bg-surface font-serif text-lg font-bold text-accent-text "
                   >
                     ({r.symbol})
                   </span>
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium text-[#171A19] dark:text-[#EDF2F0]">
+                    <div className="truncate text-sm font-medium text-ink">
                       {r.scholar}
                     </div>
-                    <div className="truncate text-xs text-[#666C68] dark:text-[#8E9BA4]">
+                    <div className="truncate text-xs text-ink-muted">
                       {r.bookTitle}
                     </div>
                   </div>
@@ -550,12 +550,12 @@ export function RamuzElHadisReader() {
           className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
         >
           {/* Sidebar: Volume Filter & Chapter Index */}
-          <aside className="lg:col-span-4 rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-4 dark:border-[#1E2936] dark:bg-[#121A24] space-y-3">
+          <aside className="lg:col-span-4 theme-card rounded-2xl border border-border-subtle bg-surface p-4 space-y-3">
             <div className="flex items-center justify-between gap-2 px-1">
-              <span className="text-xs font-semibold text-[#666C68] dark:text-[#8E9BA4]">
+              <span className="text-xs font-semibold text-ink-muted">
                 İçindekiler ({dataset ? dataset.totalChapters : 34} Ders)
               </span>
-              <div className="inline-flex rounded-lg bg-[#EAE5DA] p-0.5 dark:bg-[#16202C]">
+              <div className="inline-flex rounded-lg bg-surface-muted p-0.5 ">
                 {(['all', 1, 2] as const).map((vol) => (
                   <button
                     key={String(vol)}
@@ -563,8 +563,8 @@ export function RamuzElHadisReader() {
                     onClick={() => setVolumeFilter(vol)}
                     className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                       volumeFilter === vol
-                        ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                        : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                        ? 'bg-surface-elevated text-ink shadow-xs '
+                        : 'text-ink-secondary hover:text-ink '
                     }`}
                   >
                     {vol === 'all' ? 'Tümü' : `Cilt ${vol}`}
@@ -576,7 +576,7 @@ export function RamuzElHadisReader() {
             <button
               type="button"
               onClick={() => setMobileChaptersOpen((o) => !o)}
-              className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-[#DDD7C9] px-3 py-2 text-sm font-medium lg:hidden dark:border-[#243242]"
+              className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-border-strong px-3 py-2 text-sm font-medium lg:hidden "
             >
               <span className="truncate">
                 {selectedChapterId === 'preface'
@@ -602,14 +602,14 @@ export function RamuzElHadisReader() {
                 onClick={() => handleSelectChapter('preface')}
                 className={`w-full min-h-[44px] rounded-xl px-3 py-2.5 text-left transition-colors ${
                   selectedChapterId === 'preface' && !normalizedQuery
-                    ? 'bg-[#0F6E56]/10 text-[#0F6E56] font-medium dark:bg-[#10B981]/14 dark:text-[#34D399]'
-                    : 'hover:bg-[#FAF9F6] text-[#171A19] dark:text-[#EDF2F0] dark:hover:bg-[#17222E]'
+                    ? 'bg-accent/12 text-accent-text font-medium '
+                    : 'hover:bg-surface-alt text-ink '
                 }`}
               >
                 <div className="text-sm font-medium">
                   Müellif & Eser Mukaddimesi
                 </div>
-                <div className="text-[11px] text-[#666C68] dark:text-[#8E9BA4]">
+                <div className="text-[11px] text-ink-muted">
                   Ahmed Ziyâeddin Gümüşhânevî (k.s.) · Tertip & Usûl
                 </div>
               </button>
@@ -624,8 +624,8 @@ export function RamuzElHadisReader() {
                     onClick={() => handleSelectChapter(ch.id)}
                     className={`w-full min-h-[44px] rounded-xl px-3 py-2.5 text-left transition-colors ${
                       isSelected
-                        ? 'bg-[#0F6E56]/10 text-[#0F6E56] dark:bg-[#10B981]/14 dark:text-[#34D399]'
-                        : 'hover:bg-[#FAF9F6] text-[#171A19] dark:text-[#EDF2F0] dark:hover:bg-[#17222E]'
+                        ? 'bg-accent/12 text-accent-text '
+                        : 'hover:bg-surface-alt text-ink '
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -635,7 +635,7 @@ export function RamuzElHadisReader() {
                         </span>{' '}
                         {ch.title}
                       </span>
-                      <span className="font-mono-tabular shrink-0 text-[11px] text-[#666C68] dark:text-[#8E9BA4]">
+                      <span className="font-mono-tabular shrink-0 text-[11px] text-ink-muted">
                         C{ch.volume} · s.{ch.startPage}
                       </span>
                     </div>
@@ -648,24 +648,24 @@ export function RamuzElHadisReader() {
           {/* Main Reading Pane */}
           <div className="lg:col-span-8 space-y-4">
             {isLoading ? (
-              <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-8 text-center dark:border-[#1E2936] dark:bg-[#121A24]">
-                <Loader2 className="h-7 w-7 animate-spin text-[#0F6E56] dark:text-[#34D399]" />
-                <p className="mt-3 text-sm font-medium text-[#171A19] dark:text-[#EDF2F0]">
+              <div className="flex min-h-[320px] flex-col items-center justify-center theme-card rounded-2xl border border-border-subtle bg-surface p-8 text-center ">
+                <Loader2 className="h-7 w-7 animate-spin text-accent-text" />
+                <p className="mt-3 text-sm font-medium text-ink">
                   Râmûzü’l-Ehâdîs tam metni yükleniyor...
                 </p>
-                <p className="mt-1 text-xs text-[#666C68] dark:text-[#8E9BA4]">
+                <p className="mt-1 text-xs text-ink-muted">
                   2 cilt · 34 ders · 1.283 sayfa hazırlanıyor
                 </p>
               </div>
             ) : loadError ? (
-              <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-8 text-center dark:border-[#1E2936] dark:bg-[#121A24]">
-                <p className="text-sm font-medium text-[#171A19] dark:text-[#EDF2F0]">
+              <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-8 text-center ">
+                <p className="text-sm font-medium text-ink">
                   {loadError}
                 </p>
                 <button
                   type="button"
                   onClick={() => setReloadNonce((n) => n + 1)}
-                  className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F6E56] px-4 py-2 text-xs font-medium text-white hover:bg-[#0C5A46]"
+                  className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Tekrar Dene</span>
@@ -673,13 +673,13 @@ export function RamuzElHadisReader() {
               </div>
             ) : searchResults !== null ? (
               /* Search Results View */
-              <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8 dark:border-[#1E2936] dark:bg-[#121A24] space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEEAE0] pb-4 dark:border-[#1E2936]">
+              <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-4 ">
                   <div>
-                    <div className="text-xs font-medium text-[#0F6E56] dark:text-[#34D399]">
+                    <div className="text-xs font-medium text-accent-text">
                       Arama Sonuçları
                     </div>
-                    <h2 className="font-display text-xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                    <h2 className="font-display text-xl font-semibold text-ink">
                       “{searchQuery.trim()}” için{' '}
                       <span className="font-mono-tabular">
                         {searchResults.length}
@@ -690,14 +690,14 @@ export function RamuzElHadisReader() {
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="min-h-[36px] rounded-lg border border-[#DDD7C9] px-3 text-xs font-medium text-[#575C59] hover:bg-[#FAF9F6] dark:border-[#243242] dark:text-[#9CA7B0]"
+                    className="min-h-[36px] rounded-lg border border-border-strong px-3 text-xs font-medium text-ink-secondary hover:bg-surface-alt "
                   >
                     Aramayı Temizle
                   </button>
                 </div>
 
                 {searchResults.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-[#666C68] dark:text-[#8E9BA4]">
+                  <p className="py-8 text-center text-sm text-ink-muted">
                     Aradığınız ifadeye uygun sayfa bulunamadı. Farklı bir kelime deneyin.
                   </p>
                 ) : (
@@ -705,10 +705,10 @@ export function RamuzElHadisReader() {
                     {searchResults.map((match, idx) => (
                       <div
                         key={`${match.chapter.id}-${match.page}-${idx}`}
-                        className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-4 dark:border-[#243242] dark:bg-[#0D141C] space-y-2"
+                        className="rounded-xl border border-border-subtle bg-surface-alt p-4 space-y-2"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="font-medium text-[#0F6E56] dark:text-[#34D399]">
+                          <span className="font-medium text-accent-text">
                             Cilt {match.chapter.volume} ·{' '}
                             {String(match.chapter.chapterNo).padStart(2, '0')}.{' '}
                             {match.chapter.title} · Sayfa {match.page}
@@ -719,7 +719,7 @@ export function RamuzElHadisReader() {
                               onClick={() =>
                                 handleSelectChapter(match.chapter.id, match.page)
                               }
-                              className="rounded-lg border border-[#DDD7C9] px-2.5 py-1 text-[11px] font-medium text-[#171A19] hover:bg-white dark:border-[#243242] dark:text-[#EDF2F0] dark:hover:bg-[#17222E]"
+                              className="rounded-lg border border-border-strong px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-surface "
                             >
                               Metinde Aç
                             </button>
@@ -731,13 +731,13 @@ export function RamuzElHadisReader() {
                                   match.page
                                 )
                               }
-                              className="rounded-lg border border-[#DDD7C9] px-2.5 py-1 text-[11px] font-medium text-[#0F6E56] hover:bg-white dark:border-[#243242] dark:text-[#34D399] dark:hover:bg-[#17222E]"
+                              className="rounded-lg border border-border-strong px-2.5 py-1 text-[11px] font-medium text-accent-text hover:bg-surface "
                             >
                               PDF’de Gör
                             </button>
                           </div>
                         </div>
-                        <p className="text-sm leading-relaxed text-[#363A38] dark:text-[#CBD5E1]">
+                        <p className="text-sm leading-relaxed text-ink-secondary">
                           {match.snippet}
                         </p>
                       </div>
@@ -747,30 +747,30 @@ export function RamuzElHadisReader() {
               </div>
             ) : selectedChapterId === 'preface' || !activeChapter ? (
               /* Author & Work Preface View */
-              <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8 dark:border-[#1E2936] dark:bg-[#121A24] space-y-6">
-                <div className="border-b border-[#EEEAE0] pb-4 dark:border-[#1E2936]">
-                  <div className="text-xs font-medium text-[#0F6E56] dark:text-[#34D399]">
+              <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 space-y-6">
+                <div className="border-b border-divider pb-4 ">
+                  <div className="text-xs font-medium text-accent-text">
                     Mukaddime ve Tertip Usûlü
                   </div>
-                  <h2 className="mt-1 font-display text-2xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                  <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
                     {RAMUZ_PREFACE.biographyTitle}
                   </h2>
                 </div>
 
-                <div className="max-w-prose space-y-4 text-sm sm:text-base leading-relaxed text-[#2C302E] dark:text-[#CBD5E1]">
+                <div className="max-w-prose space-y-4 text-sm sm:text-base leading-relaxed text-ink-secondary">
                   {RAMUZ_PREFACE.paragraphs.map((p, idx) => (
                     <p key={idx}>{p}</p>
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 border-t border-[#EEEAE0] pt-5 dark:border-[#1E2936]">
+                <div className="flex flex-wrap items-center gap-3 border-t border-divider pt-5 ">
                   {dataset?.chapters[0] && (
                     <button
                       type="button"
                       onClick={() =>
                         handleSelectChapter(dataset.chapters[0].id)
                       }
-                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#0F6E56] px-4 py-2 text-xs font-medium text-white hover:bg-[#0C5A46]"
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover"
                     >
                       <span>İlk Derse Başla: Hadis-i Şeriflerin Gayesi</span>
                       <ChevronRight className="h-4 w-4" />
@@ -779,7 +779,7 @@ export function RamuzElHadisReader() {
                   <button
                     type="button"
                     onClick={() => setViewMode('selected')}
-                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#DDD7C9] px-4 py-2 text-xs font-medium text-[#171A19] hover:bg-[#FAF9F6] dark:border-[#243242] dark:text-[#EDF2F0] dark:hover:bg-[#17222E]"
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-border-strong px-4 py-2 text-xs font-medium text-ink hover:bg-surface-alt "
                   >
                     <span>Seçme Hadisler ve Kaynak Remizleri</span>
                   </button>
@@ -787,10 +787,10 @@ export function RamuzElHadisReader() {
               </div>
             ) : (
               /* Active Chapter Reading View */
-              <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8 dark:border-[#1E2936] dark:bg-[#121A24] space-y-6">
-                <div className="border-b border-[#EEEAE0] pb-4 dark:border-[#1E2936] space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#666C68] dark:text-[#8E9BA4]">
-                    <span className="font-medium text-[#0F6E56] dark:text-[#34D399]">
+              <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 space-y-6">
+                <div className="border-b border-divider pb-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                    <span className="font-medium text-accent-text">
                       Cilt {activeChapter.volume} ·{' '}
                       {String(activeChapter.chapterNo).padStart(2, '0')}. Ders ·
                       Sayfa {activeChapter.startPage}–{activeChapter.endPage}
@@ -803,7 +803,7 @@ export function RamuzElHadisReader() {
                           activeChapter.startPage
                         )
                       }
-                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#DDD7C9] px-2.5 py-1 text-xs font-medium text-[#0F6E56] hover:bg-[#FAF9F6] dark:border-[#243242] dark:text-[#34D399] dark:hover:bg-[#17222E]"
+                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-border-strong px-2.5 py-1 text-xs font-medium text-accent-text hover:bg-surface-alt "
                     >
                       <FileText className="h-3.5 w-3.5" />
                       <span>
@@ -813,7 +813,7 @@ export function RamuzElHadisReader() {
                     </button>
                   </div>
 
-                  <h2 className="font-display text-2xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                  <h2 className="font-display text-2xl font-semibold text-ink">
                     {String(activeChapter.chapterNo).padStart(2, '0')}.{' '}
                     {activeChapter.title}
                   </h2>
@@ -827,7 +827,7 @@ export function RamuzElHadisReader() {
                           onClick={() =>
                             handleSelectChapter(activeChapter.id, sub.page)
                           }
-                          className="rounded-lg border border-[#E5E0D5] bg-[#FAF9F6] px-2.5 py-1 text-[11px] font-medium text-[#575C59] hover:border-[#0F6E56] hover:text-[#0F6E56] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#9CA7B0] dark:hover:text-[#34D399]"
+                          className="rounded-lg border border-border-subtle bg-surface-alt px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:border-accent-text hover:text-accent-text "
                         >
                           {sub.label}{' '}
                           <span className="font-mono-tabular opacity-70">
@@ -849,10 +849,10 @@ export function RamuzElHadisReader() {
                       <article
                         key={pg.p}
                         id={`ramuz-page-${pg.p}`}
-                        className="rounded-xl border border-[#EEEAE0] bg-[#FAF9F6]/65 p-5 dark:border-[#1E2936] dark:bg-[#0D141C]/80 space-y-3"
+                        className="rounded-xl border border-divider bg-surface-alt/70 p-5 space-y-3"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E0D5] pb-2.5 text-xs text-[#666C68] dark:border-[#1E2936] dark:text-[#8E9BA4]">
-                          <span className="font-mono-tabular font-medium text-[#171A19] dark:text-[#EDF2F0]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5 text-xs text-ink-muted ">
+                          <span className="font-mono-tabular font-medium text-ink">
                             Cilt {activeChapter.volume} · Sayfa {pg.p}
                           </span>
                           <div className="flex items-center gap-2">
@@ -862,7 +862,7 @@ export function RamuzElHadisReader() {
                                 onClick={() =>
                                   handleOpenPdfAtPage(activeChapter.volume, pg.p)
                                 }
-                                className="rounded-md px-2 py-1 text-[11px] font-medium text-[#0F6E56] hover:bg-[#0F6E56]/8 dark:text-[#34D399] dark:hover:bg-[#10B981]/12"
+                                className="rounded-md px-2 py-1 text-[11px] font-medium text-accent-text hover:bg-accent/10 "
                               >
                                 Arapça Metni PDF’de Gör →
                               </button>
@@ -875,8 +875,8 @@ export function RamuzElHadisReader() {
                               aria-label={`Sayfa ${pg.p} yer imi`}
                               className={`inline-flex min-h-[30px] items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                                 isBookmarked
-                                  ? 'bg-[#0F6E56]/12 text-[#0F6E56] dark:bg-[#10B981]/18 dark:text-[#34D399]'
-                                  : 'hover:bg-white text-[#575C59] dark:text-[#9CA7B0] dark:hover:bg-[#17222E]'
+                                  ? 'bg-accent/15 text-accent-text '
+                                  : 'hover:bg-surface-elevated text-ink-secondary '
                               }`}
                             >
                               <Bookmark className="h-3 w-3" />
@@ -890,11 +890,11 @@ export function RamuzElHadisReader() {
                                   `${pg.paragraphs.join('\n\n')}\n\n— Râmûzü’l-Ehâdîs Dersleri (Cilt ${activeChapter.volume}, s. ${pg.p})`
                                 )
                               }
-                              className="inline-flex min-h-[30px] items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[#575C59] hover:bg-white dark:text-[#9CA7B0] dark:hover:bg-[#17222E]"
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface "
                             >
                               {copiedKey === `pg-${activeChapter.id}-${pg.p}` ? (
                                 <>
-                                  <Check className="h-3 w-3 text-[#0F6E56] dark:text-[#34D399]" />
+                                  <Check className="h-3 w-3 text-accent-text" />
                                   <span>Kopyalandı</span>
                                 </>
                               ) : (
@@ -907,7 +907,7 @@ export function RamuzElHadisReader() {
                           </div>
                         </div>
 
-                        <div className="max-w-prose space-y-3 text-sm sm:text-base leading-relaxed text-[#222624] dark:text-[#D5DEE6]">
+                        <div className="max-w-prose space-y-3 text-sm sm:text-base leading-relaxed text-ink-secondary">
                           {pg.paragraphs.map((para, pIdx) => {
                             const isSub =
                               /^[a-zçğıöşü]{1,2}\.\s+[A-ZÇĞİÖŞÜÂÎÛ]/.test(para) &&
@@ -918,7 +918,7 @@ export function RamuzElHadisReader() {
                               return (
                                 <h3
                                   key={pIdx}
-                                  className="pt-2 font-display text-base sm:text-lg font-semibold text-[#0F6E56] dark:text-[#34D399]"
+                                  className="pt-2 font-display text-base sm:text-lg font-semibold text-accent-text"
                                 >
                                   {para}
                                 </h3>
@@ -929,7 +929,7 @@ export function RamuzElHadisReader() {
                               return (
                                 <p
                                   key={pIdx}
-                                  className="rounded-lg border border-[#E5E0D5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm font-medium text-[#171A19] dark:border-[#243242] dark:bg-[#121A24] dark:text-[#EDF2F0]"
+                                  className="rounded-lg border border-border-subtle bg-surface px-3.5 py-2.5 text-sm font-medium text-ink "
                                 >
                                   {para}
                                 </p>
@@ -945,7 +945,7 @@ export function RamuzElHadisReader() {
                 </div>
 
                 {/* Page Batch & Chapter Navigation */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEEAE0] pt-4 dark:border-[#1E2936]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-4 ">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -957,12 +957,12 @@ export function RamuzElHadisReader() {
                           block: 'start',
                         });
                       }}
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#DDD7C9] px-3 text-xs font-medium text-[#171A19] hover:bg-[#FAF9F6] disabled:opacity-40 dark:border-[#243242] dark:text-[#EDF2F0]"
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-border-strong px-3 text-xs font-medium text-ink hover:bg-surface-alt disabled:opacity-40 "
                     >
                       <ChevronLeft className="h-4 w-4" />
                       <span>Önceki Sayfalar</span>
                     </button>
-                    <span className="font-mono-tabular px-2 text-xs text-[#666C68] dark:text-[#8E9BA4]">
+                    <span className="font-mono-tabular px-2 text-xs text-ink-muted">
                       Bölüm Sayfası {safeBatch} / {totalBatches}
                     </span>
                     <button
@@ -975,7 +975,7 @@ export function RamuzElHadisReader() {
                           block: 'start',
                         });
                       }}
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#DDD7C9] px-3 text-xs font-medium text-[#171A19] hover:bg-[#FAF9F6] disabled:opacity-40 dark:border-[#243242] dark:text-[#EDF2F0]"
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-border-strong px-3 text-xs font-medium text-ink hover:bg-surface-alt disabled:opacity-40 "
                     >
                       <span>Sonraki Sayfalar</span>
                       <ChevronRight className="h-4 w-4" />
@@ -991,7 +991,7 @@ export function RamuzElHadisReader() {
                             dataset.chapters[activeChapterIndex - 1].id
                           )
                         }
-                        className="min-h-[38px] rounded-xl border border-[#DDD7C9] px-3 text-xs font-medium text-[#575C59] hover:bg-[#FAF9F6] dark:border-[#243242] dark:text-[#9CA7B0]"
+                        className="min-h-[38px] rounded-xl border border-border-strong px-3 text-xs font-medium text-ink-secondary hover:bg-surface-alt "
                       >
                         ← Önceki Ders
                       </button>
@@ -1006,7 +1006,7 @@ export function RamuzElHadisReader() {
                               dataset.chapters[activeChapterIndex + 1].id
                             )
                           }
-                          className="min-h-[38px] rounded-xl bg-[#0F6E56] px-3.5 text-xs font-medium text-white hover:bg-[#0C5A46]"
+                          className="min-h-[38px] rounded-xl bg-accent px-3.5 text-xs font-medium text-on-accent hover:bg-accent-hover"
                         >
                           Sonraki Ders →
                         </button>

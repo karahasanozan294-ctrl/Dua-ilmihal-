@@ -3,6 +3,7 @@ import {
   Compass,
   MapPin,
   Moon,
+  Palette,
   Sun,
 } from 'lucide-react';
 import {
@@ -29,6 +30,9 @@ interface PrayerOverviewProps {
   onChangeMadhab: (madhab: MadhabId) => void;
   isDark: boolean;
   onToggleTheme: () => void;
+  designThemeName: string;
+  designSwatches: { canvas: string; accent: string; gold: string };
+  onOpenDesignStudio: () => void;
   onOpenQibla: () => void;
   onOpenLocationModal: () => void;
 }
@@ -44,6 +48,9 @@ export function PrayerOverview({
   onChangeMadhab,
   isDark,
   onToggleTheme,
+  designThemeName,
+  designSwatches,
+  onOpenDesignStudio,
   onOpenQibla,
   onOpenLocationModal,
 }: PrayerOverviewProps) {
@@ -70,14 +77,14 @@ export function PrayerOverview({
   return (
     <section className="space-y-6">
       {/* Primary Hero Card (Single Focal Anchor) */}
-      <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8 dark:border-[#1E2936] dark:bg-[#121A24]">
+      <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
         {/* Unboxed Metadata Strip with typographic separators */}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-[#575C59] dark:text-[#9CA7B0]">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-ink-secondary">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onOpenLocationModal}
-              className="inline-flex items-center gap-1.5 font-medium text-[#171A19] hover:text-[#0F6E56] dark:text-[#EDF2F0] dark:hover:text-[#34D399] transition-colors"
+              className="inline-flex items-center gap-1.5 font-medium text-ink hover:text-accent-text transition-colors"
             >
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
@@ -91,7 +98,7 @@ export function PrayerOverview({
             <span>{schedule.hijriDate}</span>
           </div>
 
-          <div className="font-mono-tabular text-xs text-[#666C68] dark:text-[#8E9BA4]">
+          <div className="font-mono-tabular text-xs text-ink-muted">
             Yerel Saat {localClock}
           </div>
         </div>
@@ -100,26 +107,26 @@ export function PrayerOverview({
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4">
             <div className="space-y-1">
-              <p className="text-sm font-medium text-[#0F6E56] dark:text-[#34D399]">
+              <p className="text-sm font-medium text-accent-text">
                 {nextStatus.currentPrayer
                   ? `Şu an ${nextStatus.currentPrayer.label} vakti`
                   : 'Vakit takibi'}
                 {' · '}Sıradaki ezan: {nextStatus.nextPrayer.label} ({nextStatus.nextPrayer.formattedTime})
               </p>
               <h1
-                className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-[#171A19] dark:text-[#EDF2F0]"
+                className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-ink"
                 style={{ textWrap: 'balance' }}
               >
                 {nextStatus.nextPrayer.label} vaktine{' '}
-                <span className="font-mono-tabular text-[#0F6E56] dark:text-[#34D399]">
+                <span className="font-mono-tabular text-accent-text">
                   {nextStatus.countdownFormatted}
                 </span>
               </h1>
             </div>
 
             {kerahatStatus.activeWindow && (
-              <div className="max-w-xl rounded-xl border border-[#B4832C]/45 bg-[#FEF7E6] px-4 py-3 text-xs dark:border-[#FBBF24]/35 dark:bg-[#FBBF24]/10">
-                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[#854D0E] dark:text-[#FDE68A]">
+              <div className="max-w-xl rounded-xl border border-gold/45 bg-gold-soft px-4 py-3 text-xs ">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-gold-text">
                   <span className="inline-flex items-center gap-1.5">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>
@@ -132,7 +139,7 @@ export function PrayerOverview({
                     {kerahatStatus.remainingMinutes} dk kaldı
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-[#713F12] dark:text-[#FCD34D]">
+                <p className="mt-1 text-[11px] leading-relaxed text-gold-text">
                   {kerahatStatus.activeWindow.note}
                 </p>
               </div>
@@ -140,13 +147,13 @@ export function PrayerOverview({
 
             {/* Clean Progress Bar */}
             <div className="space-y-2 pt-1 max-w-xl">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEEAE0] dark:bg-[#1E2936]">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
                 <div
-                  className="h-full rounded-full bg-[#0F6E56] transition-transform duration-300 dark:bg-[#10B981]"
+                  className="h-full rounded-full bg-accent transition-transform duration-300 "
                   style={{ width: `${nextStatus.progressPercent.toFixed(1)}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-xs text-[#666C68] dark:text-[#8E9BA4]">
+              <div className="flex items-center justify-between text-xs text-ink-muted">
                 <span>
                   {nextStatus.currentPrayer?.label ?? 'Önceki vakit'}{' '}
                   <span className="font-mono-tabular">
@@ -164,11 +171,11 @@ export function PrayerOverview({
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] text-[#7D5817] dark:text-[#FCD34D]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] text-gold-text">
                 <span className="font-semibold">Kerâhat Vakitleri:</span>
                 {schedule.kerahatWindows.map((w) => (
                   <span key={w.id} className="font-mono-tabular">
-                    <span className="font-sans text-[#666C68] dark:text-[#9CA7B0]">
+                    <span className="font-sans text-ink-muted ">
                       {w.id === 'israk'
                         ? 'İşrak'
                         : w.id === 'istiva'
@@ -183,7 +190,7 @@ export function PrayerOverview({
           </div>
 
           {/* Astronomical Solar Horizon Arc */}
-          <div className="lg:col-span-5 flex flex-col items-center justify-center rounded-xl bg-[#F7F5F0] px-5 py-4 dark:bg-[#0D141C]">
+          <div className="lg:col-span-5 flex flex-col items-center justify-center rounded-xl bg-canvas px-5 py-4 ">
             <svg
               viewBox="0 0 240 132"
               className="w-full max-w-[260px]"
@@ -197,7 +204,7 @@ export function PrayerOverview({
                 x2="224"
                 y2={centerY}
                 stroke="currentColor"
-                className="text-[#DCD6C8] dark:text-[#243242]"
+                className="text-border-strong "
                 strokeWidth="1"
               />
               {/* Background semi-circle arc */}
@@ -207,7 +214,7 @@ export function PrayerOverview({
                 } ${centerY}`}
                 fill="none"
                 stroke="currentColor"
-                className="text-[#DCD6C8] dark:text-[#243242]"
+                className="text-border-strong "
                 strokeWidth="2"
                 strokeDasharray="3 4"
               />
@@ -218,7 +225,7 @@ export function PrayerOverview({
                 )} ${markerY.toFixed(2)}`}
                 fill="none"
                 stroke="currentColor"
-                className="text-[#0F6E56] dark:text-[#34D399]"
+                className="text-accent-text"
                 strokeWidth="2.5"
               />
               {/* Prayer station ticks */}
@@ -236,8 +243,8 @@ export function PrayerOverview({
                     r={isNext ? 4 : 2.5}
                     className={
                       isNext
-                        ? 'fill-[#B4832C] dark:fill-[#FBBF24]'
-                        : 'fill-[#9CA39F] dark:fill-[#4B5A6B]'
+                        ? 'fill-gold'
+                        : 'fill-ink-muted'
                     }
                   />
                 );
@@ -247,19 +254,19 @@ export function PrayerOverview({
                 cx={markerX}
                 cy={markerY}
                 r="7"
-                className="fill-[#0F6E56]/20 dark:fill-[#34D399]/25"
+                className="fill-accent-text/25"
               />
               <circle
                 cx={markerX}
                 cy={markerY}
                 r="4"
-                className="fill-[#0F6E56] dark:fill-[#34D399]"
+                className="fill-accent-text"
               />
               <text
                 x="28"
                 y="124"
                 textAnchor="middle"
-                className="fill-[#666C68] dark:fill-[#8E9BA4] text-[9px] font-medium"
+                className="fill-ink-muted text-[9px] font-medium"
               >
                 İmsak
               </text>
@@ -267,7 +274,7 @@ export function PrayerOverview({
                 x="120"
                 y="124"
                 textAnchor="middle"
-                className="fill-[#666C68] dark:fill-[#8E9BA4] text-[9px] font-medium"
+                className="fill-ink-muted text-[9px] font-medium"
               >
                 Öğle
               </text>
@@ -275,15 +282,15 @@ export function PrayerOverview({
                 x="212"
                 y="124"
                 textAnchor="middle"
-                className="fill-[#666C68] dark:fill-[#8E9BA4] text-[9px] font-medium"
+                className="fill-ink-muted text-[9px] font-medium"
               >
                 Yatsı
               </text>
             </svg>
-            <div className="mt-1 flex items-center gap-3 text-xs text-[#575C59] dark:text-[#9CA7B0]">
+            <div className="mt-1 flex items-center gap-3 text-xs text-ink-secondary">
               <span>
                 Kıble:{' '}
-                <strong className="font-mono-tabular font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                <strong className="font-mono-tabular font-semibold text-ink">
                   {schedule.qiblaAngle.toFixed(1)}°
                 </strong>{' '}
                 {schedule.qiblaDirectionLabel}
@@ -297,7 +304,7 @@ export function PrayerOverview({
         </div>
 
         {/* Workspace Toolbar */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#EEEAE0] pt-5 dark:border-[#1E2936]">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-5 ">
           <div className="flex flex-wrap items-center gap-3">
             <label className="sr-only" htmlFor="method-select">
               Hesaplama Yöntemi
@@ -308,7 +315,7 @@ export function PrayerOverview({
               onChange={(e) =>
                 onChangeMethod(e.target.value as CalculationMethodId)
               }
-              className="min-h-[40px] rounded-lg border border-[#DDD7C9] bg-[#FAF9F6] px-3 py-1.5 text-xs font-medium text-[#171A19] focus:border-[#0F6E56] focus:outline-none dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#EDF2F0]"
+              className="min-h-[40px] rounded-lg border border-border-strong bg-surface-alt px-3 py-1.5 text-xs font-medium text-ink focus:border-accent-text focus:outline-none "
             >
               {CALCULATION_METHODS.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -320,15 +327,15 @@ export function PrayerOverview({
             <div
               role="group"
               aria-label="İkindi mezhep seçimi"
-              className="inline-flex items-center rounded-lg bg-[#F1EEE7] p-1 dark:bg-[#18222E]"
+              className="inline-flex items-center rounded-lg bg-surface-muted p-1 "
             >
               <button
                 type="button"
                 onClick={() => onChangeMadhab('Shafi')}
                 className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
                   madhabId === 'Shafi'
-                    ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                    : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                    ? 'bg-surface-elevated text-ink shadow-xs '
+                    : 'text-ink-secondary hover:text-ink '
                 }`}
               >
                 Standart İkindi
@@ -338,8 +345,8 @@ export function PrayerOverview({
                 onClick={() => onChangeMadhab('Hanafi')}
                 className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
                   madhabId === 'Hanafi'
-                    ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                    : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
+                    ? 'bg-surface-elevated text-ink shadow-xs '
+                    : 'text-ink-secondary hover:text-ink '
                 }`}
               >
                 Hanefi İkindi
@@ -350,28 +357,46 @@ export function PrayerOverview({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={onOpenDesignStudio}
+              className="theme-btn inline-flex min-h-[40px] items-center gap-2 border border-border-strong bg-surface-alt px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent-text hover:text-accent-text"
+            >
+              <Palette className="h-4 w-4 text-accent-text" aria-hidden="true" />
+              <span>Tasarım: {designThemeName}</span>
+              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                <span
+                  className="h-2.5 w-2.5 rounded-full border border-border-strong"
+                  style={{ backgroundColor: designSwatches.canvas }}
+                />
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: designSwatches.accent }}
+                />
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: designSwatches.gold }}
+                />
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={onToggleTheme}
-              aria-label={isDark ? 'Açık temaya geç' : 'Koyu temaya geç'}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#DDD7C9] bg-[#FAF9F6] px-3 py-1.5 text-xs font-medium text-[#575C59] transition-colors hover:text-[#171A19] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#9CA7B0] dark:hover:text-[#EDF2F0]"
+              aria-label={isDark ? 'Açık tasarıma geç' : 'Koyu tasarıma geç'}
+              title={isDark ? 'Açık tasarıma geç' : 'Koyu tasarıma geç'}
+              className="theme-btn inline-flex min-h-[40px] min-w-[40px] items-center justify-center border border-border-strong bg-surface-alt px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:text-ink"
             >
               {isDark ? (
-                <>
-                  <Sun className="h-4 w-4" aria-hidden="true" />
-                  <span>Açık Tema</span>
-                </>
+                <Sun className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <>
-                  <Moon className="h-4 w-4" aria-hidden="true" />
-                  <span>Koyu Tema</span>
-                </>
+                <Moon className="h-4 w-4" aria-hidden="true" />
               )}
             </button>
           </div>
         </div>
 
-        <p className="mt-3 text-xs text-[#666C68] dark:text-[#8E9BA4]">
+        <p className="mt-3 text-xs text-ink-muted">
           Aktif hesaplama:{' '}
-          <span className="font-medium text-[#171A19] dark:text-[#EDF2F0]">
+          <span className="font-medium text-ink">
             {CALCULATION_METHODS.find((m) => m.id === methodId)?.label}
           </span>
           {' · '}
@@ -390,19 +415,19 @@ export function PrayerOverview({
               key={prayer.key}
               className={`flex sm:flex-col items-center sm:items-start justify-between rounded-xl border p-4 sm:p-5 transition-colors ${
                 isNext
-                  ? 'border-[#0F6E56] bg-[#0F6E56]/6 dark:border-[#34D399] dark:bg-[#10B981]/10'
+                  ? 'border-accent-text bg-accent/10 '
                   : isCurrent
-                  ? 'border-[#B4832C]/45 bg-[#FFFFFF] dark:border-[#D4A853]/40 dark:bg-[#121A24]'
-                  : 'border-[#E5E0D5] bg-[#FFFFFF] dark:border-[#1E2936] dark:bg-[#121A24]'
+                  ? 'border-gold/45 bg-surface '
+                  : 'border-border-subtle bg-surface '
               }`}
             >
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <span className="text-base font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                  <span className="text-base font-semibold text-ink">
                     {prayer.label}
                   </span>
                 </div>
-                <p className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+                <p className="text-xs text-ink-muted">
                   {isNext
                     ? 'Sıradaki vakit'
                     : isCurrent
@@ -414,8 +439,8 @@ export function PrayerOverview({
               <div
                 className={`font-mono-tabular text-2xl sm:text-3xl font-semibold sm:mt-4 ${
                   isNext
-                    ? 'text-[#0F6E56] dark:text-[#34D399]'
-                    : 'text-[#171A19] dark:text-[#EDF2F0]'
+                    ? 'text-accent-text'
+                    : 'text-ink'
                 }`}
               >
                 {prayer.formattedTime}
@@ -427,8 +452,8 @@ export function PrayerOverview({
 
       {/* Extended, Sunnah & Qibla Summary Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="rounded-xl border border-[#E5E0D5] bg-[#FFFFFF] px-4 py-3.5 dark:border-[#1E2936] dark:bg-[#121A24]">
-          <div className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+        <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3.5 ">
+          <div className="text-xs text-ink-muted">
             Sabah
           </div>
           <div className="mt-1 font-mono-tabular text-lg font-semibold">
@@ -436,8 +461,8 @@ export function PrayerOverview({
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#E5E0D5] bg-[#FFFFFF] px-4 py-3.5 dark:border-[#1E2936] dark:bg-[#121A24]">
-          <div className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+        <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3.5 ">
+          <div className="text-xs text-ink-muted">
             İşrak
           </div>
           <div className="mt-1 font-mono-tabular text-lg font-semibold">
@@ -445,8 +470,8 @@ export function PrayerOverview({
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#E5E0D5] bg-[#FFFFFF] px-4 py-3.5 dark:border-[#1E2936] dark:bg-[#121A24]">
-          <div className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+        <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3.5 ">
+          <div className="text-xs text-ink-muted">
             Asr-ı Sânî
           </div>
           <div className="mt-1 font-mono-tabular text-lg font-semibold">
@@ -454,8 +479,8 @@ export function PrayerOverview({
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#E5E0D5] bg-[#FFFFFF] px-4 py-3.5 dark:border-[#1E2936] dark:bg-[#121A24]">
-          <div className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+        <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3.5 ">
+          <div className="text-xs text-ink-muted">
             Gece Yarısı
           </div>
           <div className="mt-1 font-mono-tabular text-lg font-semibold">
@@ -463,8 +488,8 @@ export function PrayerOverview({
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#E5E0D5] bg-[#FFFFFF] px-4 py-3.5 dark:border-[#1E2936] dark:bg-[#121A24]">
-          <div className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+        <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3.5 ">
+          <div className="text-xs text-ink-muted">
             Teheccüd
           </div>
           <div className="mt-1 font-mono-tabular text-lg font-semibold">
@@ -475,17 +500,17 @@ export function PrayerOverview({
         <button
           type="button"
           onClick={onOpenQibla}
-          className="flex items-center justify-between rounded-xl border border-[#E5E0D5] bg-[#FFFFFF] px-4 py-3.5 text-left transition-colors hover:border-[#0F6E56] dark:border-[#1E2936] dark:bg-[#121A24] dark:hover:border-[#34D399]"
+          className="flex items-center justify-between rounded-xl border border-border-subtle bg-surface px-4 py-3.5 text-left transition-colors hover:border-accent-text "
         >
           <div className="min-w-0">
-            <div className="text-xs text-[#666C68] dark:text-[#8E9BA4] truncate">
+            <div className="text-xs text-ink-muted truncate">
               Kıble Açısı
             </div>
-            <div className="mt-1 font-mono-tabular text-lg font-semibold text-[#0F6E56] dark:text-[#34D399] truncate">
+            <div className="mt-1 font-mono-tabular text-lg font-semibold text-accent-text truncate">
               {schedule.qiblaAngle.toFixed(1)}°
             </div>
           </div>
-          <Compass className="h-5 w-5 shrink-0 text-[#0F6E56] dark:text-[#34D399]" aria-hidden="true" />
+          <Compass className="h-5 w-5 shrink-0 text-accent-text" aria-hidden="true" />
         </button>
       </div>
     </section>

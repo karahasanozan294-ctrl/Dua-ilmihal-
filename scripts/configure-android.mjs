@@ -66,6 +66,9 @@ const receiverSnippets = `
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
 
@@ -164,6 +167,13 @@ if (!manifest.includes('android.intent.action.MY_PACKAGE_REPLACED')) {
   manifest = manifest.replace(
     '<action android:name="android.intent.action.BOOT_COMPLETED" />',
     '<action android:name="android.intent.action.BOOT_COMPLETED" />\n                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />'
+  );
+}
+
+if (!manifest.includes('android.intent.action.DATE_CHANGED')) {
+  manifest = manifest.replace(
+    '<action android:name="android.intent.action.MY_PACKAGE_REPLACED" />',
+    '<action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n                <action android:name="android.intent.action.DATE_CHANGED" />\n                <action android:name="android.intent.action.TIME_SET" />\n                <action android:name="android.intent.action.TIMEZONE_CHANGED" />'
   );
 }
 
@@ -885,10 +895,18 @@ public class PrayerBarHelper {
             nextIndex = allPrayers.length() - 1;
         }
 
-        int blockStart = 0;
-        if (allPrayers.length() >= 12 && nextIndex >= 6) {
-            blockStart = 6;
+        int blockStart = (nextIndex >= 0 ? (nextIndex / 6) * 6 : 0);
+        if (blockStart + 5 >= allPrayers.length()) {
+            blockStart = Math.max(0, allPrayers.length() - 6);
         }
+
+        JSONObject blockHead = allPrayers.optJSONObject(blockStart);
+        String activeDateLabel = blockHead != null && !blockHead.optString("dateLabel", "").isEmpty()
+            ? blockHead.optString("dateLabel", "")
+            : dateLabel;
+        String activeHijriLabel = blockHead != null && !blockHead.optString("hijriLabel", "").isEmpty()
+            ? blockHead.optString("hijriLabel", "")
+            : hijriLabel;
 
         String imsak = getTimeAt(allPrayers, blockStart);
         String gunes = getTimeAt(allPrayers, blockStart + 1);
@@ -913,9 +931,9 @@ public class PrayerBarHelper {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        String headerLocation = hijriLabel.isEmpty()
-            ? locationName + (dateLabel.isEmpty() ? "" : " · " + dateLabel)
-            : locationName + " · " + hijriLabel;
+        String headerLocation = activeHijriLabel.isEmpty()
+            ? locationName + (activeDateLabel.isEmpty() ? "" : " · " + activeDateLabel)
+            : locationName + " · " + activeHijriLabel;
 
         int[] wideIds = awm.getAppWidgetIds(new ComponentName(context, MihrabPrayerWidgetProvider.class));
         if (wideIds != null && wideIds.length > 0) {
@@ -944,7 +962,7 @@ public class PrayerBarHelper {
 
             for (int widgetId : compactIds) {
                 RemoteViews views = new RemoteViews(pkg, R.layout.widget_prayer_compact);
-                views.setTextViewText(R.id.widget_compact_location, locationName + (hijriLabel.isEmpty() ? "" : " · " + hijriLabel));
+                views.setTextViewText(R.id.widget_compact_location, locationName + (activeHijriLabel.isEmpty() ? "" : " · " + activeHijriLabel));
                 views.setTextViewText(R.id.widget_compact_next, nextLabel + " · " + nextTime);
                 views.setTextViewText(R.id.widget_compact_sub, afterText);
                 views.setChronometer(R.id.widget_compact_countdown, chronoBase, null, true);
@@ -986,11 +1004,19 @@ public class PrayerBarHelper {
             nextIndex = allPrayers.length() - 1;
         }
 
-        // Görüntülenecek 6 vakitlik günü belirle (eğer bugünün Yatsısı geçtiyse yarının 6 vaktini göster)
-        int blockStart = 0;
-        if (allPrayers.length() >= 12 && nextIndex >= 6) {
-            blockStart = 6;
+        // Görüntülenecek 6 vakitlik günü belirle (7 günlük senkronize listeden sıradaki vakte ait günü seçer)
+        int blockStart = (nextIndex >= 0 ? (nextIndex / 6) * 6 : 0);
+        if (blockStart + 5 >= allPrayers.length()) {
+            blockStart = Math.max(0, allPrayers.length() - 6);
         }
+
+        JSONObject blockHead = allPrayers.optJSONObject(blockStart);
+        String activeDateLabel = blockHead != null && !blockHead.optString("dateLabel", "").isEmpty()
+            ? blockHead.optString("dateLabel", "")
+            : dateLabel;
+        String activeHijriLabel = blockHead != null && !blockHead.optString("hijriLabel", "").isEmpty()
+            ? blockHead.optString("hijriLabel", "")
+            : hijriLabel;
 
         String imsak = getTimeAt(allPrayers, blockStart);
         String gunes = getTimeAt(allPrayers, blockStart + 1);
@@ -1008,9 +1034,9 @@ public class PrayerBarHelper {
         RemoteViews compactView = new RemoteViews(pkg, R.layout.notification_prayer_bar);
         RemoteViews expandedView = new RemoteViews(pkg, R.layout.notification_prayer_bar_big);
 
-        String headerLocation = hijriLabel.isEmpty()
-            ? locationName + (dateLabel.isEmpty() ? "" : " · " + dateLabel)
-            : locationName + " · " + hijriLabel;
+        String headerLocation = activeHijriLabel.isEmpty()
+            ? locationName + (activeDateLabel.isEmpty() ? "" : " · " + activeDateLabel)
+            : locationName + " · " + activeHijriLabel;
         expandedView.setTextViewText(R.id.notif_location_date, headerLocation);
         expandedView.setTextViewText(R.id.notif_next_label, "Sıradaki: " + nextLabel + " (" + nextTime + ")");
 
@@ -1184,7 +1210,7 @@ public class PrayerBarHelper {
         JSONArray prayers = data.optJSONArray("prayers");
         if (prayers == null) return;
 
-        int maxItems = Math.min(prayers.length(), 18);
+        int maxItems = Math.min(prayers.length(), 42);
         for (int i = 0; i < maxItems; i++) {
             JSONObject p = prayers.optJSONObject(i);
             if (p == null) continue;
@@ -1316,7 +1342,10 @@ public class BootReceiver extends BroadcastReceiver {
         if (intent != null) {
             String action = intent.getAction();
             if (Intent.ACTION_BOOT_COMPLETED.equals(action)
-                    || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+                    || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
+                    || Intent.ACTION_DATE_CHANGED.equals(action)
+                    || Intent.ACTION_TIME_CHANGED.equals(action)
+                    || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
                 PrayerBarHelper.applyFromStorage(context);
             }
         }
@@ -1363,6 +1392,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 import androidx.media.app.NotificationCompat.MediaStyle;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -1383,12 +1413,26 @@ public class QuranPlaybackService extends Service {
         public final String id;
         public final String title;
         public final String url;
+        public final String cacheKey;
 
-        public TrackItem(String id, String title, String url) {
+        public TrackItem(String id, String title, String url, String cacheKey) {
             this.id = id;
             this.title = title;
             this.url = url;
+            this.cacheKey = cacheKey != null ? cacheKey : "";
         }
+    }
+
+    @Nullable
+    public static File getCachedAudioFile(Context context, @Nullable String cacheKey) {
+        if (context == null || cacheKey == null || cacheKey.isEmpty()) return null;
+        int slash = cacheKey.indexOf('/');
+        if (slash <= 0 || slash >= cacheKey.length() - 1) return null;
+        String rawReciter = cacheKey.substring(0, slash).replaceAll("[^a-zA-Z0-9_-]", "");
+        String rawTrack = cacheKey.substring(slash + 1).replaceAll("[^a-zA-Z0-9_-]", "");
+        if (rawReciter.isEmpty() || rawTrack.isEmpty()) return null;
+        File dir = new File(new File(context.getFilesDir(), "quran_audio"), rawReciter);
+        return new File(dir, rawTrack + ".mp3");
     }
 
     private static volatile boolean sessionActive = false;
@@ -1507,6 +1551,7 @@ public class QuranPlaybackService extends Service {
     private boolean desiredPlaying = false;
     private boolean isPrepared = false;
     private boolean isBuffering = false;
+    private boolean currentSourceOffline = false;
     private boolean pausedByTransientFocus = false;
     private int currentDurationMs = 0;
     private int playbackToken = 0;
@@ -1738,9 +1783,12 @@ public class QuranPlaybackService extends Service {
         pausedByTransientFocus = false;
 
         TrackItem item = queue.get(currentIndex);
+        File localAudioFile = getCachedAudioFile(this, item.cacheKey);
+        boolean isLocalOffline = localAudioFile != null && localAudioFile.isFile() && localAudioFile.length() > 512L;
+        currentSourceOffline = isLocalOffline;
 
         requestAudioFocus();
-        updateLocks(true);
+        updateLocks(true, !isLocalOffline);
         updateNotificationAndSession();
         emitStateToPlugin(null);
 
@@ -1758,7 +1806,7 @@ public class QuranPlaybackService extends Service {
                     .build()
             );
             mediaPlayer.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
-            mediaPlayer.setDataSource(item.url);
+            mediaPlayer.setDataSource(isLocalOffline ? localAudioFile.getAbsolutePath() : item.url);
 
             mediaPlayer.setOnPreparedListener(mp -> {
                 if (token != playbackToken || !sessionActive) return;
@@ -1801,7 +1849,7 @@ public class QuranPlaybackService extends Service {
             mediaPlayer.setOnErrorListener((mp, what, extra) -> {
                 if (token != playbackToken || !sessionActive) return true;
                 mainHandler.removeCallbacks(progressTickRunnable);
-                if (retryCount < 1) {
+                if (!isLocalOffline && retryCount < 1) {
                     retryCount++;
                     final int retryIdx = currentIndex;
                     pendingRetryRunnable = () -> {
@@ -1812,7 +1860,11 @@ public class QuranPlaybackService extends Service {
                     mainHandler.postDelayed(pendingRetryRunnable, 1200L);
                     return true;
                 }
-                emitStateToPlugin("Ses dosyası yüklenemedi. İnternet bağlantınızı veya seçili hafızı kontrol edin.");
+                emitStateToPlugin(
+                    isLocalOffline
+                        ? "İndirilen ses dosyası okunamadı. Sureyi yeniden indirebilirsiniz."
+                        : "Ses dosyası yüklenemedi. İnternet bağlantınızı kontrol edin veya sureyi cihazınıza indirin."
+                );
                 stopServiceCleanly(true);
                 return true;
             });
@@ -1903,7 +1955,7 @@ public class QuranPlaybackService extends Service {
             } catch (Throwable ignored) {
             }
         }
-        updateLocks(false);
+        updateLocks(false, false);
         updateNotificationAndSession();
         emitStateToPlugin(null);
     }
@@ -1913,7 +1965,7 @@ public class QuranPlaybackService extends Service {
         desiredPlaying = true;
         pausedByTransientFocus = false;
         requestAudioFocus();
-        updateLocks(true);
+        updateLocks(true, !currentSourceOffline);
 
         if (mediaPlayer != null && isPrepared) {
             try {
@@ -1964,7 +2016,7 @@ public class QuranPlaybackService extends Service {
     private void emitStateToPlugin(@Nullable String errorMessage) {
         if (!sessionActive || queue.isEmpty() || currentIndex < 0 || currentIndex >= queue.size()) {
             MihrabNotificationPlugin.dispatchQuranPlaybackState(
-                false, null, false, false, 0.0, 0.0, 1, errorMessage
+                false, null, false, false, 0.0, 0.0, 1, false, errorMessage
             );
             return;
         }
@@ -1986,6 +2038,7 @@ public class QuranPlaybackService extends Service {
             posSec,
             durSec,
             repeatIteration,
+            currentSourceOffline,
             errorMessage
         );
     }
@@ -2047,7 +2100,7 @@ public class QuranPlaybackService extends Service {
         }
     }
 
-    private void updateLocks(boolean active) {
+    private void updateLocks(boolean active, boolean holdWifiLock) {
         try {
             if (active) {
                 if (wakeLock == null) {
@@ -2061,18 +2114,22 @@ public class QuranPlaybackService extends Service {
                     wakeLock.acquire(4 * 60 * 60 * 1000L);
                 }
 
-                if (wifiLock == null) {
-                    WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-                    if (wm != null) {
-                        int mode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                            ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
-                            : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
-                        wifiLock = wm.createWifiLock(mode, "Mihrab:QuranWifiLock");
-                        wifiLock.setReferenceCounted(false);
+                if (holdWifiLock) {
+                    if (wifiLock == null) {
+                        WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                        if (wm != null) {
+                            int mode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                                ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                                : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+                            wifiLock = wm.createWifiLock(mode, "Mihrab:QuranWifiLock");
+                            wifiLock.setReferenceCounted(false);
+                        }
                     }
-                }
-                if (wifiLock != null && !wifiLock.isHeld()) {
-                    wifiLock.acquire();
+                    if (wifiLock != null && !wifiLock.isHeld()) {
+                        wifiLock.acquire();
+                    }
+                } else if (wifiLock != null && wifiLock.isHeld()) {
+                    wifiLock.release();
                 }
             } else {
                 if (wakeLock != null && wakeLock.isHeld()) {
@@ -2244,11 +2301,11 @@ public class QuranPlaybackService extends Service {
         }
         mainHandler.removeCallbacks(progressTickRunnable);
         releasePlayer();
-        updateLocks(false);
+        updateLocks(false, false);
         abandonAudioFocus();
         if (emitEnded) {
             MihrabNotificationPlugin.dispatchQuranPlaybackState(
-                false, null, false, false, 0.0, 0.0, 1, null
+                false, null, false, false, 0.0, 0.0, 1, false, null
             );
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -2273,7 +2330,7 @@ public class QuranPlaybackService extends Service {
         sessionActive = false;
         mainHandler.removeCallbacksAndMessages(null);
         releasePlayer();
-        updateLocks(false);
+        updateLocks(false, false);
         abandonAudioFocus();
         if (noisyReceiverRegistered && noisyReceiver != null) {
             try {
@@ -2330,9 +2387,24 @@ import com.getcapacitor.annotation.PermissionCallback;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.lang.ref.WeakReference;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @CapacitorPlugin(
     name = "MihrabNotifications",
@@ -2346,6 +2418,9 @@ import java.util.List;
 public class MihrabNotificationPlugin extends Plugin {
     private static volatile WeakReference<MihrabNotificationPlugin> activeInstance = new WeakReference<>(null);
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private static final ExecutorService audioDownloadExecutor = Executors.newSingleThreadExecutor();
+    private static final AtomicBoolean audioDownloadCancelled = new AtomicBoolean(false);
+    private static final AtomicInteger audioDownloadToken = new AtomicInteger(0);
 
     public static void dispatchQuranPlaybackState(
         boolean active,
@@ -2355,6 +2430,7 @@ public class MihrabNotificationPlugin extends Plugin {
         double currentTimeSec,
         double durationSec,
         int repeatIteration,
+        boolean isOfflineSource,
         String errorMessage
     ) {
         final MihrabNotificationPlugin instance = activeInstance.get();
@@ -2369,10 +2445,32 @@ public class MihrabNotificationPlugin extends Plugin {
                 ret.put("currentTimeSec", currentTimeSec);
                 ret.put("durationSec", durationSec);
                 ret.put("repeatIteration", repeatIteration);
+                ret.put("isOfflineSource", isOfflineSource);
                 if (errorMessage != null && !errorMessage.isEmpty()) {
                     ret.put("error", errorMessage);
                 }
                 instance.notifyListeners("quranPlaybackState", ret);
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+
+    private static void dispatchDownloadProgress(
+        String reciterId,
+        int surahNumber,
+        int completedTracks,
+        int totalTracks
+    ) {
+        final MihrabNotificationPlugin instance = activeInstance.get();
+        if (instance == null) return;
+        mainHandler.post(() -> {
+            try {
+                JSObject ret = new JSObject();
+                ret.put("reciterId", reciterId);
+                ret.put("surahNumber", surahNumber);
+                ret.put("completedTracks", completedTracks);
+                ret.put("totalTracks", totalTracks);
+                instance.notifyListeners("quranAudioDownloadProgress", ret);
             } catch (Throwable ignored) {
             }
         });
@@ -2544,8 +2642,9 @@ public class MihrabNotificationPlugin extends Plugin {
                 String id = obj.optString("id", "");
                 String title = obj.optString("title", "Kur'an-ı Kerim");
                 String url = obj.optString("url", "");
-                if (!id.isEmpty() && !url.isEmpty()) {
-                    list.add(new QuranPlaybackService.TrackItem(id, title, url));
+                String cacheKey = obj.optString("cacheKey", "");
+                if (!id.isEmpty() && (!url.isEmpty() || !cacheKey.isEmpty())) {
+                    list.add(new QuranPlaybackService.TrackItem(id, title, url, cacheKey));
                 }
             }
             if (list.isEmpty()) {
@@ -2621,6 +2720,288 @@ public class MihrabNotificationPlugin extends Plugin {
             ret.put("ok", false);
             call.resolve(ret);
         }
+    }
+
+    @PluginMethod
+    public void downloadQuranSurahAudio(PluginCall call) {
+        try {
+            final String reciterId = call.getString("reciterId", "alafasy").replaceAll("[^a-zA-Z0-9_-]", "");
+            final int surahNumber = call.getInt("surahNumber", 1);
+            final String tracksJson = call.getString("tracksJson", "[]");
+            final JSONArray arr = new JSONArray(tracksJson);
+            final int myToken = audioDownloadToken.incrementAndGet();
+            audioDownloadCancelled.set(false);
+
+            audioDownloadExecutor.execute(() -> {
+                int completed = 0;
+                int failed = 0;
+                int total = arr.length();
+                boolean wasCancelled = false;
+
+                for (int i = 0; i < total; i++) {
+                    if (audioDownloadCancelled.get() || audioDownloadToken.get() != myToken) {
+                        wasCancelled = true;
+                        break;
+                    }
+                    JSONObject obj = arr.optJSONObject(i);
+                    if (obj == null) continue;
+                    String cacheKey = obj.optString("cacheKey", "");
+                    String trackUrl = obj.optString("url", "");
+                    File destFile = QuranPlaybackService.getCachedAudioFile(getContext(), cacheKey);
+                    if (destFile == null || trackUrl.isEmpty()) {
+                        failed++;
+                        continue;
+                    }
+                    File parentDir = destFile.getParentFile();
+                    if (parentDir != null && !parentDir.exists()) {
+                        parentDir.mkdirs();
+                    }
+
+                    if (destFile.isFile() && destFile.length() > 512L) {
+                        completed++;
+                        dispatchDownloadProgress(reciterId, surahNumber, completed, total);
+                        continue;
+                    }
+
+                    File tmpFile = new File(parentDir, destFile.getName() + ".tmp");
+                    HttpURLConnection conn = null;
+                    boolean ok = false;
+                    try {
+                        URL urlObj = new URL(trackUrl);
+                        conn = (HttpURLConnection) urlObj.openConnection();
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(30000);
+                        conn.setInstanceFollowRedirects(true);
+                        conn.setRequestProperty("User-Agent", "MihrabAndroid/1.0");
+                        conn.connect();
+
+                        int code = conn.getResponseCode();
+                        if (code >= 200 && code < 300) {
+                            try (
+                                InputStream in = new BufferedInputStream(conn.getInputStream());
+                                FileOutputStream out = new FileOutputStream(tmpFile)
+                            ) {
+                                byte[] buf = new byte[16384];
+                                int read;
+                                long totalRead = 0L;
+                                while ((read = in.read(buf)) != -1) {
+                                    if (audioDownloadCancelled.get() || audioDownloadToken.get() != myToken) {
+                                        wasCancelled = true;
+                                        break;
+                                    }
+                                    out.write(buf, 0, read);
+                                    totalRead += read;
+                                }
+                                out.flush();
+                                if (!wasCancelled && totalRead > 512L) {
+                                    ok = true;
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                        ok = false;
+                    } finally {
+                        if (conn != null) {
+                            try {
+                                conn.disconnect();
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }
+
+                    if (wasCancelled) {
+                        if (tmpFile.exists()) tmpFile.delete();
+                        break;
+                    }
+
+                    if (ok && tmpFile.isFile()) {
+                        if (destFile.exists()) destFile.delete();
+                        if (tmpFile.renameTo(destFile)) {
+                            completed++;
+                        } else {
+                            tmpFile.delete();
+                            failed++;
+                        }
+                    } else {
+                        if (tmpFile.exists()) tmpFile.delete();
+                        failed++;
+                    }
+                    dispatchDownloadProgress(reciterId, surahNumber, completed, total);
+                }
+
+                JSObject ret = new JSObject();
+                ret.put("completed", !wasCancelled && failed == 0);
+                ret.put("cancelled", wasCancelled);
+                ret.put("completedTracks", completed);
+                ret.put("totalTracks", total);
+                ret.put("failedTracks", failed);
+                call.resolve(ret);
+            });
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("completed", false);
+            ret.put("cancelled", false);
+            ret.put("completedTracks", 0);
+            ret.put("totalTracks", 0);
+            ret.put("failedTracks", 1);
+            call.resolve(ret);
+        }
+    }
+
+    @PluginMethod
+    public void cancelQuranAudioDownload(PluginCall call) {
+        audioDownloadCancelled.set(true);
+        audioDownloadToken.incrementAndGet();
+        JSObject ret = new JSObject();
+        ret.put("cancelled", true);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void getQuranOfflineAudioStatus(PluginCall call) {
+        try {
+            String reciterId = call.getString("reciterId", "alafasy").replaceAll("[^a-zA-Z0-9_-]", "");
+            String countsJson = call.getString("surahAyahCountsJson", "[]");
+            JSONArray countsArr = new JSONArray(countsJson);
+
+            File baseDir = new File(getContext().getFilesDir(), "quran_audio");
+            long totalBytesAllReciters = 0L;
+            long reciterBytes = 0L;
+            int totalTracks = 0;
+
+            Map<Integer, Set<Integer>> surahMap = new HashMap<>();
+
+            if (baseDir.isDirectory()) {
+                File[] reciterDirs = baseDir.listFiles();
+                if (reciterDirs != null) {
+                    for (File rDir : reciterDirs) {
+                        if (!rDir.isDirectory()) continue;
+                        boolean isSelected = reciterId.equals(rDir.getName());
+                        File[] files = rDir.listFiles();
+                        if (files == null) continue;
+                        for (File f : files) {
+                            if (!f.isFile()) continue;
+                            String name = f.getName();
+                            if (!name.endsWith(".mp3")) continue;
+                            long len = f.length();
+                            if (len <= 512L) continue;
+                            totalBytesAllReciters += len;
+                            if (isSelected) {
+                                reciterBytes += len;
+                                totalTracks++;
+                                if (name.length() >= 10) {
+                                    try {
+                                        int sNum = Integer.parseInt(name.substring(0, 3));
+                                        int aNum = Integer.parseInt(name.substring(3, 6));
+                                        if (sNum >= 1 && sNum <= 114 && aNum >= 1) {
+                                            Set<Integer> set = surahMap.get(sNum);
+                                            if (set == null) {
+                                                set = new HashSet<>();
+                                                surahMap.put(sNum, set);
+                                            }
+                                            set.add(aNum);
+                                        }
+                                    } catch (NumberFormatException ignored) {
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            JSONArray downloadedSurahs = new JSONArray();
+            JSONArray partialSurahs = new JSONArray();
+            JSONObject surahTrackCounts = new JSONObject();
+
+            int limit = Math.min(114, countsArr.length());
+            for (int s = 1; s <= limit; s++) {
+                int expected = countsArr.optInt(s - 1, 0);
+                Set<Integer> set = surahMap.get(s);
+                int cnt = set != null ? set.size() : 0;
+                if (cnt > 0) {
+                    surahTrackCounts.put(String.valueOf(s), cnt);
+                    if (expected > 0 && cnt >= expected) {
+                        downloadedSurahs.put(s);
+                    } else {
+                        partialSurahs.put(s);
+                    }
+                }
+            }
+
+            JSObject ret = new JSObject();
+            ret.put("reciterId", reciterId);
+            ret.put("downloadedSurahs", downloadedSurahs);
+            ret.put("partialSurahs", partialSurahs);
+            ret.put("surahTrackCounts", surahTrackCounts);
+            ret.put("totalTracks", totalTracks);
+            ret.put("reciterBytes", reciterBytes);
+            ret.put("totalBytesAllReciters", totalBytesAllReciters);
+            call.resolve(ret);
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("downloadedSurahs", new JSONArray());
+            ret.put("partialSurahs", new JSONArray());
+            ret.put("surahTrackCounts", new JSONObject());
+            ret.put("totalTracks", 0);
+            ret.put("reciterBytes", 0L);
+            ret.put("totalBytesAllReciters", 0L);
+            call.resolve(ret);
+        }
+    }
+
+    @PluginMethod
+    public void deleteQuranOfflineAudio(PluginCall call) {
+        try {
+            String reciterId = call.getString("reciterId", "");
+            int surahNumber = call.getInt("surahNumber", 0);
+            File baseDir = new File(getContext().getFilesDir(), "quran_audio");
+            if ("__ALL__".equals(reciterId)) {
+                deleteDirectoryRecursive(baseDir);
+            } else {
+                String safeReciter = reciterId.replaceAll("[^a-zA-Z0-9_-]", "");
+                if (!safeReciter.isEmpty()) {
+                    File rDir = new File(baseDir, safeReciter);
+                    if (rDir.isDirectory()) {
+                        if (surahNumber > 0) {
+                            String prefix = String.format(Locale.US, "%03d", surahNumber);
+                            File[] files = rDir.listFiles();
+                            if (files != null) {
+                                for (File f : files) {
+                                    if (f.isFile() && f.getName().startsWith(prefix)) {
+                                        f.delete();
+                                    }
+                                }
+                            }
+                        } else {
+                            deleteDirectoryRecursive(rDir);
+                        }
+                    }
+                }
+            }
+            JSObject ret = new JSObject();
+            ret.put("deleted", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("deleted", false);
+            call.resolve(ret);
+        }
+    }
+
+    private static void deleteDirectoryRecursive(File dir) {
+        if (dir == null || !dir.exists()) return;
+        File[] children = dir.listFiles();
+        if (children != null) {
+            for (File c : children) {
+                if (c.isDirectory()) {
+                    deleteDirectoryRecursive(c);
+                } else {
+                    c.delete();
+                }
+            }
+        }
+        dir.delete();
     }
 
     private String resolvePermissionString() {

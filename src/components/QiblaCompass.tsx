@@ -147,13 +147,13 @@ export function QiblaCompass({
 
   return (
     <section className="space-y-6">
-      <div className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 sm:p-8 dark:border-[#1E2936] dark:bg-[#121A24]">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EEEAE0] pb-5 dark:border-[#1E2936]">
+      <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-divider pb-5 ">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
               Kıble Yön Pusulası
             </h1>
-            <p className="mt-1 text-sm text-[#575C59] dark:text-[#9CA7B0]">
+            <p className="mt-1 text-sm text-ink-secondary">
               {location.name} ({location.country}) için küresel trigonometri ile hesaplanan hassas Kâbe yönü
             </p>
           </div>
@@ -161,9 +161,9 @@ export function QiblaCompass({
           <button
             type="button"
             onClick={onOpenLocationModal}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#DDD7C9] bg-[#FAF9F6] px-3.5 py-2 text-xs font-medium text-[#171A19] hover:border-[#0F6E56] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#EDF2F0]"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium text-ink hover:border-accent-text "
           >
-            <MapPin className="h-3.5 w-3.5 text-[#0F6E56] dark:text-[#34D399]" />
+            <MapPin className="h-3.5 w-3.5 text-accent-text" />
             <span>Konumu Değiştir</span>
           </button>
         </div>
@@ -176,8 +176,8 @@ export function QiblaCompass({
               <span
                 className={`text-xs font-medium mb-1 transition-colors ${
                   isAligned
-                    ? 'text-[#0F6E56] dark:text-[#34D399]'
-                    : 'text-[#666C68] dark:text-[#8E9BA4]'
+                    ? 'text-accent-text'
+                    : 'text-ink-muted'
                 }`}
               >
                 {isAligned ? 'Kıble Hizası Doğrulandı' : 'Cihaz Ön Yönü'}
@@ -185,8 +185,8 @@ export function QiblaCompass({
               <div
                 className={`h-3 w-0.5 transition-colors ${
                   isAligned
-                    ? 'bg-[#0F6E56] dark:bg-[#34D399]'
-                    : 'bg-[#171A19] dark:bg-[#EDF2F0]'
+                    ? 'bg-accent '
+                    : 'bg-ink'
                 }`}
               />
             </div>
@@ -207,8 +207,8 @@ export function QiblaCompass({
                   stroke="currentColor"
                   className={
                     isAligned
-                      ? 'text-[#0F6E56] dark:text-[#34D399]'
-                      : 'text-[#DCD6C8] dark:text-[#233040]'
+                      ? 'text-accent-text'
+                      : 'text-border-strong '
                   }
                   strokeWidth={isAligned ? '2.5' : '1.5'}
                 />
@@ -218,7 +218,7 @@ export function QiblaCompass({
                   r="138"
                   fill="none"
                   stroke="currentColor"
-                  className="text-[#EEEAE0] dark:text-[#1A2532]"
+                  className="text-divider "
                   strokeWidth="1"
                 />
 
@@ -255,10 +255,10 @@ export function QiblaCompass({
                         stroke="currentColor"
                         className={
                           deg === 0
-                            ? 'text-[#B91C1C] dark:text-[#F87171]'
+                            ? 'text-danger'
                             : isMajor
-                            ? 'text-[#575C59] dark:text-[#8E9BA4]'
-                            : 'text-[#C8C2B4] dark:text-[#2D3B4D]'
+                            ? 'text-ink-secondary '
+                            : 'text-border-strong '
                         }
                         strokeWidth={isCardinal ? '2' : isMajor ? '1.5' : '1'}
                       />
@@ -270,7 +270,7 @@ export function QiblaCompass({
                     x="160"
                     y="108"
                     textAnchor="middle"
-                    className="fill-[#B91C1C] dark:fill-[#F87171] text-[13px] font-bold"
+                    className="fill-danger text-[13px] font-bold"
                   >
                     K
                   </text>
@@ -278,7 +278,7 @@ export function QiblaCompass({
                     x="212"
                     y="164"
                     textAnchor="middle"
-                    className="fill-[#575C59] dark:fill-[#9CA7B0] text-[12px] font-semibold"
+                    className="fill-ink-secondary text-[12px] font-semibold"
                   >
                     D
                   </text>
@@ -286,7 +286,7 @@ export function QiblaCompass({
                     x="160"
                     y="219"
                     textAnchor="middle"
-                    className="fill-[#575C59] dark:fill-[#9CA7B0] text-[12px] font-semibold"
+                    className="fill-ink-secondary text-[12px] font-semibold"
                   >
                     G
                   </text>
@@ -294,7 +294,7 @@ export function QiblaCompass({
                     x="108"
                     y="164"
                     textAnchor="middle"
-                    className="fill-[#575C59] dark:fill-[#9CA7B0] text-[12px] font-semibold"
+                    className="fill-ink-secondary text-[12px] font-semibold"
                   >
                     B
                   </text>
@@ -313,7 +313,7 @@ export function QiblaCompass({
                       x2="160"
                       y2="44"
                       stroke="currentColor"
-                      className="text-[#0F6E56] dark:text-[#34D399]"
+                      className="text-accent-text"
                       strokeWidth="3"
                       strokeLinecap="round"
                     />
@@ -324,14 +324,14 @@ export function QiblaCompass({
                       x2="160"
                       y2="205"
                       stroke="currentColor"
-                      className="text-[#B4832C]/50 dark:text-[#D4A853]/50"
+                      className="text-gold/50 "
                       strokeWidth="1.5"
                       strokeDasharray="3 3"
                     />
                     {/* Arrowhead */}
                     <polygon
                       points="160,30 152,48 168,48"
-                      className="fill-[#0F6E56] dark:fill-[#34D399]"
+                      className="fill-accent-text"
                     />
                     {/* Stylized Kaaba Icon */}
                     <rect
@@ -340,7 +340,7 @@ export function QiblaCompass({
                       width="22"
                       height="22"
                       rx="3"
-                      className="fill-[#171A19] stroke-[#D4A853] dark:fill-[#090D12]"
+                      className="fill-ink stroke-gold "
                       strokeWidth="2"
                     />
                     <line
@@ -348,7 +348,7 @@ export function QiblaCompass({
                       y1="61"
                       x2="171"
                       y2="61"
-                      stroke="#D4A853"
+                      stroke="var(--app-gold)"
                       strokeWidth="2"
                     />
                   </g>
@@ -359,14 +359,14 @@ export function QiblaCompass({
                   cx="160"
                   cy="160"
                   r="24"
-                  className="fill-[#FAF9F6] stroke-[#E5E0D5] dark:fill-[#16202C] dark:stroke-[#263445]"
+                  className="fill-surface-alt stroke-border-subtle "
                   strokeWidth="1.5"
                 />
                 <text
                   x="160"
                   y="164"
                   textAnchor="middle"
-                  className="fill-[#171A19] dark:fill-[#EDF2F0] font-mono text-[11px] font-semibold"
+                  className="fill-ink font-mono text-[11px] font-semibold"
                 >
                   {Math.round(qiblaAngle)}°
                 </text>
@@ -377,8 +377,8 @@ export function QiblaCompass({
             <div
               className={`mt-4 inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors ${
                 isAligned
-                  ? 'border-[#0F6E56]/40 bg-[#0F6E56]/10 text-[#0F6E56] dark:border-[#34D399]/40 dark:bg-[#10B981]/15 dark:text-[#34D399]'
-                  : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#575C59] dark:border-[#1E2936] dark:bg-[#0D141C] dark:text-[#9CA7B0]'
+                  ? 'border-accent-text/40 bg-accent/12 text-accent-text '
+                  : 'border-border-subtle bg-surface-alt text-ink-secondary '
               }`}
             >
               {isAligned ? (
@@ -391,7 +391,7 @@ export function QiblaCompass({
                   <Compass className="h-4 w-4 shrink-0" />
                   <span>
                     Kıble için{' '}
-                    <strong className="font-mono-tabular text-[#171A19] dark:text-[#EDF2F0]">
+                    <strong className="font-mono-tabular text-ink">
                       {Math.abs(Math.round(signedDelta))}°{' '}
                       {signedDelta > 0 ? 'sağa' : 'sola'}
                     </strong>{' '}
@@ -405,38 +405,38 @@ export function QiblaCompass({
           {/* Controls & Telemetry Details */}
           <div className="lg:col-span-5 space-y-5">
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-4 dark:border-[#1E2936] dark:bg-[#0D141C]">
-                <div className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+              <div className="rounded-xl border border-border-subtle bg-surface-alt p-4 ">
+                <div className="text-xs text-ink-muted">
                   Kıble Açısı (Kuzeyden)
                 </div>
-                <div className="mt-1 font-mono-tabular text-2xl font-semibold text-[#0F6E56] dark:text-[#34D399]">
+                <div className="mt-1 font-mono-tabular text-2xl font-semibold text-accent-text">
                   {qiblaAngle.toFixed(1)}°
                 </div>
-                <div className="mt-0.5 text-xs text-[#575C59] dark:text-[#9CA7B0]">
+                <div className="mt-0.5 text-xs text-ink-secondary">
                   {schedule.qiblaDirectionLabel}
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-4 dark:border-[#1E2936] dark:bg-[#0D141C]">
-                <div className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+              <div className="rounded-xl border border-border-subtle bg-surface-alt p-4 ">
+                <div className="text-xs text-ink-muted">
                   Kâbe’ye Mesafe
                 </div>
-                <div className="mt-1 font-mono-tabular text-2xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                <div className="mt-1 font-mono-tabular text-2xl font-semibold text-ink">
                   {schedule.distanceToMeccaKm.toLocaleString('tr-TR')} km
                 </div>
-                <div className="mt-0.5 text-xs text-[#575C59] dark:text-[#9CA7B0]">
+                <div className="mt-0.5 text-xs text-ink-secondary">
                   Mekke-i Mükerreme
                 </div>
               </div>
             </div>
 
             {/* Live Sensor Trigger + Manual Calibration */}
-            <div className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-4 space-y-4 dark:border-[#1E2936] dark:bg-[#0D141C]">
+            <div className="rounded-xl border border-border-subtle bg-surface-alt p-4 space-y-4 ">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleEnableSensor}
-                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#0F6E56] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#0B5744] dark:bg-[#10B981] dark:text-[#07130E] dark:hover:bg-[#34D399] whitespace-nowrap"
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover whitespace-nowrap"
                 >
                   <Smartphone className="h-4 w-4" />
                   <span>
@@ -449,14 +449,14 @@ export function QiblaCompass({
                 <button
                   type="button"
                   onClick={handleResetManual}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[#DDD7C9] bg-white px-3 py-2 text-xs font-medium text-[#575C59] hover:text-[#171A19] dark:border-[#243242] dark:bg-[#121A24] dark:text-[#9CA7B0]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-2 text-xs font-medium text-ink-secondary hover:text-ink "
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Kuzeye Sıfırla</span>
                 </button>
               </div>
 
-              <p className="text-xs leading-relaxed text-[#575C59] dark:text-[#9CA7B0]">
+              <p className="text-xs leading-relaxed text-ink-secondary">
                 {sensorStatusText}
               </p>
 
@@ -464,11 +464,11 @@ export function QiblaCompass({
                 <div className="flex items-center justify-between text-xs">
                   <label
                     htmlFor="manual-heading-range"
-                    className="font-medium text-[#171A19] dark:text-[#EDF2F0]"
+                    className="font-medium text-ink"
                   >
                     Cihaz / Kuzey Yönü Kalibrasyonu
                   </label>
-                  <span className="font-mono-tabular text-[#666C68] dark:text-[#8E9BA4]">
+                  <span className="font-mono-tabular text-ink-muted">
                     {Math.round(deviceHeading)}° (Kâbe göreli {Math.round(relativeQibla)}°)
                   </span>
                 </div>
@@ -482,12 +482,12 @@ export function QiblaCompass({
                     setSensorMode('manual');
                     setDeviceHeading(Number(e.target.value));
                   }}
-                  className="w-full accent-[#0F6E56] dark:accent-[#34D399]"
+                  className="w-full accent-accent"
                 />
               </div>
             </div>
 
-            <div className="text-xs leading-relaxed text-[#666C68] dark:text-[#8E9BA4] space-y-1">
+            <div className="text-xs leading-relaxed text-ink-muted space-y-1">
               <p>
                 • En doğru sonuç için cihazınızı metal eşyalardan uzaklaştırıp yere paralel tutun.
               </p>

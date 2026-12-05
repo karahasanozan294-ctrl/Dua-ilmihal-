@@ -3,7 +3,9 @@ import {
   getAllCachedSurahsFromDb,
   getCachedSurahFromDb,
   getCachedSurahNumbersFromDb,
+  getCachedWordTimingsFromDb,
   saveSurahToDb,
+  saveWordTimingsToDb,
 } from '../utils/quranOfflineDb';
 
 export type MealSourceId = 'diyanet' | 'vakfi' | 'elmalili' | 'yildirim';
@@ -251,6 +253,15 @@ export function getBesmeleAudioUrl(reciterId: string): string {
   return `https://everyayah.com/data/${reciter.everyAyahFolder}/001001.mp3`;
 }
 
+export function getAudioTrackKey(
+  reciterId: string,
+  surahNumber: number,
+  ayahNumber: number
+): string {
+  const reciter = getReciterById(reciterId);
+  return `${reciter.id}/${pad3(surahNumber)}${pad3(ayahNumber)}`;
+}
+
 export function stripLeadingBesmele(
   surahNumber: number,
   ayahNumber: number,
@@ -485,6 +496,28 @@ export const JUZ_CATALOG: JuzMeta[] = [
   { number: 29, nameTr: 'Tebârekellezî', surah: 67, ayah: 1 },
   { number: 30, nameTr: 'Amme', surah: 78, ayah: 1 },
 ];
+
+export const ESSENTIAL_OFFLINE_SURAH_NUMBERS: number[] = [
+  1, 18, 36, 48, 55, 56, 67, 78, 87, 93, 94, 95, 96, 97, 99, 100, 101, 102, 103,
+  104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114,
+];
+
+export function getSurahsForJuz(juzNumber: number): number[] {
+  const idx = JUZ_CATALOG.findIndex((j) => j.number === juzNumber);
+  if (idx === -1) return [];
+  const startSurah = JUZ_CATALOG[idx].surah;
+  const nextJuz = JUZ_CATALOG[idx + 1];
+  const endSurah = nextJuz
+    ? nextJuz.ayah === 1
+      ? nextJuz.surah - 1
+      : nextJuz.surah
+    : 114;
+  const list: number[] = [];
+  for (let s = startSurah; s <= endSurah; s++) {
+    list.push(s);
+  }
+  return list;
+}
 
 export const SAJDA_AYAH_LIST: {
   surah: number;
@@ -871,6 +904,12 @@ export async function fetchChapterWordTimings(
   const cached = wordTimingsCache.get(cacheKey);
   if (cached) return cached;
 
+  const dbCached = await getCachedWordTimingsFromDb<ChapterWordTimings>(cacheKey);
+  if (dbCached && Object.keys(dbCached).length > 0) {
+    wordTimingsCache.set(cacheKey, dbCached);
+    return dbCached;
+  }
+
   try {
     const res = await fetch(
       `https://api.quran.com/api/v4/chapter_recitations/${reciter.quranComId}/${surahNumber}?segments=true`,
@@ -909,6 +948,9 @@ export async function fetchChapterWordTimings(
     }
 
     wordTimingsCache.set(cacheKey, result);
+    if (Object.keys(result).length > 0) {
+      saveWordTimingsToDb(cacheKey, result).catch(() => {});
+    }
     return result;
   } catch {
     return {};

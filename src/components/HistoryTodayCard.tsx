@@ -67,20 +67,20 @@ export function HistoryTodayCard({ now }: HistoryTodayCardProps) {
   return (
     <section
       aria-label="Tarihte Bugün Neler Oldu"
-      className="rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 dark:border-[#1E2936] dark:bg-[#121A24]"
+      className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 "
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEEAE0] pb-4 dark:border-[#1E2936]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-4 ">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <History
-              className="h-4 w-4 shrink-0 text-[#0F6E56] dark:text-[#34D399]"
+              className="h-4 w-4 shrink-0 text-accent-text"
               aria-hidden="true"
             />
-            <h2 className="font-display text-lg sm:text-xl font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+            <h2 className="font-display text-lg sm:text-xl font-semibold text-ink">
               Tarihte Bugün · {monthDayLabel}
             </h2>
           </div>
-          <p className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+          <p className="text-xs text-ink-muted">
             {gregorianLabel} <span aria-hidden="true">·</span> {hijriLabel}
           </p>
         </div>
@@ -90,7 +90,7 @@ export function HistoryTodayCard({ now }: HistoryTodayCardProps) {
             type="button"
             onClick={() => setDayOffset((d) => d - 1)}
             aria-label="Önceki gün"
-            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[#E5E0D5] bg-[#FAF9F6] text-[#575C59] hover:text-[#171A19] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#9CA7B0] dark:hover:text-[#EDF2F0]"
+            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-border-subtle bg-surface-alt text-ink-secondary hover:text-ink "
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -98,7 +98,7 @@ export function HistoryTodayCard({ now }: HistoryTodayCardProps) {
             <button
               type="button"
               onClick={() => setDayOffset(0)}
-              className="min-h-[36px] rounded-lg border border-[#E5E0D5] bg-[#FAF9F6] px-3 py-1 text-xs font-medium text-[#0F6E56] hover:border-[#0F6E56] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#34D399] whitespace-nowrap"
+              className="min-h-[36px] rounded-lg border border-border-subtle bg-surface-alt px-3 py-1 text-xs font-medium text-accent-text hover:border-accent-text whitespace-nowrap"
             >
               Bugüne Dön
             </button>
@@ -107,7 +107,7 @@ export function HistoryTodayCard({ now }: HistoryTodayCardProps) {
             type="button"
             onClick={() => setDayOffset((d) => d + 1)}
             aria-label="Sonraki gün"
-            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[#E5E0D5] bg-[#FAF9F6] text-[#575C59] hover:text-[#171A19] dark:border-[#243242] dark:bg-[#0D141C] dark:text-[#9CA7B0] dark:hover:text-[#EDF2F0]"
+            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-border-subtle bg-surface-alt text-ink-secondary hover:text-ink "
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -116,30 +116,30 @@ export function HistoryTodayCard({ now }: HistoryTodayCardProps) {
 
       {/* Hicri takvimde bugün özel bir İslam tarihi olayı veya mübarek gün varsa göster */}
       {(mubarekToday.length > 0 || hijriNote) && (
-        <div className="mt-4 rounded-xl border border-[#0F6E56]/25 bg-[#0F6E56]/5 p-4 dark:border-[#34D399]/25 dark:bg-[#10B981]/10">
+        <div className="mt-4 rounded-xl border border-accent-text/25 bg-accent/8 p-4 ">
           {mubarekToday.length > 0 && (
             <div className="space-y-1">
-              <div className="text-xs font-semibold text-[#0F6E56] dark:text-[#34D399]">
+              <div className="text-xs font-semibold text-accent-text">
                 Hicri Takvim · {mubarekToday[0].categoryLabel}
               </div>
-              <div className="text-sm font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+              <div className="text-sm font-semibold text-ink">
                 {mubarekToday[0].title}
               </div>
-              <p className="text-xs leading-relaxed text-[#363A38] dark:text-[#CBD5E1]">
+              <p className="text-xs leading-relaxed text-ink-secondary">
                 {mubarekToday[0].description}
               </p>
             </div>
           )}
 
           {hijriNote && (
-            <div className={mubarekToday.length > 0 ? 'mt-3 border-t border-[#0F6E56]/15 pt-3 dark:border-[#34D399]/20' : ''}>
-              <div className="text-xs font-semibold text-[#0F6E56] dark:text-[#34D399]">
+            <div className={mubarekToday.length > 0 ? 'mt-3 border-t border-accent-text/20 pt-3 ' : ''}>
+              <div className="text-xs font-semibold text-accent-text">
                 İslam Tarihinde {hijriLabel}
               </div>
-              <div className="mt-0.5 text-sm font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+              <div className="mt-0.5 text-sm font-semibold text-ink">
                 {hijriNote.title}
               </div>
-              <p className="mt-0.5 text-xs leading-relaxed text-[#363A38] dark:text-[#CBD5E1]">
+              <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
                 {hijriNote.description}
               </p>
             </div>
@@ -148,33 +148,33 @@ export function HistoryTodayCard({ now }: HistoryTodayCardProps) {
       )}
 
       {/* Miladi Tarihte Bugün Olayları */}
-      <div className="mt-2 divide-y divide-[#EEEAE0] dark:divide-[#1E2936]">
+      <div className="mt-2 divide-y divide-divider">
         {events.length > 0 ? (
           events.map((ev, index) => (
             <div
               key={`${ev.year}-${index}`}
               className="flex flex-col sm:flex-row sm:items-baseline gap-1.5 sm:gap-5 py-3.5"
             >
-              <div className="w-20 shrink-0 font-mono-tabular text-base font-semibold text-[#0F6E56] dark:text-[#34D399]">
+              <div className="w-20 shrink-0 font-mono-tabular text-base font-semibold text-accent-text">
                 {ev.year}
               </div>
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <h3 className="text-sm font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                  <h3 className="text-sm font-semibold text-ink">
                     {ev.title}
                   </h3>
-                  <span className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+                  <span className="text-xs text-ink-muted">
                     · {HISTORY_CATEGORY_LABELS[ev.category]}
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm leading-relaxed text-[#575C59] dark:text-[#9CA7B0]">
+                <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
                   {ev.description}
                 </p>
               </div>
             </div>
           ))
         ) : (
-          <p className="py-4 text-xs text-[#666C68] dark:text-[#8E9BA4]">
+          <p className="py-4 text-xs text-ink-muted">
             Bu tarih için kayıtlı olay bulunamadı.
           </p>
         )}

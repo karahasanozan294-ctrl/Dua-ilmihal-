@@ -231,7 +231,9 @@ export async function generateImsakiyePdf(
 
   let kadirFormatted = '';
   if (mode === 'ramazan') {
-    const kadirRow = rows.find((r) => getHijriParts(r.date).day === 27);
+    const kadirRow =
+      rows.find((r) => getHijriParts(r.date).day === 26) ??
+      rows.find((r) => getHijriParts(r.date).day === 27);
     if (kadirRow) {
       kadirFormatted = new Intl.DateTimeFormat('tr-TR', {
         day: 'numeric',
@@ -244,7 +246,7 @@ export async function generateImsakiyePdf(
   const infoText =
     mode === 'ramazan'
       ? `Sahur/İmsak bitişi: İmsak · İftar vakti: Akşam${
-          kadirFormatted ? ` · Kadir Gecesi (27 Ramazan): ${kadirFormatted}` : ''
+          kadirFormatted ? ` · Kadir Gecesi (27 Ramazan Gecesi): ${kadirFormatted}` : ''
         }`
       : `Konum: ${location.name} (${location.latitude.toFixed(2)}°, ${location.longitude.toFixed(2)}°) · Teravih namazı yatsı vaktinden sonra eda edilir.`;
   ctx.fillText(infoText, padX + 20, infoBarY + infoBarH / 2);
@@ -313,7 +315,7 @@ export async function generateImsakiyePdf(
     const rowY = tableTopY + tableHeaderH + index * rowH;
     const hijri = getHijriParts(row.date);
     const isFriday = row.date.getDay() === 5;
-    const isKadir = mode === 'ramazan' && hijri.day === 27;
+    const isKadir = mode === 'ramazan' && hijri.day === 26;
 
     // Row background
     if (isKadir) {

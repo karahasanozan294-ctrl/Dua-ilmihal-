@@ -14,20 +14,20 @@ export function KerahatTimesCard({ schedule, now }: KerahatTimesCardProps) {
   return (
     <article
       aria-label="Günlük Kerâhat Vakitleri"
-      className="flex h-full flex-col justify-between rounded-2xl border border-[#E5E0D5] bg-[#FFFFFF] p-6 dark:border-[#1E2936] dark:bg-[#121A24]"
+      className="flex h-full flex-col justify-between theme-card rounded-2xl border border-border-subtle bg-surface p-6 "
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEEAE0] pb-3.5 dark:border-[#1E2936]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-3.5 ">
           <div className="flex items-center gap-2">
             <AlertTriangle
-              className="h-4 w-4 shrink-0 text-[#9A5A0A] dark:text-[#FBBF24]"
+              className="h-4 w-4 shrink-0 text-gold-text"
               aria-hidden="true"
             />
-            <h2 className="font-display text-lg font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+            <h2 className="font-display text-lg font-semibold text-ink">
               Kerâhat Vakitleri
             </h2>
           </div>
-          <span className="text-xs text-[#666C68] dark:text-[#8E9BA4]">
+          <span className="text-xs text-ink-muted">
             {kerahatStatus.activeWindow
               ? `Şu an içinde (${kerahatStatus.remainingMinutes} dk kaldı)`
               : kerahatStatus.nextWindow
@@ -47,38 +47,38 @@ export function KerahatTimesCard({ schedule, now }: KerahatTimesCardProps) {
                 key={w.id}
                 className={`rounded-xl border px-4 py-3 transition-colors ${
                   isActive
-                    ? 'border-[#B4832C]/60 bg-[#FEF7E6] dark:border-[#FBBF24]/45 dark:bg-[#FBBF24]/12'
+                    ? 'border-gold/55 bg-gold-soft '
                     : isPassed
-                      ? 'border-[#EEEAE0] bg-[#FAF9F6] opacity-75 dark:border-[#1A2532] dark:bg-[#0D141C]'
-                      : 'border-[#E5E0D5] bg-[#FAF9F6] dark:border-[#1E2936] dark:bg-[#0D141C]'
+                      ? 'border-divider bg-surface-alt opacity-75 '
+                      : 'border-border-subtle bg-surface-alt '
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="text-sm font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+                      <span className="text-sm font-semibold text-ink">
                         {w.label}
                       </span>
-                      <span className="text-[11px] text-[#666C68] dark:text-[#8E9BA4]">
+                      <span className="text-[11px] text-ink-muted">
                         · {w.subtitle}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-[#575C59] dark:text-[#9CA7B0]">
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-ink-secondary">
                       {w.note}
                     </p>
                   </div>
 
                   <div className="flex shrink-0 flex-col items-end text-right">
-                    <span className="font-mono-tabular text-base font-semibold text-[#9A5A0A] dark:text-[#FBBF24]">
+                    <span className="font-mono-tabular text-base font-semibold text-gold-text">
                       {w.startFormatted} – {w.endFormatted}
                     </span>
                     <span
                       className={`text-[11px] font-semibold ${
                         isActive
-                          ? 'text-[#9A5A0A] dark:text-[#FBBF24]'
+                          ? 'text-gold-text'
                           : isPassed
-                            ? 'text-[#7D827E] dark:text-[#6E7B85]'
-                            : 'text-[#0F6E56] dark:text-[#34D399]'
+                            ? 'text-ink-muted'
+                            : 'text-accent-text'
                       }`}
                     >
                       {isActive
@@ -95,7 +95,7 @@ export function KerahatTimesCard({ schedule, now }: KerahatTimesCardProps) {
         </div>
       </div>
 
-      <p className="mt-4 border-t border-[#EEEAE0] pt-3 text-[11px] leading-relaxed text-[#666C68] dark:border-[#1E2936] dark:text-[#8E9BA4]">
+      <p className="mt-4 border-t border-divider pt-3 text-[11px] leading-relaxed text-ink-muted ">
         Bilgi: İmsak vaktinden güneş doğana kadar (sabah namazı hariç) ve ikindi
         farzından akşam kerâhatine kadar yalnızca nafile namaz kılmak
         mekruhtur; kaza namazı kılınabilir.

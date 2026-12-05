@@ -187,11 +187,48 @@ const hijriNumericFormatter = new Intl.DateTimeFormat(
   }
 );
 
+function getDiyanetCalibratedHijri(
+  date: Date
+): { year: number; month: number; day: number } | null {
+  const utcDayMs = Date.UTC(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate()
+  );
+
+  // T.C. Diyanet İşleri Başkanlığı resmi Hicri ay başlangıcı kalibrasyonu:
+  // 1447 Ramazan başlangıcı 19 Şubat 2026 Perşembe (29 gün -> 19 Mart 2026)
+  const saban30Ms = Date.UTC(2026, 1, 18); // 18 Şubat 2026 -> 30 Şaban 1447
+  const ramazanStartMs = Date.UTC(2026, 1, 19); // 19 Şubat 2026 -> 1 Ramazan 1447
+  const ramazanEndMs = Date.UTC(2026, 2, 19); // 19 Mart 2026 -> 29 Ramazan 1447
+
+  if (utcDayMs === saban30Ms) {
+    return { year: 1447, month: 8, day: 30 };
+  }
+  if (utcDayMs >= ramazanStartMs && utcDayMs <= ramazanEndMs) {
+    const day = Math.round((utcDayMs - ramazanStartMs) / 86_400_000) + 1;
+    return { year: 1447, month: 9, day };
+  }
+  return null;
+}
+
 export function getHijriParts(date: Date): HijriParts {
-  const parts = hijriNumericFormatter.formatToParts(date);
-  const year = Number(parts.find((p) => p.type === 'year')?.value ?? 1448);
-  const month = Number(parts.find((p) => p.type === 'month')?.value ?? 1);
-  const day = Number(parts.find((p) => p.type === 'day')?.value ?? 1);
+  const calibrated = getDiyanetCalibratedHijri(date);
+  let year: number;
+  let month: number;
+  let day: number;
+
+  if (calibrated) {
+    year = calibrated.year;
+    month = calibrated.month;
+    day = calibrated.day;
+  } else {
+    const parts = hijriNumericFormatter.formatToParts(date);
+    year = Number(parts.find((p) => p.type === 'year')?.value ?? 1448);
+    month = Number(parts.find((p) => p.type === 'month')?.value ?? 1);
+    day = Number(parts.find((p) => p.type === 'day')?.value ?? 1);
+  }
+
   const monthNameTr =
     HIJRI_MONTH_NAMES_TR[Math.max(0, Math.min(11, month - 1))] ?? 'Muharrem';
 
@@ -314,6 +351,7 @@ interface EventTemplate {
   categoryLabel: string;
   month: number;
   day: number;
+  hijriNightLabel?: string;
   description: string;
   worshipGuide: string;
 }
@@ -349,9 +387,10 @@ const FIXED_HIJRI_EVENTS: EventTemplate[] = [
     category: 'kandil',
     categoryLabel: 'Kandil Gecesi',
     month: 3,
-    day: 12,
+    day: 11,
+    hijriNightLabel: '12 Rebiülevvel Gecesi',
     description:
-      '12 Rebiülevvel — Peygamber Efendimiz Hz. Muhammed’in (s.a.v.) dünyayı teşrif ettiği gece.',
+      '12 Rebiülevvel gecesi (akşam ezanıyla başlar) — Peygamber Efendimiz Hz. Muhammed’in (s.a.v.) dünyayı teşrif ettiği mübarek gece.',
     worshipGuide:
       'Salavat-ı şerife getirilir, Kur’an-ı Kerim okunur, Efendimizin (s.a.v.) hayatı ve ahlakı hatırlanır.',
   },
@@ -373,9 +412,10 @@ const FIXED_HIJRI_EVENTS: EventTemplate[] = [
     category: 'kandil',
     categoryLabel: 'Kandil Gecesi',
     month: 7,
-    day: 27,
+    day: 26,
+    hijriNightLabel: '27 Recep Gecesi',
     description:
-      '27 Recep — İsra ve Miraç mucizesinin gerçekleştiği, beş vakit namazın farz kılındığı mübarek gece.',
+      '27 Recep gecesi (akşam ezanıyla başlar) — İsra ve Miraç mucizesinin gerçekleştiği, beş vakit namazın farz kılındığı mübarek gece.',
     worshipGuide:
       'Kaza ve nafile namaz kılınır, Bakara Suresi son iki ayeti (Âmenerrasûlü) okunur ve bağışlanma dilenir.',
   },
@@ -385,11 +425,12 @@ const FIXED_HIJRI_EVENTS: EventTemplate[] = [
     category: 'kandil',
     categoryLabel: 'Kandil Gecesi',
     month: 8,
-    day: 15,
+    day: 14,
+    hijriNightLabel: '15 Şaban Gecesi',
     description:
-      '15 Şaban — Ramazan ayının müjdecisi, af, mağfiret ve arınma gecesi.',
+      '15 Şaban gecesi (akşam ezanıyla başlar) — Ramazan ayının müjdecisi, af, mağfiret ve arınma gecesi.',
     worshipGuide:
-      'Gece dua, istiğfar ve Kur’an tilavetiyle değerlendirilir; gündüzünde sünnet oruç tutulabilir.',
+      'Gece dua, istiğfar ve Kur’an tilavetiyle değerlendirilir; ertesi gün (15 Şaban) sünnet oruç tutulabilir.',
   },
   {
     id: 'ramazan-baslangic',
@@ -409,9 +450,10 @@ const FIXED_HIJRI_EVENTS: EventTemplate[] = [
     category: 'kandil',
     categoryLabel: 'Kandil Gecesi',
     month: 9,
-    day: 27,
+    day: 26,
+    hijriNightLabel: '27 Ramazan Gecesi',
     description:
-      '27 Ramazan — Kur’an’da bin aydan daha hayırlı olduğu bildirilen mübarek gece.',
+      '27 Ramazan gecesi (akşam ezanıyla başlar) — Kur’an’da bin aydan daha hayırlı olduğu bildirilen mübarek gece.',
     worshipGuide:
       '“Allahümme inneke afüvvün tuhibbül afve fa’fü annî” duası sıkça okunur, gece ibadet ve zikirle ihya edilir.',
   },
@@ -512,9 +554,19 @@ export function getIslamicEventsForHijriYear(
   targetHijriYear: number,
   referenceToday: Date = new Date()
 ): IslamicCalendarEvent[] {
-  const approxYear = Math.round(targetHijriYear * 0.970224 + 621.57);
-  const scanStart = new Date(approxYear - 1, 0, 1, 12, 0, 0);
-  const totalScanDays = 760;
+  const hijriEpochMs = Date.UTC(622, 6, 19, 12, 0, 0);
+  const approxStartMs =
+    hijriEpochMs + (targetHijriYear - 1) * 354.36667 * 86_400_000;
+  const approxStart = new Date(approxStartMs);
+  const scanStart = new Date(
+    approxStart.getFullYear(),
+    approxStart.getMonth(),
+    approxStart.getDate() - 35,
+    12,
+    0,
+    0
+  );
+  const totalScanDays = 430;
 
   const events: IslamicCalendarEvent[] = [];
   let foundRegaip = false;
@@ -550,12 +602,15 @@ export function getIslamicEventsForHijriYear(
 
     for (const tpl of FIXED_HIJRI_EVENTS) {
       if (hijri.month === tpl.month && hijri.day === tpl.day) {
+        const hijriText = tpl.hijriNightLabel
+          ? `${hijri.day} ${hijri.monthNameTr} ${hijri.year} · ${tpl.hijriNightLabel}`
+          : `${hijri.day} ${hijri.monthNameTr} ${hijri.year}`;
         events.push({
           id: `${tpl.id}-${targetHijriYear}`,
           title: tpl.title,
           category: tpl.category,
           categoryLabel: tpl.categoryLabel,
-          hijriDateText: `${hijri.day} ${hijri.monthNameTr} ${hijri.year}`,
+          hijriDateText: hijriText,
           gregorianDate: d,
           gregorianFormatted: formatGregorianShort(d),
           daysRemaining: daysBetweenCalendarDates(referenceToday, d),
@@ -586,6 +641,32 @@ export function getIslamicEventsForHijriYear(
   }
 
   return events.sort(
+    (a, b) => a.gregorianDate.getTime() - b.gregorianDate.getTime()
+  );
+}
+
+export function getIslamicEventsForGregorianYear(
+  targetGregorianYear: number,
+  referenceToday: Date = new Date()
+): IslamicCalendarEvent[] {
+  const approxHijriYear = Math.round((targetGregorianYear - 621.57) / 0.970224);
+  const candidateHijriYears = [
+    approxHijriYear - 1,
+    approxHijriYear,
+    approxHijriYear + 1,
+    approxHijriYear + 2,
+  ];
+
+  const byId = new Map<string, IslamicCalendarEvent>();
+  for (const hYear of candidateHijriYears) {
+    for (const ev of getIslamicEventsForHijriYear(hYear, referenceToday)) {
+      if (ev.gregorianDate.getFullYear() === targetGregorianYear) {
+        byId.set(ev.id, ev);
+      }
+    }
+  }
+
+  return Array.from(byId.values()).sort(
     (a, b) => a.gregorianDate.getTime() - b.gregorianDate.getTime()
   );
 }
@@ -637,6 +718,12 @@ export interface MonthCalendarDay {
   sunnah: SunnahDayInfo;
 }
 
+function getEventPriority(category: IslamicEventCategory): number {
+  if (category === 'bayram') return 3;
+  if (category === 'kandil') return 2;
+  return 1;
+}
+
 function buildEventLookupMap(
   centerHijriYear: number,
   today: Date
@@ -650,7 +737,13 @@ function buildEventLookupMap(
   const eventMap = new Map<string, IslamicCalendarEvent>();
   for (const ev of eventsPool) {
     const key = `${ev.gregorianDate.getFullYear()}-${ev.gregorianDate.getMonth()}-${ev.gregorianDate.getDate()}`;
-    eventMap.set(key, ev);
+    const existing = eventMap.get(key);
+    if (
+      !existing ||
+      getEventPriority(ev.category) >= getEventPriority(existing.category)
+    ) {
+      eventMap.set(key, ev);
+    }
   }
   return eventMap;
 }
@@ -869,7 +962,10 @@ export function getRamadanInfoForHijriYear(
 
   const startDate = days[0].date;
   const endDate = days[days.length - 1].date;
-  const kadirGecesiDate = days.find((d) => d.hijriDay === 27)?.date ?? null;
+  const kadirGecesiDate =
+    days.find((d) => d.hijriDay === 26)?.date ??
+    days.find((d) => d.hijriDay === 27)?.date ??
+    null;
   const bayramFirstDay =
     convertHijriToGregorian(hijriYear, 10, 1) ??
     new Date(
