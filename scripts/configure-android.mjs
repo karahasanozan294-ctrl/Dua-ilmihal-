@@ -181,7 +181,7 @@ if (!manifest.includes('QuranPlaybackService')) {
 
 fs.writeFileSync(manifestPath, manifest, 'utf8');
 
-// 2. Bildirim İkonu (Monokrom Beyaz Vektör — Android Durum Çubuğu Standardı)
+// 2. Bildirim İkonu (Monokrom Beyaz Kabe Vektörü — Android Durum Çubuğu Standardı)
 ensureDir(path.join(resDir, 'drawable'));
 fs.writeFileSync(
   path.join(resDir, 'drawable/ic_stat_mihrab.xml'),
@@ -192,11 +192,51 @@ fs.writeFileSync(
     android:viewportHeight="24">
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M12.5,3.2C8.1,3.5 4.7,7.2 4.7,11.7c0,4.7 3.8,8.5 8.5,8.5c2.5,0 4.8,-1.1 6.3,-2.9c-0.7,0.2 -1.4,0.3 -2.2,0.3c-4.2,0 -7.6,-3.4 -7.6,-7.6c0,-2.8 1.5,-5.3 3.8,-6.6C13.2,3.3 12.8,3.2 12.5,3.2zM17.2,6.5l0.6,1.4l1.5,0.2l-1.1,1l0.3,1.5l-1.3,-0.7l-1.3,0.7l0.3,-1.5l-1.1,-1l1.5,-0.2z" />
+        android:pathData="M5,4C4.45,4 4,4.45 4,5V7.2H20V5C20,4.45 19.55,4 19,4Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4,9.2V19C4,19.55 4.45,20 5,20H13.5V13.2H17V20H19C19.55,20 20,19.55 20,19V9.2Z" />
 </vector>
 `,
   'utf8'
 );
+
+// 2b. Uygulama Başlatıcı Simgesi (Kabe — Tüm Mipmap Yoğunlukları & Adaptive Icon)
+const androidIconsSrcDir = path.resolve(process.cwd(), 'scripts/android-icons');
+const mipmapDensities = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
+for (const density of mipmapDensities) {
+  const srcDensityDir = path.join(androidIconsSrcDir, density);
+  if (!fs.existsSync(srcDensityDir)) continue;
+  const destDensityDir = path.join(resDir, density);
+  ensureDir(destDensityDir);
+  for (const fileName of ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']) {
+    const srcFile = path.join(srcDensityDir, fileName);
+    if (fs.existsSync(srcFile)) {
+      fs.copyFileSync(srcFile, path.join(destDensityDir, fileName));
+    }
+  }
+}
+
+ensureDir(path.join(resDir, 'values'));
+fs.writeFileSync(
+  path.join(resDir, 'values/ic_launcher_background.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0B1117</color>
+</resources>
+`,
+  'utf8'
+);
+
+ensureDir(path.join(resDir, 'mipmap-anydpi-v26'));
+const adaptiveIconXml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
+`;
+fs.writeFileSync(path.join(resDir, 'mipmap-anydpi-v26/ic_launcher.xml'), adaptiveIconXml, 'utf8');
+fs.writeFileSync(path.join(resDir, 'mipmap-anydpi-v26/ic_launcher_round.xml'), adaptiveIconXml, 'utf8');
 
 // 3. Açık & Koyu Tema Renkleri + Uygulama Adı (strings.xml)
 ensureDir(path.join(resDir, 'values'));

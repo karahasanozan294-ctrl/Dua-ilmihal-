@@ -12,7 +12,7 @@ const appIconTargetPath = path.join(
   appDir,
   'Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'
 );
-const sourceIconPath = path.resolve(process.cwd(), 'electron/icon.png');
+const sourceIconPath = path.resolve(process.cwd(), 'public/pwa-512x512.png');
 
 if (!fs.existsSync(infoPlistPath)) {
   console.error('Info.plist bulunamadı:', infoPlistPath);
