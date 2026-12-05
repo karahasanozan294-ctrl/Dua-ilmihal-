@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, X } from 'lucide-react';
+import { ArrowLeft, Bell, X } from 'lucide-react';
 import { DailyWisdomSection } from './components/DailyWisdomSection';
-import { Header, AppSection } from './components/Header';
-import { HijriSummaryCard } from './components/HijriSummaryCard';
+import {
+  AppSection,
+  Header,
+  LibrarySubView,
+  SECTION_TITLES,
+} from './components/Header';
+import { HistoryTodayCard } from './components/HistoryTodayCard';
 import { IslamicDaysCalendar } from './components/IslamicDaysCalendar';
+import { KerahatTimesCard } from './components/KerahatTimesCard';
 import { LocationModal } from './components/LocationModal';
 import { MonthlySchedule } from './components/MonthlySchedule';
 import { NotificationManager } from './components/NotificationManager';
@@ -27,7 +33,7 @@ import { SahihaynReader } from './components/SahihaynReader';
 import { WatchModeView } from './components/WatchModeView';
 import { WatchSupportModal } from './components/WatchSupportModal';
 import { WidgetModal } from './components/WidgetModal';
-import { Zikirmatik, ZikirmatikQuickCard } from './components/Zikirmatik';
+import { Zikirmatik } from './components/Zikirmatik';
 import { TURKEY_PROVINCES } from './data/cities';
 import { getHijriParts } from './data/islamicCalendar';
 import {
@@ -180,12 +186,9 @@ const DEFAULT_ZIKIR_STATE: ZikirState = {
 
 export default function App() {
   const [activeSection, setActiveSection] = useState<AppSection>('vakitler');
-  const [prayerSubView, setPrayerSubView] = useState<
-    'today' | 'zikirmatik' | 'imsakiye'
-  >('today');
-  const [librarySubView, setLibrarySubView] = useState<
-    'mushaf' | 'tefsir' | 'riyaz' | 'ramuz' | 'sahihayn' | 'ilmihal' | 'esma' | 'pdf'
-  >('mushaf');
+  const [librarySubView, setLibrarySubView] =
+    useState<LibrarySubView>('mushaf');
+  const [menuOpenTrigger, setMenuOpenTrigger] = useState(0);
   const [tefsirInitialSurah, setTefsirInitialSurah] = useState<
     number | undefined
   >(undefined);
@@ -740,8 +743,7 @@ export default function App() {
         activeId: id,
       };
     });
-    setActiveSection('vakitler');
-    setPrayerSubView('zikirmatik');
+    setActiveSection('zikirmatik');
   };
 
   if (isDesktopWidgetMode) {
@@ -823,9 +825,18 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-[#F7F5F0] text-[#171A19] dark:bg-[#0B1117] dark:text-[#EDF2F0]">
       <Header
         activeSection={activeSection}
+        activeLibrarySubView={librarySubView}
         onSelectSection={setActiveSection}
+        onSelectLibraryView={setLibrarySubView}
         location={location}
+        nextPrayerSummary={`${nextStatus.nextPrayer.label} ${nextStatus.nextPrayer.formattedTime} (${nextStatus.countdownFormatted})`}
+        dailyZikirTotal={zikirState.dailyTotal}
+        isDark={isDark}
+        onToggleTheme={() => setIsDark((d) => !d)}
         onOpenLocationModal={() => setIsLocationModalOpen(true)}
+        onOpenWidgetModal={() => setIsWidgetModalOpen(true)}
+        onOpenWatchModal={() => setIsWatchModalOpen(true)}
+        menuOpenTrigger={menuOpenTrigger}
       />
 
       {/* Persistent In-App Prayer Notification Strip */}
@@ -898,7 +909,7 @@ export default function App() {
       )}
 
       {/* Main Content Container */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-10 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
         {isNativeMobile() &&
           permissionState !== 'granted' &&
           notificationSettings.persistentSummary && (
@@ -949,133 +960,86 @@ export default function App() {
           </div>
         )}
 
+        {activeSection !== 'vakitler' && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E0D5] pb-4 dark:border-[#1E2936]">
+            <button
+              type="button"
+              onClick={() => setActiveSection('vakitler')}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#DDD7C9] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#171A19] transition-colors hover:border-[#0F6E56] hover:text-[#0F6E56] dark:border-[#243242] dark:bg-[#121A24] dark:text-[#EDF2F0] dark:hover:border-[#34D399] dark:hover:text-[#34D399]"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Namaz Vakitlerine Dön</span>
+            </button>
+            <h1 className="font-display text-lg font-semibold text-[#171A19] dark:text-[#EDF2F0]">
+              {SECTION_TITLES[activeSection]}
+            </h1>
+          </div>
+        )}
+
         {activeSection === 'vakitler' && (
           <div className="space-y-6">
-            {/* Sub-view switcher: Bugünün Vakitleri | Zikirmatik | 30 Günlük İmsakiye */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex rounded-lg bg-[#EAE5DA] p-1 dark:bg-[#16202C]">
-                <button
-                  type="button"
-                  onClick={() => setPrayerSubView('today')}
-                  className={`min-h-[36px] rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                    prayerSubView === 'today'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
-                  }`}
-                >
-                  Bugünün Vakitleri
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrayerSubView('zikirmatik')}
-                  className={`min-h-[36px] rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                    prayerSubView === 'zikirmatik'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
-                  }`}
-                >
-                  Zikirmatik
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrayerSubView('imsakiye')}
-                  className={`min-h-[36px] rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                    prayerSubView === 'imsakiye'
-                      ? 'bg-white text-[#171A19] shadow-xs dark:bg-[#233142] dark:text-[#EDF2F0]'
-                      : 'text-[#575C59] hover:text-[#171A19] dark:text-[#9CA7B0]'
-                  }`}
-                >
-                  30 Günlük İmsakiye
-                </button>
-              </div>
+            <PrayerOverview
+              location={location}
+              now={now}
+              schedule={schedule}
+              nextStatus={nextStatus}
+              methodId={methodId}
+              onChangeMethod={setMethodId}
+              madhabId={madhabId}
+              onChangeMadhab={setMadhabId}
+              isDark={isDark}
+              onToggleTheme={() => setIsDark((d) => !d)}
+              onOpenQibla={() => setActiveSection('kible')}
+              onOpenLocationModal={() => setIsLocationModalOpen(true)}
+            />
 
-              <button
-                type="button"
-                onClick={() => setActiveSection('takvim')}
-                className="text-xs font-medium text-[#0F6E56] hover:underline dark:text-[#34D399]"
-              >
-                Kandil ve Bayram Takvimini Gör →
-              </button>
-            </div>
-
-            {prayerSubView === 'today' && (
-              <>
-                <PrayerOverview
-                  location={location}
-                  now={now}
-                  schedule={schedule}
-                  nextStatus={nextStatus}
-                  methodId={methodId}
-                  onChangeMethod={setMethodId}
-                  madhabId={madhabId}
-                  onChangeMadhab={setMadhabId}
-                  isDark={isDark}
-                  onToggleTheme={() => setIsDark((d) => !d)}
-                  notificationsEnabled={notificationSettings.enabled}
-                  onOpenNotifications={() => setActiveSection('bildirimler')}
-                  onOpenQibla={() => setActiveSection('kible')}
-                  onOpenLocationModal={() => setIsLocationModalOpen(true)}
-                  onOpenWidgetModal={() => setIsWidgetModalOpen(true)}
-                  onOpenWatchModal={() => setIsWatchModalOpen(true)}
-                />
-                <HijriSummaryCard
-                  now={now}
-                  onOpenCalendar={() => setActiveSection('takvim')}
-                />
-                <ZikirmatikQuickCard
-                  state={zikirState}
-                  onIncrement={handleZikirIncrement}
-                  onResetCurrent={handleZikirResetCurrent}
-                  onSelectZikir={handleZikirSelect}
-                  onOpenFullZikirmatik={() => setPrayerSubView('zikirmatik')}
-                />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <div className="lg:col-span-6">
                 <DailyWisdomSection
-                  onOpenQuran={() => {
-                    setActiveSection('kuran');
-                    setLibrarySubView('mushaf');
-                  }}
-                  onOpenTefsir={() => {
-                    setActiveSection('kuran');
-                    setLibrarySubView('tefsir');
-                  }}
+                  hadithOnly
                   onOpenRiyaz={() => {
-                    setActiveSection('kuran');
                     setLibrarySubView('riyaz');
+                    setActiveSection('kuran');
                   }}
                   onOpenRamuz={() => {
-                    setActiveSection('kuran');
                     setLibrarySubView('ramuz');
+                    setActiveSection('kuran');
                   }}
                   onOpenSahihayn={() => {
-                    setActiveSection('kuran');
                     setLibrarySubView('sahihayn');
+                    setActiveSection('kuran');
                   }}
                 />
-              </>
-            )}
+              </div>
+              <div className="lg:col-span-6">
+                <KerahatTimesCard schedule={schedule} now={now} />
+              </div>
+            </div>
 
-            {prayerSubView === 'zikirmatik' && (
-              <Zikirmatik
-                state={zikirState}
-                onIncrement={handleZikirIncrement}
-                onDecrement={handleZikirDecrement}
-                onResetCurrent={handleZikirResetCurrent}
-                onSelectZikir={handleZikirSelect}
-                onAddCustomZikir={handleAddCustomZikir}
-                onDeleteCustomZikir={handleDeleteCustomZikir}
-                onToggleSetting={handleToggleZikirSetting}
-              />
-            )}
-
-            {prayerSubView === 'imsakiye' && (
-              <MonthlySchedule
-                location={location}
-                methodId={methodId}
-                madhabId={madhabId}
-                temkinOffsets={temkinOffsets}
-              />
-            )}
+            <HistoryTodayCard now={now} />
           </div>
+        )}
+
+        {activeSection === 'zikirmatik' && (
+          <Zikirmatik
+            state={zikirState}
+            onIncrement={handleZikirIncrement}
+            onDecrement={handleZikirDecrement}
+            onResetCurrent={handleZikirResetCurrent}
+            onSelectZikir={handleZikirSelect}
+            onAddCustomZikir={handleAddCustomZikir}
+            onDeleteCustomZikir={handleDeleteCustomZikir}
+            onToggleSetting={handleToggleZikirSetting}
+          />
+        )}
+
+        {activeSection === 'imsakiye' && (
+          <MonthlySchedule
+            location={location}
+            methodId={methodId}
+            madhabId={madhabId}
+            temkinOffsets={temkinOffsets}
+          />
         )}
 
         {activeSection === 'kible' && (
@@ -1259,124 +1223,16 @@ export default function App() {
       </main>
 
       {/* Clean Quiet Footer */}
-      <footer className="hidden md:block border-t border-[#E5E0D5] bg-[#F7F5F0] py-6 text-xs text-[#666C68] dark:border-[#1E2936] dark:bg-[#0B1117] dark:text-[#8E9BA4]">
+      <footer className="border-t border-[#E5E0D5] bg-[#F7F5F0] py-5 text-xs text-[#666C68] dark:border-[#1E2936] dark:bg-[#0B1117] dark:text-[#8E9BA4]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <span>
-            Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması · Kur’an-ı Kerim, Dini Günler ve Kıble Pusulası
-          </span>
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSection('vakitler');
-                setPrayerSubView('today');
-              }}
-              className="hover:text-[#171A19] dark:hover:text-[#EDF2F0]"
-            >
-              Vakitler
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSection('kible')}
-              className="hover:text-[#171A19] dark:hover:text-[#EDF2F0]"
-            >
-              Kıble Pusulası
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSection('kuran');
-                setLibrarySubView('mushaf');
-              }}
-              className="hover:text-[#171A19] dark:hover:text-[#EDF2F0]"
-            >
-              Kur’an-ı Kerim
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSection('kuran');
-                setLibrarySubView('tefsir');
-              }}
-              className="hover:text-[#171A19] dark:hover:text-[#EDF2F0]"
-            >
-              Hak Dini Tefsiri
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSection('kuran');
-                setLibrarySubView('riyaz');
-              }}
-              className="hover:text-[#171A19] dark:hover:text-[#EDF2F0]"
-            >
-              Riyâzu’s-Sâlihîn
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSection('kuran');
-                setLibrarySubView('ramuz');
-              }}
-              className="hover:text-[#171A19] dark:hover:text-[#EDF2F0]"
-            >
-              Râmûzü’l-Ehâdîs
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSection('kuran');
-                setLibrarySubView('sahihayn');
-              }}
-              className="hover:text-[#171A19] dark:hover:text-[#EDF2F0]"
-            >
-              Buhârî & Müslim
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSection('kuran');
-                setLibrarySubView('ilmihal');
-              }}
-              className="hover:text-[#171A19] dark:hover:text-[#EDF2F0]"
-            >
-              Muhtasar İlmihal
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSection('kuran');
-                setLibrarySubView('esma');
-              }}
-              className="hover:text-[#171A19] dark:hover:text-[#EDF2F0]"
-            >
-              Esmâü’l-Hüsnâ
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSection('kuran');
-                setLibrarySubView('pdf');
-              }}
-              className="hover:text-[#171A19] dark:hover:text-[#EDF2F0]"
-            >
-              PDF Kitaplık
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSection('takvim')}
-              className="hover:text-[#171A19] dark:hover:text-[#EDF2F0]"
-            >
-              Dini Günler
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSection('bildirimler')}
-              className="hover:text-[#171A19] dark:hover:text-[#EDF2F0]"
-            >
-              Bildirimler
-            </button>
-          </div>
+          <span>Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması</span>
+          <button
+            type="button"
+            onClick={() => setMenuOpenTrigger((c) => c + 1)}
+            className="font-medium text-[#0F6E56] hover:underline dark:text-[#34D399]"
+          >
+            Tüm Özellikler (Menü)
+          </button>
         </div>
       </footer>
 
