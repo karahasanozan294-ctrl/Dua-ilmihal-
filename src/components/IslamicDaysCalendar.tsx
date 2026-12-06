@@ -13,7 +13,7 @@ import {
   StickyNote,
   Trash2,
 } from 'lucide-react';
-import { TURKEY_PROVINCES } from '../data/cities';
+import { normalizeTurkish, TURKEY_PROVINCES } from '../data/cities';
 import {
   buildGregorianHijriMonthGrid,
   buildHijriMonthGrid,
@@ -22,15 +22,15 @@ import {
   getHijriParts,
   getIslamicEventsForGregorianYear,
   getIslamicEventsForHijriYear,
+  getLocalizedHijriMonthName,
   getSunnahDayInfo,
   getUpcomingAyyamAlBid,
   getUpcomingOrCurrentRamadanHijriYear,
   HIJRI_MONTH_DETAILS,
-  HIJRI_MONTH_NAMES_TR,
   IslamicEventCategory,
   MonthCalendarDay,
 } from '../data/islamicCalendar';
-import { normalizeTurkish } from '../data/cities';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   CalculationMethodId,
   LocationInfo,
@@ -40,10 +40,9 @@ import {
 import { downloadRamadanImsakiyePdf } from '../utils/imsakiyePdf';
 import {
   calculateDailySchedule,
+  getCalculationMethods,
   getZoneDateComponents,
 } from '../utils/prayerCalculator';
-
-const WEEKDAYS_TR = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
 type CalendarSectionTab = 'grid' | 'events' | 'converter' | 'months';
 type GridMode = 'gregorian' | 'hijri';
@@ -80,6 +79,7 @@ export function IslamicDaysCalendar({
   madhabId = 'Shafi',
   temkinOffsets,
 }: IslamicDaysCalendarProps) {
+  const { lang, bcp47, dict, t } = useLanguage();
   const refNow = now ?? new Date();
   const todayZone = getZoneDateComponents(refNow, location.timezone);
   const todayKey = `${todayZone.year}-${todayZone.month}-${todayZone.day}`;
@@ -89,10 +89,10 @@ export function IslamicDaysCalendar({
       new Date(todayZone.year, todayZone.month - 1, todayZone.day, 12, 0, 0),
     [todayKey]
   );
-  const currentHijri = useMemo(() => getHijriParts(today), [today]);
+  const currentHijri = useMemo(() => getHijriParts(today, lang), [today, lang]);
   const todaySunnah = useMemo(
-    () => getSunnahDayInfo(today, currentHijri),
-    [today, currentHijri]
+    () => getSunnahDayInfo(today, currentHijri, lang),
+    [today, currentHijri, lang]
   );
 
   // Main section tab
@@ -224,12 +224,12 @@ export function IslamicDaysCalendar({
     [selectedDateKey]
   );
   const selectedHijri = useMemo(
-    () => getHijriParts(selectedDate),
-    [selectedDate]
+    () => getHijriParts(selectedDate, lang),
+    [selectedDate, lang]
   );
   const selectedSunnah = useMemo(
-    () => getSunnahDayInfo(selectedDate, selectedHijri),
-    [selectedDate, selectedHijri]
+    () => getSunnahDayInfo(selectedDate, selectedHijri, lang),
+    [selectedDate, selectedHijri, lang]
   );
 
   // Prayer times for selected calendar day
@@ -240,36 +240,37 @@ export function IslamicDaysCalendar({
         selectedDate,
         methodId,
         madhabId,
-        temkinOffsets
+        temkinOffsets,
+        lang
       ),
-    [location, selectedDate, methodId, madhabId, temkinOffsets]
+    [location, selectedDate, methodId, madhabId, temkinOffsets, lang]
   );
 
   const selectedDayEvents = useMemo(() => {
     const pool = [
-      ...getIslamicEventsForHijriYear(selectedHijri.year - 1, today),
-      ...getIslamicEventsForHijriYear(selectedHijri.year, today),
-      ...getIslamicEventsForHijriYear(selectedHijri.year + 1, today),
+      ...getIslamicEventsForHijriYear(selectedHijri.year - 1, today, lang),
+      ...getIslamicEventsForHijriYear(selectedHijri.year, today, lang),
+      ...getIslamicEventsForHijriYear(selectedHijri.year + 1, today, lang),
     ];
     return pool.filter(
       (ev) => toDateInputKey(ev.gregorianDate) === selectedDateKey
     );
-  }, [selectedHijri.year, selectedDateKey, today]);
+  }, [selectedHijri.year, selectedDateKey, today, lang]);
 
   const upcomingEvent = useMemo(() => {
     const pool = [
-      ...getIslamicEventsForHijriYear(currentHijri.year, today),
-      ...getIslamicEventsForHijriYear(currentHijri.year + 1, today),
+      ...getIslamicEventsForHijriYear(currentHijri.year, today, lang),
+      ...getIslamicEventsForHijriYear(currentHijri.year + 1, today, lang),
     ];
     return pool.find((ev) => ev.daysRemaining >= 0) ?? pool[0];
-  }, [currentHijri.year, today]);
+  }, [currentHijri.year, today, lang]);
 
   const events = useMemo(
     () =>
       eventYearMode === 'gregorian'
-        ? getIslamicEventsForGregorianYear(selectedGregorianYear, today)
-        : getIslamicEventsForHijriYear(selectedHijriYear, today),
-    [eventYearMode, selectedGregorianYear, selectedHijriYear, today]
+        ? getIslamicEventsForGregorianYear(selectedGregorianYear, today, lang)
+        : getIslamicEventsForHijriYear(selectedHijriYear, today, lang),
+    [eventYearMode, selectedGregorianYear, selectedHijriYear, today, lang]
   );
 
   const filteredEvents = useMemo(() => {
@@ -290,15 +291,21 @@ export function IslamicDaysCalendar({
       buildGregorianHijriMonthGrid(
         calendarMonth.year,
         calendarMonth.month,
-        today
+        today,
+        lang
       ),
-    [calendarMonth, today]
+    [calendarMonth, today, lang]
   );
 
   const hijriGridData = useMemo(
     () =>
-      buildHijriMonthGrid(hijriViewMonth.year, hijriViewMonth.month, today),
-    [hijriViewMonth, today]
+      buildHijriMonthGrid(
+        hijriViewMonth.year,
+        hijriViewMonth.month,
+        today,
+        lang
+      ),
+    [hijriViewMonth, today, lang]
   );
 
   const activeGridCells: MonthCalendarDay[] =
@@ -306,11 +313,11 @@ export function IslamicDaysCalendar({
 
   const gregorianMonthTitle = useMemo(() => {
     const d = new Date(calendarMonth.year, calendarMonth.month, 15);
-    return new Intl.DateTimeFormat('tr-TR', {
+    return new Intl.DateTimeFormat(bcp47, {
       month: 'long',
       year: 'numeric',
     }).format(d);
-  }, [calendarMonth]);
+  }, [calendarMonth, bcp47]);
 
   const gregorianHijriSpan = useMemo(() => {
     if (gregorianGridCells.length === 0) return '';
@@ -320,15 +327,15 @@ export function IslamicDaysCalendar({
     const lastInMonth =
       [...gregorianGridCells].reverse().find((c) => c.isCurrentMonth) ??
       gregorianGridCells[gregorianGridCells.length - 1];
-    if (firstInMonth.hijri.monthNameTr === lastInMonth.hijri.monthNameTr) {
-      return `${firstInMonth.hijri.monthNameTr} ${firstInMonth.hijri.year}`;
+    if (firstInMonth.hijri.monthName === lastInMonth.hijri.monthName) {
+      return `${firstInMonth.hijri.monthName} ${firstInMonth.hijri.year}`;
     }
-    return `${firstInMonth.hijri.monthNameTr} – ${lastInMonth.hijri.monthNameTr} ${lastInMonth.hijri.year}`;
+    return `${firstInMonth.hijri.monthName} – ${lastInMonth.hijri.monthName} ${lastInMonth.hijri.year}`;
   }, [gregorianGridCells]);
 
   const upcomingAyyamAlBid = useMemo(
-    () => getUpcomingAyyamAlBid(today, 3),
-    [today]
+    () => getUpcomingAyyamAlBid(today, 3, lang),
+    [today, lang]
   );
 
   // Converter outputs
@@ -337,12 +344,12 @@ export function IslamicDaysCalendar({
     [convGregorianStr]
   );
   const convGregorianToHijri = useMemo(
-    () => getHijriParts(convGregorianDate),
-    [convGregorianDate]
+    () => getHijriParts(convGregorianDate, lang),
+    [convGregorianDate, lang]
   );
   const convGregorianSunnah = useMemo(
-    () => getSunnahDayInfo(convGregorianDate, convGregorianToHijri),
-    [convGregorianDate, convGregorianToHijri]
+    () => getSunnahDayInfo(convGregorianDate, convGregorianToHijri, lang),
+    [convGregorianDate, convGregorianToHijri, lang]
   );
 
   const convHijriToGregorian = useMemo(
@@ -351,12 +358,16 @@ export function IslamicDaysCalendar({
   );
   const convHijriSunnah = useMemo(() => {
     if (!convHijriToGregorian) return null;
-    return getSunnahDayInfo(convHijriToGregorian);
-  }, [convHijriToGregorian]);
+    return getSunnahDayInfo(
+      convHijriToGregorian,
+      getHijriParts(convHijriToGregorian, lang),
+      lang
+    );
+  }, [convHijriToGregorian, lang]);
 
   const selectDateAndOpenGrid = (target: Date, preferredMode?: GridMode) => {
     const key = toDateInputKey(target);
-    const h = getHijriParts(target);
+    const h = getHijriParts(target, lang);
     setSelectedDateKey(key);
     setNoteInput(calendarNotes[key] ?? '');
     setCalendarMonth({ year: target.getFullYear(), month: target.getMonth() });
@@ -436,7 +447,7 @@ export function IslamicDaysCalendar({
   const activeEventsYearLabel =
     eventYearMode === 'gregorian'
       ? `${selectedGregorianYear}`
-      : `${selectedHijriYear} Hicri`;
+      : `${selectedHijriYear}`;
 
   const upcomingRamadanYear = useMemo(
     () => getUpcomingOrCurrentRamadanHijriYear(today),
@@ -461,14 +472,18 @@ export function IslamicDaysCalendar({
       'VERSION:2.0',
       'PRODID:-//NamazVakitleriKuran//Hicri Dini Gunler Takvimi//TR',
       'CALSCALE:GREGORIAN',
-      `X-WR-CALNAME:Namaz Vakitleri Ve Kuran'ı Kerim · Dini Günler (${activeEventsYearLabel})`,
+      `X-WR-CALNAME:${dict.app.name} (${activeEventsYearLabel})`,
     ];
 
     for (const ev of events) {
       const y = ev.gregorianDate.getFullYear();
       const m = String(ev.gregorianDate.getMonth() + 1).padStart(2, '0');
       const d = String(ev.gregorianDate.getDate()).padStart(2, '0');
-      const nextDay = new Date(y, ev.gregorianDate.getMonth(), ev.gregorianDate.getDate() + 1);
+      const nextDay = new Date(
+        y,
+        ev.gregorianDate.getMonth(),
+        ev.gregorianDate.getDate() + 1
+      );
       const ny = nextDay.getFullYear();
       const nm = String(nextDay.getMonth() + 1).padStart(2, '0');
       const nd = String(nextDay.getDate()).padStart(2, '0');
@@ -522,6 +537,18 @@ export function IslamicDaysCalendar({
     HIJRI_MONTH_DETAILS.find((m) => m.month === currentHijri.month) ??
     HIJRI_MONTH_DETAILS[0];
 
+  const activeMethodLabel =
+    getCalculationMethods(lang).find((m) => m.id === methodId)?.label ??
+    methodId;
+
+  const localizedHijriMonths = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, idx) =>
+        getLocalizedHijriMonthName(idx + 1, lang)
+      ),
+    [lang]
+  );
+
   const notesCount = Object.keys(calendarNotes).length;
 
   return (
@@ -531,24 +558,17 @@ export function IslamicDaysCalendar({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 space-y-2.5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-accent-text">
-              <span>Hicri & Miladi Takvim</span>
-              {currentHijriMonthMeta.badge && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{currentHijriMonthMeta.badge}</span>
-                </>
-              )}
+              <span>{dict.calendar.title}</span>
               <span aria-hidden="true">·</span>
               <span>
-                {todaySunnah.lunarPhaseLabel} (%
-                {todaySunnah.lunarIlluminationPercent})
+                {todaySunnah.lunarPhaseLabel} (
+                <span dir="ltr">%{todaySunnah.lunarIlluminationPercent}</span>)
               </span>
             </div>
 
             <div className="flex flex-wrap items-baseline gap-3">
               <h1 className="font-display text-3xl sm:text-4xl font-semibold text-ink">
-                {currentHijri.day} {currentHijri.monthNameTr}{' '}
-                {currentHijri.year}
+                {currentHijri.day} {currentHijri.monthName} {currentHijri.year}
               </h1>
               <span
                 dir="rtl"
@@ -560,7 +580,7 @@ export function IslamicDaysCalendar({
             </div>
 
             <p className="text-sm text-ink-secondary">
-              Bugün: {formatGregorianShort(today)}
+              {dict.calendar.todayBtn}: {formatGregorianShort(today, lang)}
               {todaySunnah.highlights.length > 0 && (
                 <>
                   <span aria-hidden="true"> · </span>
@@ -570,12 +590,15 @@ export function IslamicDaysCalendar({
                 </>
               )}
             </p>
+            <p className="text-[11px] text-ink-muted">
+              {dict.calendar.allYearsAuto}
+            </p>
           </div>
 
           {upcomingEvent && (
             <div className="lg:col-span-5 rounded-xl border border-border-subtle bg-surface-alt p-4 sm:p-5 ">
               <div className="flex items-center justify-between text-xs text-ink-muted">
-                <span>Yaklaşan Mübarek Gün</span>
+                <span>{dict.calendar.tabEvents}</span>
                 <span>{upcomingEvent.categoryLabel}</span>
               </div>
               <div className="mt-1.5 font-display text-xl font-semibold text-ink">
@@ -588,8 +611,10 @@ export function IslamicDaysCalendar({
               <div className="mt-3 flex items-center justify-between gap-3">
                 <span className="font-mono-tabular text-sm font-semibold text-accent-text">
                   {upcomingEvent.daysRemaining === 0
-                    ? 'Bugün'
-                    : `${upcomingEvent.daysRemaining} gün kaldı`}
+                    ? dict.calendar.todayEvent
+                    : t('calendar.daysRemaining', {
+                        days: upcomingEvent.daysRemaining,
+                      })}
                 </span>
                 <button
                   type="button"
@@ -598,7 +623,7 @@ export function IslamicDaysCalendar({
                   }
                   className="text-xs font-medium text-accent-text hover:underline "
                 >
-                  Takvimde Göster →
+                  {dict.calendar.tabGrid}
                 </button>
               </div>
             </div>
@@ -610,15 +635,15 @@ export function IslamicDaysCalendar({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
-          aria-label="Takvim bölümleri"
+          aria-label={dict.calendar.title}
           className="inline-flex flex-wrap rounded-lg bg-surface-muted p-1 "
         >
           {(
             [
-              { id: 'grid', label: 'Aylık Takvim' },
-              { id: 'events', label: 'Kandiller & Bayramlar' },
-              { id: 'converter', label: 'Tarih Çevirici' },
-              { id: 'months', label: '12 Hicri Ay & Oruç' },
+              { id: 'grid', label: dict.calendar.tabGrid },
+              { id: 'events', label: dict.calendar.tabEvents },
+              { id: 'converter', label: dict.calendar.tabConverter },
+              { id: 'months', label: dict.calendar.tabMonths },
             ] as const
           ).map((tab) => (
             <button
@@ -640,8 +665,8 @@ export function IslamicDaysCalendar({
 
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-xs text-ink-muted">
-            Vakitler: {location.name}
-            {notesCount > 0 ? ` · ${notesCount} not` : ''}
+            {location.name}
+            {notesCount > 0 ? ` · ${notesCount}` : ''}
           </span>
           <button
             type="button"
@@ -652,8 +677,8 @@ export function IslamicDaysCalendar({
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
               {isExportingRamadanPdf
-                ? 'PDF Hazırlanıyor...'
-                : `${upcomingRamadanYear} Ramazan İmsakiyesi (PDF)`}
+                ? dict.imsakiye.exportingPdf
+                : `${upcomingRamadanYear} ${dict.imsakiye.modeRamazan} (PDF)`}
             </span>
           </button>
         </div>
@@ -669,9 +694,10 @@ export function IslamicDaysCalendar({
                 <h2 className="font-display text-xl font-semibold text-ink">
                   {gridMode === 'gregorian'
                     ? gregorianMonthTitle
-                    : `${
-                        HIJRI_MONTH_NAMES_TR[hijriViewMonth.month - 1]
-                      } ${hijriViewMonth.year}`}
+                    : `${getLocalizedHijriMonthName(
+                        hijriViewMonth.month,
+                        lang
+                      )} ${hijriViewMonth.year}`}
                 </h2>
                 <p className="mt-0.5 text-xs text-ink-muted">
                   {gridMode === 'gregorian'
@@ -691,7 +717,7 @@ export function IslamicDaysCalendar({
                         : 'text-ink-secondary'
                     }`}
                   >
-                    Miladi Ay
+                    {dict.calendar.modeGregorian}
                   </button>
                   <button
                     type="button"
@@ -702,7 +728,7 @@ export function IslamicDaysCalendar({
                         : 'text-ink-secondary'
                     }`}
                   >
-                    Hicri Ay
+                    {dict.calendar.modeHijri}
                   </button>
                 </div>
 
@@ -710,10 +736,10 @@ export function IslamicDaysCalendar({
                   <button
                     type="button"
                     onClick={() => shiftActiveMonth(-1)}
-                    aria-label="Önceki ay"
+                    aria-label="<"
                     className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-border-strong bg-surface-alt hover:border-accent-text "
                   >
-                    <ChevronLeft className="h-4 w-4" />
+                    <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
                   </button>
                   <button
                     type="button"
@@ -721,15 +747,15 @@ export function IslamicDaysCalendar({
                     className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-border-strong bg-surface-alt px-2.5 text-xs font-medium hover:border-accent-text whitespace-nowrap"
                   >
                     <Calendar className="h-3.5 w-3.5" />
-                    <span>Bugün</span>
+                    <span>{dict.calendar.todayBtn}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => shiftActiveMonth(1)}
-                    aria-label="Sonraki ay"
+                    aria-label=">"
                     className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-border-strong bg-surface-alt hover:border-accent-text "
                   >
-                    <ChevronRight className="h-4 w-4" />
+                    <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                   </button>
                 </div>
               </div>
@@ -737,11 +763,8 @@ export function IslamicDaysCalendar({
 
             {gridMode === 'hijri' && (
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-ink-muted">
-                  Hızlı Ay Seç:
-                </span>
                 <select
-                  aria-label="Hicri ay seçin"
+                  aria-label={dict.calendar.modeHijri}
                   value={hijriViewMonth.month}
                   onChange={(e) =>
                     setHijriViewMonth((prev) => ({
@@ -751,14 +774,14 @@ export function IslamicDaysCalendar({
                   }
                   className="min-h-[36px] rounded-lg border border-border-strong bg-surface-alt px-2.5 text-xs font-medium "
                 >
-                  {HIJRI_MONTH_NAMES_TR.map((name, idx) => (
-                    <option key={name} value={idx + 1}>
+                  {localizedHijriMonths.map((name, idx) => (
+                    <option key={idx + 1} value={idx + 1}>
                       {idx + 1}. {name}
                     </option>
                   ))}
                 </select>
                 <select
-                  aria-label="Hicri yıl seçin"
+                  aria-label={dict.imsakiye.hijriYearLabel}
                   value={hijriViewMonth.year}
                   onChange={(e) =>
                     setHijriViewMonth((prev) => ({
@@ -783,7 +806,7 @@ export function IslamicDaysCalendar({
             )}
 
             <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-ink-muted">
-              {WEEKDAYS_TR.map((wd) => (
+              {dict.calendar.weekdays.map((wd) => (
                 <div key={wd} className="py-1.5">
                   {wd}
                 </div>
@@ -806,7 +829,7 @@ export function IslamicDaysCalendar({
                     key={cellKey}
                     type="button"
                     onClick={() => handleSelectCell(cell)}
-                    className={`min-h-[68px] sm:min-h-[78px] rounded-xl border p-1.5 sm:p-2 flex flex-col justify-between text-left transition-colors ${
+                    className={`min-h-[68px] sm:min-h-[78px] rounded-xl border p-1.5 sm:p-2 flex flex-col justify-between text-start transition-colors ${
                       isSelected
                         ? 'border-accent-text ring-1 ring-accent-text bg-accent/12 '
                         : cell.isToday
@@ -835,18 +858,18 @@ export function IslamicDaysCalendar({
                         </div>
                       ) : cell.sunnah.isAyyamAlBid ? (
                         <div className="text-[9px] font-medium text-ink-muted truncate">
-                          E. Bîyz
+                          13–15
                         </div>
                       ) : hasNote ? (
                         <div className="text-[9px] font-medium text-accent-text truncate">
-                          Not
+                          •
                         </div>
                       ) : (
                         <div className="text-[9px] text-ink-muted truncate">
                           {gridMode === 'gregorian' && cell.hijri.day === 1
-                            ? cell.hijri.monthNameTr
+                            ? cell.hijri.monthName
                             : gridMode === 'hijri' && cell.gregorianDay === 1
-                              ? new Intl.DateTimeFormat('tr-TR', {
+                              ? new Intl.DateTimeFormat(bcp47, {
                                   month: 'short',
                                 }).format(cell.date)
                               : ''}
@@ -857,35 +880,30 @@ export function IslamicDaysCalendar({
                 );
               })}
             </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-muted">
-              <span>Büyük rakam: {gridMode === 'gregorian' ? 'Miladi' : 'Hicri'}</span>
-              <span aria-hidden="true">·</span>
-              <span>Köşe rakam: {gridMode === 'gregorian' ? 'Hicri' : 'Miladi'}</span>
-              <span aria-hidden="true">·</span>
-              <span>E. Bîyz: 13–15 Hicri Dolunay Sünnet Orucu</span>
-            </div>
           </div>
 
           {/* Selected Day Detail Inspector */}
           <div className="lg:col-span-5 theme-card rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-5">
             <div className="border-b border-divider pb-4 ">
               <div className="flex items-center justify-between gap-2 text-xs text-accent-text">
-                <span>Seçili Gün Özeti</span>
+                <span>{dict.calendar.selectedDayInspector}</span>
                 <span className="inline-flex items-center gap-1">
                   <Moon className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
-                    {selectedSunnah.lunarPhaseLabel} (%
-                    {selectedSunnah.lunarIlluminationPercent})
+                    {selectedSunnah.lunarPhaseLabel} (
+                    <span dir="ltr">
+                      %{selectedSunnah.lunarIlluminationPercent}
+                    </span>
+                    )
                   </span>
                 </span>
               </div>
               <h3 className="mt-1 font-display text-2xl font-semibold text-ink">
-                {selectedHijri.day} {selectedHijri.monthNameTr}{' '}
+                {selectedHijri.day} {selectedHijri.monthName}{' '}
                 {selectedHijri.year}
               </h3>
               <p className="mt-0.5 text-xs text-ink-secondary">
-                {formatGregorianShort(selectedDate)}
+                {formatGregorianShort(selectedDate, lang)}
               </p>
             </div>
 
@@ -908,7 +926,8 @@ export function IslamicDaysCalendar({
                     </p>
                     {ev.worshipGuide && (
                       <p className="mt-1.5 text-[11px] leading-relaxed text-ink-secondary">
-                        <strong>Tavsiye:</strong> {ev.worshipGuide}
+                        <strong>{dict.calendar.worshipGuideLabel}:</strong>{' '}
+                        {ev.worshipGuide}
                       </p>
                     )}
                   </div>
@@ -917,22 +936,15 @@ export function IslamicDaysCalendar({
             )}
 
             {/* Sunnah / Worship Highlights */}
-            <div className="space-y-1.5 border-b border-divider pb-4 ">
-              <div className="text-xs font-semibold text-ink">
-                Günün İbadet ve Sünnet Bilgisi
-              </div>
-              {selectedSunnah.highlights.length > 0 ? (
+            {selectedSunnah.highlights.length > 0 && (
+              <div className="space-y-1.5 border-b border-divider pb-4 ">
                 <ul className="space-y-1 text-xs text-ink-secondary ">
                   {selectedSunnah.highlights.map((item) => (
                     <li key={item}>• {item}</li>
                   ))}
                 </ul>
-              ) : (
-                <p className="text-xs text-ink-muted">
-                  {HIJRI_MONTH_DETAILS[selectedHijri.month - 1]?.sunnahNotes}
-                </p>
-              )}
-            </div>
+              </div>
+            )}
 
             {/* Selected Day Prayer Times */}
             <div className="space-y-2.5 border-b border-divider pb-4 ">
@@ -942,10 +954,12 @@ export function IslamicDaysCalendar({
                     className="h-3.5 w-3.5 text-accent-text"
                     aria-hidden="true"
                   />
-                  <span>{location.name} Namaz Vakitleri</span>
+                  <span>
+                    {location.name} · {dict.calendar.prayerTimesForDay}
+                  </span>
                 </span>
-                <span className="text-ink-muted">
-                  {methodId === 'Fazilet' ? 'Fazilet' : 'Diyanet'}
+                <span className="text-ink-muted truncate max-w-[140px]">
+                  {activeMethodLabel}
                 </span>
               </div>
 
@@ -955,10 +969,13 @@ export function IslamicDaysCalendar({
                     key={p.key}
                     className="rounded-lg border border-divider bg-surface-alt px-2.5 py-2 "
                   >
-                    <div className="text-[11px] text-ink-muted">
-                      {p.key === 'ikindi' ? 'İkindi' : p.label}
+                    <div className="text-[11px] text-ink-muted truncate">
+                      {p.label}
                     </div>
-                    <div className="mt-0.5 font-mono-tabular text-sm font-semibold text-ink">
+                    <div
+                      dir="ltr"
+                      className="mt-0.5 font-mono-tabular text-sm font-semibold text-ink"
+                    >
                       {p.formattedTime}
                     </div>
                   </div>
@@ -966,28 +983,40 @@ export function IslamicDaysCalendar({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
-                <span>Sabah: {selectedDaySchedule.extended.sabah}</span>
-                <span>İşrak: {selectedDaySchedule.extended.israk}</span>
                 <span>
-                  Teheccüd: {selectedDaySchedule.sunnah.lastThirdOfTheNight}
+                  {dict.prayer.sabah}:{' '}
+                  <span dir="ltr">{selectedDaySchedule.extended.sabah}</span>
+                </span>
+                <span>
+                  {dict.prayer.israk}:{' '}
+                  <span dir="ltr">{selectedDaySchedule.extended.israk}</span>
+                </span>
+                <span>
+                  {dict.prayer.tahajjud}:{' '}
+                  <span dir="ltr">
+                    {selectedDaySchedule.sunnah.lastThirdOfTheNight}
+                  </span>
                 </span>
               </div>
 
               <div className="rounded-lg border border-divider bg-surface-alt p-2.5 ">
                 <div className="text-[11px] font-semibold text-gold-text">
-                  Kerâhat Vakitleri
+                  {dict.prayer.kerahatCardTitle}
                 </div>
                 <div className="mt-1.5 grid grid-cols-3 gap-2 text-[11px]">
                   {selectedDaySchedule.kerahatWindows.map((w) => (
                     <div key={w.id}>
                       <div className="text-ink-muted truncate">
                         {w.id === 'israk'
-                          ? 'İşrak'
+                          ? dict.prayer.israkLabel
                           : w.id === 'istiva'
-                            ? 'İstivâ'
-                            : 'İsfirâr'}
+                            ? dict.prayer.istivaLabel
+                            : dict.prayer.isfirarLabel}
                       </div>
-                      <div className="font-mono-tabular font-medium text-ink">
+                      <div
+                        dir="ltr"
+                        className="font-mono-tabular font-medium text-ink"
+                      >
                         {w.startFormatted}–{w.endFormatted}
                       </div>
                     </div>
@@ -1007,7 +1036,7 @@ export function IslamicDaysCalendar({
                     className="h-3.5 w-3.5 text-accent-text"
                     aria-hidden="true"
                   />
-                  <span>Bu Güne Özel Not / Hatırlatma</span>
+                  <span>{dict.calendar.personalNote}</span>
                 </label>
                 {calendarNotes[selectedDateKey] && (
                   <button
@@ -1016,7 +1045,7 @@ export function IslamicDaysCalendar({
                     className="inline-flex items-center gap-1 text-[11px] text-danger hover:underline "
                   >
                     <Trash2 className="h-3 w-3" />
-                    <span>Sil</span>
+                    <span>{dict.calendar.deleteNote}</span>
                   </button>
                 )}
               </div>
@@ -1026,14 +1055,14 @@ export function IslamicDaysCalendar({
                   type="text"
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
-                  placeholder="Örn: Pazartesi orucu, hatim duası..."
+                  placeholder={dict.calendar.notePlaceholder}
                   className="flex-1 min-h-[40px] rounded-xl border border-border-strong bg-surface-alt px-3 text-xs text-ink placeholder:text-ink-muted focus:border-accent-text focus:outline-none "
                 />
                 <button
                   type="submit"
                   className="min-h-[40px] rounded-xl bg-accent px-3.5 text-xs font-medium text-on-accent hover:bg-accent-hover whitespace-nowrap"
                 >
-                  Kaydet
+                  {dict.calendar.saveNote}
                 </button>
               </div>
             </form>
@@ -1048,10 +1077,10 @@ export function IslamicDaysCalendar({
             <div className="flex flex-wrap items-center gap-1 rounded-lg bg-surface-muted p-1 ">
               {(
                 [
-                  { id: 'all', label: 'Tümü' },
-                  { id: 'kandil', label: 'Kandiller' },
-                  { id: 'bayram', label: 'Bayramlar' },
-                  { id: 'hicri', label: 'Hicri Günler' },
+                  { id: 'all', label: dict.designModal.filterAll },
+                  { id: 'kandil', label: dict.calendar.categories.kandil },
+                  { id: 'bayram', label: dict.calendar.categories.bayram },
+                  { id: 'hicri', label: dict.calendar.categories.hicri },
                 ] as const
               ).map((tab) => (
                 <button
@@ -1072,15 +1101,15 @@ export function IslamicDaysCalendar({
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+                  className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
                   aria-hidden="true"
                 />
                 <input
                   type="text"
                   value={eventSearch}
                   onChange={(e) => setEventSearch(e.target.value)}
-                  placeholder="Kandil veya gün ara..."
-                  className="w-44 min-h-[36px] rounded-lg border border-border-strong bg-surface-alt pl-8 pr-3 text-xs focus:border-accent-text focus:outline-none "
+                  placeholder="..."
+                  className="w-44 min-h-[36px] rounded-lg border border-border-strong bg-surface-alt ps-8 pe-3 text-xs focus:border-accent-text focus:outline-none "
                 />
               </div>
 
@@ -1094,7 +1123,7 @@ export function IslamicDaysCalendar({
                       : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
-                  Miladi Yıl
+                  {dict.calendar.modeGregorian}
                 </button>
                 <button
                   type="button"
@@ -1105,7 +1134,7 @@ export function IslamicDaysCalendar({
                       : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
-                  Hicri Yıl
+                  {dict.calendar.modeHijri}
                 </button>
               </div>
 
@@ -1158,8 +1187,8 @@ export function IslamicDaysCalendar({
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   {isExportingRamadanPdf
-                    ? 'Hazırlanıyor...'
-                    : `${selectedRamadanHijriYear} Ramazan İmsakiyesi (PDF)`}
+                    ? dict.imsakiye.exportingPdf
+                    : `${selectedRamadanHijriYear} ${dict.imsakiye.modeRamazan} (PDF)`}
                 </span>
               </button>
 
@@ -1169,7 +1198,7 @@ export function IslamicDaysCalendar({
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-border-strong bg-surface-alt px-3 text-xs font-medium text-ink hover:border-accent-text whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5 text-accent-text" />
-                <span>Takvime Aktar (.ics)</span>
+                <span>.ICS</span>
               </button>
             </div>
           </div>
@@ -1211,14 +1240,14 @@ export function IslamicDaysCalendar({
                     {ev.worshipGuide && (
                       <p className="text-[11px] leading-relaxed text-ink-secondary">
                         <span className="font-semibold text-accent-text">
-                          İbadet Rehberi:
+                          {dict.calendar.worshipGuideLabel}:
                         </span>{' '}
                         {ev.worshipGuide}
                       </p>
                     )}
                   </div>
 
-                  <div className="sm:text-right shrink-0 space-y-1.5">
+                  <div className="sm:text-end shrink-0 space-y-1.5">
                     <div className="text-sm font-medium text-ink">
                       {ev.gregorianFormatted}
                     </div>
@@ -1230,10 +1259,14 @@ export function IslamicDaysCalendar({
                       }`}
                     >
                       {isToday
-                        ? 'Bugün'
+                        ? dict.calendar.todayEvent
                         : isPast
-                          ? `${Math.abs(ev.daysRemaining)} gün önce`
-                          : `${ev.daysRemaining} gün kaldı`}
+                          ? t('calendar.passedEvent', {
+                              days: Math.abs(ev.daysRemaining),
+                            })
+                          : t('calendar.daysRemaining', {
+                              days: ev.daysRemaining,
+                            })}
                     </div>
                     <button
                       type="button"
@@ -1241,7 +1274,7 @@ export function IslamicDaysCalendar({
                       className="inline-flex items-center gap-1 text-[11px] font-medium text-accent-text hover:underline "
                     >
                       <CalendarPlus className="h-3 w-3" />
-                      <span>Vakitleri ve Günü Aç</span>
+                      <span>{dict.calendar.tabGrid}</span>
                     </button>
                   </div>
                 </div>
@@ -1250,7 +1283,7 @@ export function IslamicDaysCalendar({
 
             {filteredEvents.length === 0 && (
               <div className="py-10 text-center text-xs text-ink-muted">
-                Seçilen filtreye uygun dini gün bulunamadı.
+                {dict.history.empty}
               </div>
             )}
           </div>
@@ -1265,10 +1298,10 @@ export function IslamicDaysCalendar({
             <div className="flex items-center justify-between border-b border-divider pb-4 ">
               <div>
                 <h2 className="font-display text-xl font-semibold text-ink">
-                  Miladi → Hicri Çevirici
+                  {dict.calendar.gregToHijri}
                 </h2>
                 <p className="mt-0.5 text-xs text-ink-muted">
-                  Doğum günü veya istediğiniz bir Miladi tarihin Hicri karşılığını bulun
+                  {dict.calendar.converterTitle}
                 </p>
               </div>
               <ArrowLeftRight
@@ -1282,11 +1315,12 @@ export function IslamicDaysCalendar({
                 htmlFor="conv-greg-input"
                 className="block text-xs font-medium text-ink-secondary mb-1.5"
               >
-                Miladi Tarih Seçin
+                {dict.imsakiye.colDate}
               </label>
               <input
                 id="conv-greg-input"
                 type="date"
+                dir="ltr"
                 value={convGregorianStr}
                 onChange={(e) => setConvGregorianStr(e.target.value)}
                 className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt px-3.5 text-sm font-medium text-ink focus:border-accent-text focus:outline-none "
@@ -1295,14 +1329,14 @@ export function IslamicDaysCalendar({
 
             <div className="rounded-xl border border-border-subtle bg-surface-alt p-5 space-y-2">
               <div className="text-xs text-ink-muted">
-                Hicri Karşılığı
+                {dict.imsakiye.colHijri}
               </div>
               <div className="font-display text-2xl font-semibold text-accent-text">
-                {convGregorianToHijri.day} {convGregorianToHijri.monthNameTr}{' '}
+                {convGregorianToHijri.day} {convGregorianToHijri.monthName}{' '}
                 {convGregorianToHijri.year}
               </div>
               <div className="text-xs text-ink-secondary">
-                {formatGregorianShort(convGregorianDate)} ·{' '}
+                {formatGregorianShort(convGregorianDate, lang)} ·{' '}
                 {convGregorianSunnah.lunarPhaseLabel}
               </div>
               {convGregorianSunnah.highlights.length > 0 && (
@@ -1316,7 +1350,7 @@ export function IslamicDaysCalendar({
                   onClick={() => selectDateAndOpenGrid(convGregorianDate)}
                   className="min-h-[38px] rounded-lg bg-accent px-4 text-xs font-medium text-on-accent hover:bg-accent-hover "
                 >
-                  Bu Günü Takvimde ve Vakitlerde Aç
+                  {dict.calendar.tabGrid}
                 </button>
               </div>
             </div>
@@ -1327,10 +1361,10 @@ export function IslamicDaysCalendar({
             <div className="flex items-center justify-between border-b border-divider pb-4 ">
               <div>
                 <h2 className="font-display text-xl font-semibold text-ink">
-                  Hicri → Miladi Çevirici
+                  {dict.calendar.hijriToGreg}
                 </h2>
                 <p className="mt-0.5 text-xs text-ink-muted">
-                  Hicri bir gün, ay ve yıl seçerek tam Miladi tarihini hesaplayın
+                  {dict.calendar.converterTitle}
                 </p>
               </div>
               <ArrowLeftRight
@@ -1345,7 +1379,7 @@ export function IslamicDaysCalendar({
                   htmlFor="conv-h-day"
                   className="block text-xs font-medium text-ink-secondary mb-1.5"
                 >
-                  Gün
+                  #
                 </label>
                 <select
                   id="conv-h-day"
@@ -1366,7 +1400,7 @@ export function IslamicDaysCalendar({
                   htmlFor="conv-h-month"
                   className="block text-xs font-medium text-ink-secondary mb-1.5"
                 >
-                  Hicri Ay
+                  {dict.calendar.modeHijri}
                 </label>
                 <select
                   id="conv-h-month"
@@ -1374,8 +1408,8 @@ export function IslamicDaysCalendar({
                   onChange={(e) => setConvHijriMonth(Number(e.target.value))}
                   className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt px-3 text-sm "
                 >
-                  {HIJRI_MONTH_NAMES_TR.map((mName, idx) => (
-                    <option key={mName} value={idx + 1}>
+                  {localizedHijriMonths.map((mName, idx) => (
+                    <option key={idx + 1} value={idx + 1}>
                       {idx + 1}. {mName}
                     </option>
                   ))}
@@ -1387,17 +1421,21 @@ export function IslamicDaysCalendar({
                   htmlFor="conv-h-year"
                   className="block text-xs font-medium text-ink-secondary mb-1.5"
                 >
-                  Hicri Yıl
+                  {dict.imsakiye.hijriYearLabel}
                 </label>
                 <input
                   id="conv-h-year"
                   type="number"
+                  dir="ltr"
                   min={1350}
                   max={1500}
                   value={convHijriYear}
                   onChange={(e) =>
                     setConvHijriYear(
-                      Math.max(1350, Math.min(1500, Number(e.target.value) || 1448))
+                      Math.max(
+                        1350,
+                        Math.min(1500, Number(e.target.value) || 1448)
+                      )
                     )
                   }
                   className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt px-3 font-mono-tabular text-sm "
@@ -1407,12 +1445,12 @@ export function IslamicDaysCalendar({
 
             <div className="rounded-xl border border-border-subtle bg-surface-alt p-5 space-y-2">
               <div className="text-xs text-ink-muted">
-                Miladi Karşılığı
+                {dict.imsakiye.colDate}
               </div>
               {convHijriToGregorian ? (
                 <>
                   <div className="font-display text-2xl font-semibold text-accent-text">
-                    {formatGregorianShort(convHijriToGregorian)}
+                    {formatGregorianShort(convHijriToGregorian, lang)}
                   </div>
                   {convHijriSunnah && (
                     <div className="text-xs text-ink-secondary">
@@ -1430,14 +1468,12 @@ export function IslamicDaysCalendar({
                       }
                       className="min-h-[38px] rounded-lg bg-accent px-4 text-xs font-medium text-on-accent hover:bg-accent-hover "
                     >
-                      Hicri Takvimde Aç
+                      {dict.calendar.tabGrid}
                     </button>
                   </div>
                 </>
               ) : (
-                <p className="text-xs text-ink-muted">
-                  Geçerli aralık (1350–1500 Hicri) içinde bir tarih seçin.
-                </p>
+                <p className="text-xs text-ink-muted">1350–1500</p>
               )}
             </div>
           </div>
@@ -1451,11 +1487,8 @@ export function IslamicDaysCalendar({
           <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 space-y-5">
             <div className="border-b border-divider pb-4 ">
               <h2 className="font-display text-xl font-semibold text-ink">
-                Yaklaşan Sünnet Orucu Günleri (Eyyâm-ı Bîyz)
+                {dict.calendar.upcomingAyyam}
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-                Her Hicri kameri ayın 13, 14 ve 15. günleri dolunay aydınlığı sebebiyle “Eyyâm-ı Bîyz” (Aydınlık Günler) olarak adlandırılır; bu günlerde ve Pazartesi-Perşembe günleri oruç tutmak sünnettir. Bayramların 1. günü ile Kurban Bayramı’nın 4 günü (1 Şevval, 10–13 Zilhicce) ise oruç tutulması yasak günlerdir.
-              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1473,15 +1506,13 @@ export function IslamicDaysCalendar({
                         key={d.hijriDay}
                         type="button"
                         onClick={() => selectDateAndOpenGrid(d.date)}
-                        className="flex w-full items-center justify-between py-2 text-left text-xs hover:text-accent-text"
+                        className="flex w-full items-center justify-between py-2 text-start text-xs hover:text-accent-text"
                       >
                         <span className="font-mono-tabular font-semibold">
                           {d.hijriDay} {grp.hijriMonthNameTr}
                         </span>
                         <span className="text-ink-secondary">
-                          {d.isProhibited
-                            ? 'Bayram (Oruç tutulmaz)'
-                            : d.formatted}
+                          {d.formatted}
                         </span>
                       </button>
                     ))}
@@ -1495,16 +1526,20 @@ export function IslamicDaysCalendar({
           <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
             <div className="border-b border-divider pb-4 ">
               <h2 className="font-display text-xl font-semibold text-ink">
-                12 Hicri Kameri Ay Rehberi
+                {dict.calendar.tabMonths}
               </h2>
               <p className="mt-1 text-xs text-ink-secondary">
-                İslam takviminin 12 ayı, Haram Aylar, Üç Aylar ve her ayın öne çıkan faziletleri
+                {dict.calendar.subtitle}
               </p>
             </div>
 
             <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
               {HIJRI_MONTH_DETAILS.map((m) => {
                 const isCurrentMonth = m.month === currentHijri.month;
+                const localizedMonth = getLocalizedHijriMonthName(
+                  m.month,
+                  lang
+                );
                 return (
                   <div
                     key={m.month}
@@ -1518,12 +1553,12 @@ export function IslamicDaysCalendar({
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="text-[11px] font-medium text-accent-text">
-                            {m.month}. Ay
-                            {m.badge ? ` · ${m.badge}` : ''}
-                            {isCurrentMonth ? ' · İçinde Bulunduğumuz Ay' : ''}
+                            #{m.month}
+                            {m.badge && lang === 'tr' ? ` · ${m.badge}` : ''}
+                            {isCurrentMonth ? ` · ${dict.calendar.todayBtn}` : ''}
                           </div>
                           <h3 className="mt-0.5 font-display text-lg font-semibold text-ink">
-                            {m.nameTr}
+                            {localizedMonth}
                           </h3>
                         </div>
                         <span
@@ -1535,12 +1570,17 @@ export function IslamicDaysCalendar({
                         </span>
                       </div>
 
-                      <p className="text-xs leading-relaxed text-ink-secondary">
-                        {m.summary}
-                      </p>
-                      <p className="text-[11px] leading-relaxed text-ink-secondary">
-                        <strong>Tavsiye Edilen İbadetler:</strong> {m.sunnahNotes}
-                      </p>
+                      {lang === 'tr' && (
+                        <>
+                          <p className="text-xs leading-relaxed text-ink-secondary">
+                            {m.summary}
+                          </p>
+                          <p className="text-[11px] leading-relaxed text-ink-secondary">
+                            <strong>{dict.calendar.worshipGuideLabel}:</strong>{' '}
+                            {m.sunnahNotes}
+                          </p>
+                        </>
+                      )}
                     </div>
 
                     <div>
@@ -1551,7 +1591,10 @@ export function IslamicDaysCalendar({
                             m.month < currentHijri.month
                               ? currentHijri.year + 1
                               : currentHijri.year;
-                          setHijriViewMonth({ year: targetYear, month: m.month });
+                          setHijriViewMonth({
+                            year: targetYear,
+                            month: m.month,
+                          });
                           setGridMode('hijri');
                           const firstDay = convertHijriToGregorian(
                             targetYear,
@@ -1567,7 +1610,7 @@ export function IslamicDaysCalendar({
                         }}
                         className="text-xs font-medium text-accent-text hover:underline "
                       >
-                        {m.nameTr} Ayını Takvimde Gör →
+                        {localizedMonth} · {dict.calendar.tabGrid}
                       </button>
                     </div>
                   </div>

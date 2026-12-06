@@ -14,9 +14,11 @@ import {
   IlmihalTopic,
 } from '../data/muhtasarIlmihalData';
 import { BUILTIN_PDF_BOOKS } from '../data/pdfBooksData';
+import { useLanguage } from '../i18n/LanguageContext';
 import { PdfBookReader } from './PdfBookReader';
 
 export function MuhtasarIlmihalReader() {
+  const { lang, dict, dir } = useLanguage();
   const [viewMode, setViewMode] = useState<'text' | 'pdf'>('text');
   const [selectedChapterId, setSelectedChapterId] = useState<string>(
     ILMIHAL_CHAPTERS[0].id
@@ -105,10 +107,10 @@ export function MuhtasarIlmihalReader() {
       topic.summary,
       ...topic.details,
       topic.arabicText ? `\n${topic.arabicText}` : '',
-      topic.transliteration ? `Okunuşu: ${topic.transliteration}` : '',
-      topic.meaning ? `Anlamı: ${topic.meaning}` : '',
+      topic.transliteration ? `${topic.transliteration}` : '',
+      topic.meaning ? `${dict.library.meaning}: ${topic.meaning}` : '',
       topic.listItems?.length
-        ? `\n${topic.listTitle ?? 'Maddeler'}:\n${topic.listItems.map((i) => `- ${i}`).join('\n')}`
+        ? `\n${topic.listTitle ?? ''}:\n${topic.listItems.map((i) => `- ${i}`).join('\n')}`
         : '',
     ]
       .filter(Boolean)
@@ -138,17 +140,17 @@ export function MuhtasarIlmihalReader() {
   }, [bookmarkedTopicId]);
 
   return (
-    <section className="space-y-6">
+    <section dir={dir} className="space-y-6">
       {/* Book Metadata Header */}
-      <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
+      <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8">
         <div className="flex flex-col sm:flex-row items-start gap-6">
-          <div className="flex h-32 w-24 shrink-0 flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-alt p-3 text-center ">
+          <div className="flex h-32 w-24 shrink-0 flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-alt p-3 text-center">
             <BookOpen className="h-7 w-7 text-accent-text" />
             <span className="mt-2 font-display text-xs font-semibold leading-tight text-ink">
-              Muhtasar İlmihal
+              {dict.libraryTabs.ilmihal}
             </span>
             <span className="mt-0.5 text-[10px] text-ink-muted">
-              Fazilet Neşriyat
+              {ILMIHAL_BOOK_META.publisher}
             </span>
           </div>
 
@@ -157,41 +159,43 @@ export function MuhtasarIlmihalReader() {
               {ILMIHAL_BOOK_META.publisher} · {ILMIHAL_BOOK_META.madhab}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
-              {ILMIHAL_BOOK_META.title}
+              {dict.library.ilmihalTitle}
             </h1>
             <p className="text-sm leading-relaxed text-ink-secondary">
-              {ILMIHAL_BOOK_META.subtitle} ·{' '}
+              {dict.library.ilmihalSubtitle} ·{' '}
               <span className="font-mono-tabular">
-                {ILMIHAL_CHAPTERS.length}
-              </span>{' '}
-              Bölüm ·{' '}
-              <span className="font-mono-tabular">{totalTopicsCount}</span> Temel
-              Konu
+                {ILMIHAL_CHAPTERS.length} / {totalTopicsCount}
+              </span>
             </p>
+            {lang !== 'tr' && (
+              <p className="inline-block rounded-lg border border-border-subtle bg-surface-alt px-2.5 py-1 text-[11px] text-ink-muted">
+                {dict.libraryTabs.originalTurkishNote}
+              </p>
+            )}
 
             <div className="flex flex-wrap items-center gap-2 pt-2">
-              <div className="inline-flex rounded-lg bg-surface-muted p-1 ">
+              <div className="inline-flex rounded-lg bg-surface-muted p-1">
                 <button
                   type="button"
                   onClick={() => setViewMode('text')}
                   className={`min-h-[38px] rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                     viewMode === 'text'
-                      ? 'bg-surface-elevated text-ink shadow-xs '
-                      : 'text-ink-secondary hover:text-ink '
+                      ? 'bg-surface-elevated text-ink shadow-xs'
+                      : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
-                  Metin &amp; Konular
+                  {dict.library.tocTitle}
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode('pdf')}
                   className={`min-h-[38px] rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                     viewMode === 'pdf'
-                      ? 'bg-surface-elevated text-ink shadow-xs '
-                      : 'text-ink-secondary hover:text-ink '
+                      ? 'bg-surface-elevated text-ink shadow-xs'
+                      : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
-                  Orijinal PDF Kitap (240 Sayfa)
+                  PDF (240)
                 </button>
               </div>
 
@@ -199,10 +203,10 @@ export function MuhtasarIlmihalReader() {
                 <button
                   type="button"
                   onClick={handleJumpToBookmark}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-accent-text/30 bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent-text hover:bg-accent/15 "
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-accent-text/30 bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent-text hover:bg-accent/15"
                 >
                   <Bookmark className="h-3.5 w-3.5" />
-                  <span>Kaldığım Konu: {bookmarkedLabel}</span>
+                  <span>{bookmarkedLabel}</span>
                 </button>
               )}
             </div>
@@ -217,13 +221,13 @@ export function MuhtasarIlmihalReader() {
         {/* Left Navigation */}
         <aside className="lg:col-span-4 theme-card rounded-2xl border border-border-subtle bg-surface p-4 space-y-4">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="İlmihalde konu ara (örn. abdest, sehiv, zekât)..."
-              className="w-full min-h-[42px] rounded-xl border border-border-strong bg-surface-alt pl-9 pr-3 text-xs focus:border-accent-text focus:outline-none "
+              placeholder={dict.library.searchPlaceholder}
+              className="w-full min-h-[42px] rounded-xl border border-border-strong bg-surface-alt ps-9 pe-3 text-xs focus:border-accent-text focus:outline-none"
             />
           </div>
 
@@ -232,7 +236,7 @@ export function MuhtasarIlmihalReader() {
             <button
               type="button"
               onClick={() => setMobileChaptersOpen((v) => !v)}
-              className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium "
+              className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium"
             >
               <span className="truncate">
                 {activeChapter.chapterNo}. {activeChapter.title}
@@ -251,7 +255,7 @@ export function MuhtasarIlmihalReader() {
             } lg:block space-y-1`}
           >
             <h2 className="px-2 pb-1 text-xs font-semibold text-ink-muted">
-              Bölümler
+              {dict.library.tocTitle}
             </h2>
             {ILMIHAL_CHAPTERS.map((ch) => {
               const isActive = !searchMatches && ch.id === activeChapter.id;
@@ -264,9 +268,9 @@ export function MuhtasarIlmihalReader() {
                     setSelectedChapterId(ch.id);
                     setMobileChaptersOpen(false);
                   }}
-                  className={`flex w-full min-h-[48px] items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors ${
+                  className={`flex w-full min-h-[48px] items-center justify-between gap-2 rounded-xl px-3 py-2 text-start text-sm transition-colors ${
                     isActive
-                      ? 'bg-accent/10 font-medium text-accent-text '
+                      ? 'bg-accent/10 font-medium text-accent-text'
                       : 'hover:bg-surface-alt'
                   }`}
                 >
@@ -286,22 +290,22 @@ export function MuhtasarIlmihalReader() {
         <div className="lg:col-span-8 theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 space-y-6">
           {searchMatches ? (
             <div className="space-y-5">
-              <div className="flex items-center justify-between border-b border-divider pb-4 ">
+              <div className="flex items-center justify-between border-b border-divider pb-4">
                 <h2 className="font-display text-xl font-semibold text-ink">
-                  Arama Sonuçları ({searchMatches.length})
+                  {dict.library.allCategories} ({searchMatches.length})
                 </h2>
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="text-xs font-medium text-accent-text hover:underline "
+                  className="text-xs font-medium text-accent-text hover:underline"
                 >
-                  Aramayı Temizle
+                  {dict.library.clearFilter}
                 </button>
               </div>
 
               {searchMatches.length === 0 ? (
                 <p className="py-10 text-center text-sm text-ink-muted">
-                  “{searchQuery}” ile eşleşen ilmihal konusu bulunamadı.
+                  {dict.library.noResults}
                 </p>
               ) : (
                 <div className="divide-y divide-divider">
@@ -314,6 +318,9 @@ export function MuhtasarIlmihalReader() {
                       isCopied={copiedTopicId === topic.id}
                       onBookmark={() => handleBookmark(topic.id)}
                       onCopy={() => handleCopyTopic(topic)}
+                      bookmarkAria={`${topic.title} ${dict.library.favorites}`}
+                      copyAria={`${topic.title} ${dict.library.copy}`}
+                      meaningLabel={dict.library.meaning}
                     />
                   ))}
                 </div>
@@ -321,9 +328,9 @@ export function MuhtasarIlmihalReader() {
             </div>
           ) : (
             <div className="space-y-6">
-              <div className="border-b border-divider pb-4 ">
+              <div className="border-b border-divider pb-4">
                 <div className="text-xs font-medium text-accent-text">
-                  {activeChapter.chapterNo}. Bölüm · {activeChapter.subtitle}
+                  {activeChapter.chapterNo}. {activeChapter.subtitle}
                 </div>
                 <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
                   {activeChapter.title}
@@ -343,7 +350,7 @@ export function MuhtasarIlmihalReader() {
                             .getElementById(`ilmihal-topic-${t.id}`)
                             ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }}
-                        className="min-h-[36px] rounded-lg border border-border-subtle bg-surface-alt px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:border-accent-text hover:text-accent-text "
+                        className="min-h-[36px] rounded-lg border border-border-subtle bg-surface-alt px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:border-accent-text hover:text-accent-text"
                       >
                         {t.title}
                       </button>
@@ -361,6 +368,9 @@ export function MuhtasarIlmihalReader() {
                     isCopied={copiedTopicId === topic.id}
                     onBookmark={() => handleBookmark(topic.id)}
                     onCopy={() => handleCopyTopic(topic)}
+                    bookmarkAria={`${topic.title} ${dict.library.favorites}`}
+                    copyAria={`${topic.title} ${dict.library.copy}`}
+                    meaningLabel={dict.library.meaning}
                   />
                 ))}
               </div>
@@ -380,6 +390,9 @@ interface TopicArticleProps {
   isCopied: boolean;
   onBookmark: () => void;
   onCopy: () => void;
+  bookmarkAria: string;
+  copyAria: string;
+  meaningLabel: string;
 }
 
 function TopicArticle({
@@ -389,6 +402,9 @@ function TopicArticle({
   isCopied,
   onBookmark,
   onCopy,
+  bookmarkAria,
+  copyAria,
+  meaningLabel,
 }: TopicArticleProps) {
   return (
     <article
@@ -411,21 +427,21 @@ function TopicArticle({
           <button
             type="button"
             onClick={onBookmark}
-            aria-label={`${topic.title} yer imine ekle`}
+            aria-label={bookmarkAria}
             className={`inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg transition-colors ${
               isBookmarked
-                ? 'text-gold bg-gold-soft '
-                : 'text-ink-secondary hover:bg-surface-muted '
+                ? 'text-gold bg-gold-soft'
+                : 'text-ink-secondary hover:bg-surface-muted'
             }`}
           >
-            <Bookmark className="h-4 w-4" />
+            <Bookmark className="h-4 w-4" fill={isBookmarked ? 'currentColor' : 'none'} />
           </button>
 
           <button
             type="button"
             onClick={onCopy}
-            aria-label={`${topic.title} kopyala`}
-            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted "
+            aria-label={copyAria}
+            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted"
           >
             {isCopied ? (
               <Check className="h-4 w-4 text-accent-text" />
@@ -441,7 +457,7 @@ function TopicArticle({
       </p>
 
       {topic.arabicText && (
-        <div className="rounded-xl bg-surface-alt p-4 sm:p-5 space-y-2.5 ">
+        <div className="rounded-xl bg-surface-alt p-4 sm:p-5 space-y-2.5">
           <p
             dir="rtl"
             lang="ar"
@@ -451,12 +467,12 @@ function TopicArticle({
           </p>
           {topic.transliteration && (
             <p className="text-xs sm:text-sm italic text-accent-text">
-              <strong>Okunuşu:</strong> {topic.transliteration}
+              {topic.transliteration}
             </p>
           )}
           {topic.meaning && (
             <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
-              <strong>Anlamı:</strong> {topic.meaning}
+              <strong>{meaningLabel}:</strong> {topic.meaning}
             </p>
           )}
         </div>
@@ -471,7 +487,7 @@ function TopicArticle({
       )}
 
       {topic.listItems && topic.listItems.length > 0 && (
-        <div className="rounded-xl bg-surface-alt p-4 sm:p-5 space-y-2 ">
+        <div className="rounded-xl bg-surface-alt p-4 sm:p-5 space-y-2">
           {topic.listTitle && (
             <div className="text-xs font-semibold text-accent-text">
               {topic.listTitle}

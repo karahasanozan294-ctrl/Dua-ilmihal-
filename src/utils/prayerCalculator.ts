@@ -9,6 +9,7 @@ import {
   SunnahTimes,
 } from 'adhan';
 import { getHijriParts } from '../data/islamicCalendar';
+import { AppLanguage, getLanguageMeta } from '../i18n/languages';
 import {
   CalculationMethodId,
   DailyPrayerSchedule,
@@ -62,6 +63,116 @@ export const CALCULATION_METHODS: {
   },
 ];
 
+const METHOD_TRANSLATIONS: Partial<
+  Record<
+    'en' | 'ar' | 'ru',
+    Record<CalculationMethodId, { label: string; description: string }>
+  >
+> = {
+  en: {
+    Turkey: {
+      label: 'Diyanet (Turkey)',
+      description: 'Official Presidency of Religious Affairs (Türkiye) calculation',
+    },
+    Fazilet: {
+      label: 'Fazilet Calendar (Precautionary)',
+      description: 'Fajr -19°, Isha -17° with traditional precautionary margins',
+    },
+    MuslimWorldLeague: {
+      label: 'Muslim World League (MWL)',
+      description: 'Standard calculation used in Europe and internationally',
+    },
+    UmmAlQura: {
+      label: 'Umm al-Qura (Makkah)',
+      description: 'Official Saudi Arabian prayer time standard',
+    },
+    Egyptian: {
+      label: 'Egyptian General Authority',
+      description: 'Widely used standard in Africa and the Middle East',
+    },
+    NorthAmerica: {
+      label: 'ISNA (North America)',
+      description: 'Islamic Society of North America standard',
+    },
+    Karachi: {
+      label: 'University of Karachi',
+      description: 'Standard calculation for South Asia',
+    },
+  },
+  ar: {
+    Turkey: {
+      label: 'رئاسة الشؤون الدينية (تركيا)',
+      description: 'الطريقة الرسمية لرئاسة الشؤون الدينية التركية',
+    },
+    Fazilet: {
+      label: 'تقويم فضيلت (الاحتياطي)',
+      description: 'الفجر -19° والعشاء -17° مع هوامش التمكين التقليدية',
+    },
+    MuslimWorldLeague: {
+      label: 'رابطة العالم الإسلامي',
+      description: 'المعيار الدولي المعتمد في أوروبا والعالم',
+    },
+    UmmAlQura: {
+      label: 'أم القرى (مكة المكرمة)',
+      description: 'التقويم الرسمي للمملكة العربية السعودية',
+    },
+    Egyptian: {
+      label: 'الهيئة المصرية العامة للمساحة',
+      description: 'الطريقة المعتمدة في مصر وأفريقيا والشرق الأوسط',
+    },
+    NorthAmerica: {
+      label: 'إسنا (أمريكا الشمالية)',
+      description: 'معيار الجمعية الإسلامية لأمريكا الشمالية',
+    },
+    Karachi: {
+      label: 'جامعة العلوم الإسلامية بكراتشي',
+      description: 'المعيار المعتمد في جنوب آسيا',
+    },
+  },
+  ru: {
+    Turkey: {
+      label: 'Диянет (Турция)',
+      description: 'Официальный расчёт Управления по делам религии Турции',
+    },
+    Fazilet: {
+      label: 'Календарь Фазилет (с запасом)',
+      description: 'Фаджр -19°, Иша -17° с традиционным запасом времени',
+    },
+    MuslimWorldLeague: {
+      label: 'Всемирная исламская лига (MWL)',
+      description: 'Международный стандарт для Европы и мира',
+    },
+    UmmAlQura: {
+      label: 'Умм аль-Кура (Мекка)',
+      description: 'Официальный стандарт Саудовской Аравии',
+    },
+    Egyptian: {
+      label: 'Египетское управление',
+      description: 'Распространённый стандарт для Африки и Ближнего Востока',
+    },
+    NorthAmerica: {
+      label: 'ISNA (Северная Америка)',
+      description: 'Стандарт Исламского общества Северной Америки',
+    },
+    Karachi: {
+      label: 'Карачи (Университет исламских наук)',
+      description: 'Стандартный расчёт для Южной Азии',
+    },
+  },
+};
+
+export function getCalculationMethods(lang: AppLanguage = 'tr') {
+  if (lang === 'tr') return CALCULATION_METHODS;
+  const bucket: 'en' | 'ar' | 'ru' =
+    lang === 'ar' || lang === 'ur' ? 'ar' : lang === 'ru' ? 'ru' : 'en';
+  const map = METHOD_TRANSLATIONS[bucket];
+  return CALCULATION_METHODS.map((m) => ({
+    id: m.id,
+    label: map?.[m.id]?.label ?? m.label,
+    description: map?.[m.id]?.description ?? m.description,
+  }));
+}
+
 export const PRAYER_LABELS: Record<
   PrayerKey,
   { label: string; arabicHint: string }
@@ -73,6 +184,106 @@ export const PRAYER_LABELS: Record<
   aksam: { label: 'Akşam', arabicHint: 'Mağrib' },
   yatsi: { label: 'Yatsı', arabicHint: 'İşâ' },
 };
+
+const PRAYER_LABELS_BY_LANG: Partial<
+  Record<AppLanguage, Record<PrayerKey, { label: string; arabicHint: string }>>
+> = {
+  tr: PRAYER_LABELS,
+  en: {
+    imsak: { label: 'Fajr / Imsak', arabicHint: 'Fajr' },
+    gunes: { label: 'Sunrise', arabicHint: 'Shuruq' },
+    ogle: { label: 'Dhuhr', arabicHint: 'Zuhr' },
+    ikindi: { label: 'Asr', arabicHint: 'Asr' },
+    aksam: { label: 'Maghrib', arabicHint: 'Maghrib' },
+    yatsi: { label: 'Isha', arabicHint: 'Isha' },
+  },
+  ar: {
+    imsak: { label: 'الفجر / الإمساك', arabicHint: 'الفجر الصادق' },
+    gunes: { label: 'الشروق', arabicHint: 'طلوع الشمس' },
+    ogle: { label: 'الظهر', arabicHint: 'الظهر' },
+    ikindi: { label: 'العصر', arabicHint: 'العصر' },
+    aksam: { label: 'المغرب', arabicHint: 'الغروب' },
+    yatsi: { label: 'العشاء', arabicHint: 'العشاء' },
+  },
+  ru: {
+    imsak: { label: 'Фаджр', arabicHint: 'Рассвет' },
+    gunes: { label: 'Восход', arabicHint: 'Шурук' },
+    ogle: { label: 'Зухр', arabicHint: 'Полуденный' },
+    ikindi: { label: 'Аср', arabicHint: 'Предвечерний' },
+    aksam: { label: 'Магриб', arabicHint: 'Закат' },
+    yatsi: { label: 'Иша', arabicHint: 'Ночной' },
+  },
+  de: {
+    imsak: { label: 'Fadschr / Imsak', arabicHint: 'Fajr' },
+    gunes: { label: 'Sonnenaufgang', arabicHint: 'Shuruq' },
+    ogle: { label: 'Dhuhr / Mittag', arabicHint: 'Zuhr' },
+    ikindi: { label: 'Asr / Nachmittag', arabicHint: 'Asr' },
+    aksam: { label: 'Maghrib / Abend', arabicHint: 'Maghrib' },
+    yatsi: { label: 'Ischa / Nacht', arabicHint: 'Isha' },
+  },
+  fr: {
+    imsak: { label: 'Fajr / Imsak', arabicHint: 'Fajr' },
+    gunes: { label: 'Lever du soleil', arabicHint: 'Chourouk' },
+    ogle: { label: 'Dhuhr', arabicHint: 'Dhuhr' },
+    ikindi: { label: 'Asr', arabicHint: 'Asr' },
+    aksam: { label: 'Maghrib', arabicHint: 'Maghrib' },
+    yatsi: { label: 'Isha', arabicHint: 'Icha' },
+  },
+  id: {
+    imsak: { label: 'Subuh / Imsak', arabicHint: 'Fajr' },
+    gunes: { label: 'Terbit', arabicHint: 'Syuruq' },
+    ogle: { label: 'Dzuhur', arabicHint: 'Dzuhur' },
+    ikindi: { label: 'Ashar', arabicHint: 'Ashar' },
+    aksam: { label: 'Maghrib', arabicHint: 'Maghrib' },
+    yatsi: { label: 'Isya', arabicHint: 'Isya' },
+  },
+  ur: {
+    imsak: { label: 'فجر / سحری', arabicHint: 'فجر' },
+    gunes: { label: 'طلوع آفتاب', arabicHint: 'شروق' },
+    ogle: { label: 'ظہر', arabicHint: 'ظہر' },
+    ikindi: { label: 'عصر', arabicHint: 'عصر' },
+    aksam: { label: 'مغرب', arabicHint: 'مغرب' },
+    yatsi: { label: 'عشاء', arabicHint: 'عشاء' },
+  },
+  az: {
+    imsak: { label: 'İmsak / Sübh', arabicHint: 'Fəcr' },
+    gunes: { label: 'Günəş', arabicHint: 'Şüruq' },
+    ogle: { label: 'Zöhr', arabicHint: 'Zöhr' },
+    ikindi: { label: 'Əsr', arabicHint: 'Əsr' },
+    aksam: { label: 'Məğrib / Axşam', arabicHint: 'Məğrib' },
+    yatsi: { label: 'İşa / Xüftən', arabicHint: 'İşa' },
+  },
+  bs: {
+    imsak: { label: 'Zora / Sabah', arabicHint: 'Fedžr' },
+    gunes: { label: 'Izlazak sunca', arabicHint: 'Šuruk' },
+    ogle: { label: 'Podne', arabicHint: 'Zuhr' },
+    ikindi: { label: 'Ikindija', arabicHint: 'Asr' },
+    aksam: { label: 'Akšam', arabicHint: 'Magrib' },
+    yatsi: { label: 'Jacija', arabicHint: 'Iša' },
+  },
+  es: {
+    imsak: { label: 'Fajr / Alba', arabicHint: 'Fajr' },
+    gunes: { label: 'Salida del sol', arabicHint: 'Shuruq' },
+    ogle: { label: 'Dhuhr / Mediodía', arabicHint: 'Dhuhr' },
+    ikindi: { label: 'Asr / Tarde', arabicHint: 'Asr' },
+    aksam: { label: 'Maghrib / Ocaso', arabicHint: 'Maghrib' },
+    yatsi: { label: 'Isha / Noche', arabicHint: 'Isha' },
+  },
+  uz: {
+    imsak: { label: 'Bomdod / Saharlik', arabicHint: 'Fajr' },
+    gunes: { label: 'Quyosh chiqishi', arabicHint: 'Shuruq' },
+    ogle: { label: 'Peshin', arabicHint: 'Zuhr' },
+    ikindi: { label: 'Asr', arabicHint: 'Asr' },
+    aksam: { label: 'Shom / Iftor', arabicHint: 'Mag‘rib' },
+    yatsi: { label: 'Xufton', arabicHint: 'Isho' },
+  },
+};
+
+export function getPrayerLabels(
+  lang: AppLanguage = 'tr'
+): Record<PrayerKey, { label: string; arabicHint: string }> {
+  return PRAYER_LABELS_BY_LANG[lang] ?? PRAYER_LABELS_BY_LANG.en ?? PRAYER_LABELS;
+}
 
 function getCalculationParams(
   methodId: CalculationMethodId,
@@ -111,14 +322,14 @@ function getCalculationParams(
 
 export function formatTimeInZone(date: Date, timezone: string): string {
   try {
-    return new Intl.DateTimeFormat('tr-TR', {
+    return new Intl.DateTimeFormat('en-GB', {
       timeZone: timezone,
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
     }).format(date);
   } catch {
-    return new Intl.DateTimeFormat('tr-TR', {
+    return new Intl.DateTimeFormat('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
@@ -128,7 +339,7 @@ export function formatTimeInZone(date: Date, timezone: string): string {
 
 export function formatFullClockInZone(date: Date, timezone: string): string {
   try {
-    return new Intl.DateTimeFormat('tr-TR', {
+    return new Intl.DateTimeFormat('en-GB', {
       timeZone: timezone,
       hour: '2-digit',
       minute: '2-digit',
@@ -136,7 +347,7 @@ export function formatFullClockInZone(date: Date, timezone: string): string {
       hour12: false,
     }).format(date);
   } catch {
-    return new Intl.DateTimeFormat('tr-TR', {
+    return new Intl.DateTimeFormat('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
@@ -145,9 +356,14 @@ export function formatFullClockInZone(date: Date, timezone: string): string {
   }
 }
 
-export function formatGregorianDate(date: Date, timezone: string): string {
+export function formatGregorianDate(
+  date: Date,
+  timezone: string,
+  lang: AppLanguage = 'tr'
+): string {
+  const locale = getLanguageMeta(lang).bcp47;
   try {
-    return new Intl.DateTimeFormat('tr-TR', {
+    return new Intl.DateTimeFormat(locale, {
       timeZone: timezone,
       weekday: 'long',
       day: 'numeric',
@@ -155,7 +371,7 @@ export function formatGregorianDate(date: Date, timezone: string): string {
       year: 'numeric',
     }).format(date);
   } catch {
-    return new Intl.DateTimeFormat('tr-TR', {
+    return new Intl.DateTimeFormat('en-US', {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -164,13 +380,25 @@ export function formatGregorianDate(date: Date, timezone: string): string {
   }
 }
 
-export function formatHijriDate(date: Date, timezone: string): string {
+export function formatHijriDate(
+  date: Date,
+  timezone: string,
+  lang: AppLanguage = 'tr'
+): string {
   try {
     const { year, month, day } = getZoneDateComponents(date, timezone);
-    const hijri = getHijriParts(new Date(year, month - 1, day, 12, 0, 0));
-    return `${hijri.day} ${hijri.monthNameTr} ${hijri.year} (Hicri)`;
+    const hijri = getHijriParts(new Date(year, month - 1, day, 12, 0, 0), lang);
+    const suffix =
+      lang === 'tr'
+        ? '(Hicri)'
+        : lang === 'ar' || lang === 'ur'
+          ? 'هـ'
+          : lang === 'ru'
+            ? '(Хиджра)'
+            : '(Hijri)';
+    return `${hijri.day} ${hijri.monthName} ${hijri.year} ${suffix}`;
   } catch {
-    return 'Hicri Takvim';
+    return 'Hijri Calendar';
   }
 }
 
@@ -219,19 +447,62 @@ export function calculateHaversineDistanceKm(
   return Math.round(R * c);
 }
 
-export function getCompassDirectionLabel(angle: number): string {
-  const dirs = [
-    'Kuzey',
-    'Kuzeydoğu',
-    'Doğu',
-    'Güneydoğu',
-    'Güney',
-    'Güneybatı',
-    'Batı',
-    'Kuzeybatı',
-  ];
+export function getCompassDirectionLabel(
+  angle: number,
+  lang: AppLanguage = 'tr'
+): string {
+  const dirsByLang: Record<'tr' | 'en' | 'ar' | 'ru', string[]> = {
+    tr: [
+      'Kuzey',
+      'Kuzeydoğu',
+      'Doğu',
+      'Güneydoğu',
+      'Güney',
+      'Güneybatı',
+      'Batı',
+      'Kuzeybatı',
+    ],
+    en: [
+      'North',
+      'Northeast',
+      'East',
+      'Southeast',
+      'South',
+      'Southwest',
+      'West',
+      'Northwest',
+    ],
+    ar: [
+      'الشمال',
+      'الشمال الشرقي',
+      'الشرق',
+      'الجنوب الشرقي',
+      'الجنوب',
+      'الجنوب الغربي',
+      'الغرب',
+      'الشمال الغربي',
+    ],
+    ru: [
+      'Север',
+      'Северо-восток',
+      'Восток',
+      'Юго-восток',
+      'Юг',
+      'Юго-запад',
+      'Запад',
+      'Северо-запад',
+    ],
+  };
+  const bucket: 'tr' | 'en' | 'ar' | 'ru' =
+    lang === 'tr'
+      ? 'tr'
+      : lang === 'ar' || lang === 'ur'
+        ? 'ar'
+        : lang === 'ru'
+          ? 'ru'
+          : 'en';
   const index = Math.round(((angle % 360) / 45)) % 8;
-  return dirs[index];
+  return dirsByLang[bucket][index];
 }
 
 export function calculateDailySchedule(
@@ -239,7 +510,8 @@ export function calculateDailySchedule(
   targetDate: Date,
   methodId: CalculationMethodId,
   madhabId: MadhabId,
-  temkinOffsets?: Partial<TemkinOffsets>
+  temkinOffsets?: Partial<TemkinOffsets>,
+  lang: AppLanguage = 'tr'
 ): DailyPrayerSchedule {
   const coords = new Coordinates(location.latitude, location.longitude);
   const params = getCalculationParams(methodId, madhabId);
@@ -308,42 +580,56 @@ export function calculateDailySchedule(
   ishaDate = applyTemkin('yatsi', ishaDate);
   sabahDate = floorMin(fajrDate, 20);
 
+  const localizedPrayerLabels = getPrayerLabels(lang);
+  const hanafiAsrSuffix =
+    lang === 'tr'
+      ? 'İkindi (A. Sânî)'
+      : lang === 'ar' || lang === 'ur'
+        ? `${localizedPrayerLabels.ikindi.label} (الحنفي)`
+        : lang === 'ru'
+          ? 'Аср (Ханафи)'
+          : `${localizedPrayerLabels.ikindi.label} (Hanafi)`;
+
   const entries: PrayerTimeEntry[] = [
     {
       key: 'imsak',
-      ...PRAYER_LABELS.imsak,
+      ...localizedPrayerLabels.imsak,
       date: fajrDate,
       formattedTime: formatTimeInZone(fajrDate, location.timezone),
     },
     {
       key: 'gunes',
-      ...PRAYER_LABELS.gunes,
+      ...localizedPrayerLabels.gunes,
       date: sunriseDate,
       formattedTime: formatTimeInZone(sunriseDate, location.timezone),
     },
     {
       key: 'ogle',
-      ...PRAYER_LABELS.ogle,
+      ...localizedPrayerLabels.ogle,
       date: dhuhrDate,
       formattedTime: formatTimeInZone(dhuhrDate, location.timezone),
     },
     {
       key: 'ikindi',
-      label: madhabId === 'Hanafi' ? 'İkindi (A. Sânî)' : PRAYER_LABELS.ikindi.label,
+      label: madhabId === 'Hanafi' ? hanafiAsrSuffix : localizedPrayerLabels.ikindi.label,
       arabicHint:
-        madhabId === 'Hanafi' ? 'Asr-ı Sânî (Hanefi)' : PRAYER_LABELS.ikindi.arabicHint,
+        madhabId === 'Hanafi'
+          ? lang === 'ar'
+            ? 'العصر الثاني (الحنفي)'
+            : 'Asr-ı Sânî (Hanafi)'
+          : localizedPrayerLabels.ikindi.arabicHint,
       date: asrDate,
       formattedTime: formatTimeInZone(asrDate, location.timezone),
     },
     {
       key: 'aksam',
-      ...PRAYER_LABELS.aksam,
+      ...localizedPrayerLabels.aksam,
       date: maghribDate,
       formattedTime: formatTimeInZone(maghribDate, location.timezone),
     },
     {
       key: 'yatsi',
-      ...PRAYER_LABELS.yatsi,
+      ...localizedPrayerLabels.yatsi,
       date: ishaDate,
       formattedTime: formatTimeInZone(ishaDate, location.timezone),
     },
@@ -357,36 +643,97 @@ export function calculateDailySchedule(
   const istivaStart = floorMin(dhuhrDate, -45);
   const isfirarStart = floorMin(maghribDate, -45);
 
+  const kerahatText =
+    lang === 'tr'
+      ? {
+          israkLabel: 'Güneş Doğuş (İşrak)',
+          israkSub: 'Güneş – İşrak',
+          israkNote:
+            'Güneş doğduktan sonra bir mızrak boyu (~45 dk) yükselene kadar namaz kılınmaz.',
+          istivaLabel: 'Öğle Öncesi (İstivâ)',
+          istivaSub: 'Zeval Öncesi',
+          istivaNote:
+            'Güneşin tam tepe noktasında olduğu öğle öncesi ~45 dakikalık vakittir; farz ve nafile kılınmaz.',
+          isfirarLabel: 'Akşam Öncesi (İsfirâr)',
+          isfirarSub: 'Gurub Öncesi',
+          isfirarNote:
+            'Güneşin batmaya yüz tuttuğu son ~45 dakikadır; yalnızca o günün kılınmamış ikindi farzı eda edilebilir.',
+        }
+      : lang === 'ar' || lang === 'ur'
+        ? {
+            israkLabel: 'بعد الشروق (الإشراق)',
+            israkSub: 'الشروق – الإشراق',
+            israkNote:
+              'تُكره الصلاة عند طلوع الشمس حتى ترتفع قيد رمح (~45 دقيقة).',
+            istivaLabel: 'وقت الاستواء (قبل الظهر)',
+            istivaSub: 'قبل الزوال',
+            istivaNote:
+              'الوقت الذي تتوسط فيه الشمس كبد السماء قبل الظهر (~45 دقيقة)؛ تُكره فيه الصلاة.',
+            isfirarLabel: 'اصفرار الشمس (قبل المغرب)',
+            isfirarSub: 'قبل الغروب',
+            isfirarNote:
+              'آخر ~45 دقيقة قبل غروب الشمس؛ ولا يُصلى فيه سوى عصر اليوم نفسه لمن لم يُصلِّه.',
+          }
+        : lang === 'ru'
+          ? {
+              israkLabel: 'После восхода (Ишрак)',
+              israkSub: 'Восход – Ишрак',
+              israkNote:
+                'В течение ~45 минут после восхода солнца совершение намаза нежелательно (макрух).',
+              istivaLabel: 'Зенит (Истива)',
+              istivaSub: 'До Зухра',
+              istivaNote:
+                'Около ~45 минут до полуденного намаза, когда солнце в зените; молитвы не совершаются.',
+              isfirarLabel: 'Перед закатом (Исфирар)',
+              isfirarSub: 'До Магриба',
+              isfirarNote:
+                'Последние ~45 минут перед закатом; можно совершить только пропущенный сегодняшний фарз Аср.',
+            }
+          : {
+              israkLabel: 'After Sunrise (Ishraq)',
+              israkSub: 'Sunrise – Ishraq',
+              israkNote:
+                'Prayers are disliked for ~45 minutes after sunrise until the sun rises a spear’s height.',
+              istivaLabel: 'Solar Zenith (Istiwa)',
+              istivaSub: 'Before Dhuhr',
+              istivaNote:
+                'For ~45 minutes before Dhuhr when the sun is at its zenith, neither obligatory nor voluntary prayers are offered.',
+              isfirarLabel: 'Before Sunset (Isfirar)',
+              isfirarSub: 'Before Maghrib',
+              isfirarNote:
+                'In the final ~45 minutes before sunset, only that day’s unprayed Asr obligatory prayer may be offered.',
+            };
+
   const kerahatWindows: KerahatWindow[] = [
     {
       id: 'israk',
-      label: 'Güneş Doğuş (İşrak)',
-      subtitle: 'Güneş – İşrak',
+      label: kerahatText.israkLabel,
+      subtitle: kerahatText.israkSub,
       startDate: sunriseDate,
       endDate: israkEnd,
       startFormatted: formatTimeInZone(sunriseDate, location.timezone),
       endFormatted: formatTimeInZone(israkEnd, location.timezone),
-      note: 'Güneş doğduktan sonra bir mızrak boyu (~45 dk) yükselene kadar namaz kılınmaz.',
+      note: kerahatText.israkNote,
     },
     {
       id: 'istiva',
-      label: 'Öğle Öncesi (İstivâ)',
-      subtitle: 'Zeval Öncesi',
+      label: kerahatText.istivaLabel,
+      subtitle: kerahatText.istivaSub,
       startDate: istivaStart,
       endDate: dhuhrDate,
       startFormatted: formatTimeInZone(istivaStart, location.timezone),
       endFormatted: formatTimeInZone(dhuhrDate, location.timezone),
-      note: 'Güneşin tam tepe noktasında olduğu öğle öncesi ~45 dakikalık vakittir; farz ve nafile kılınmaz.',
+      note: kerahatText.istivaNote,
     },
     {
       id: 'isfirar',
-      label: 'Akşam Öncesi (İsfirâr)',
-      subtitle: 'Gurub Öncesi',
+      label: kerahatText.isfirarLabel,
+      subtitle: kerahatText.isfirarSub,
       startDate: isfirarStart,
       endDate: maghribDate,
       startFormatted: formatTimeInZone(isfirarStart, location.timezone),
       endFormatted: formatTimeInZone(maghribDate, location.timezone),
-      note: 'Güneşin batmaya yüz tuttuğu son ~45 dakikadır; yalnızca o günün kılınmamış ikindi farzı eda edilebilir.',
+      note: kerahatText.isfirarNote,
     },
   ];
 
@@ -400,8 +747,8 @@ export function calculateDailySchedule(
 
   return {
     date: localCalendarDate,
-    gregorianDate: formatGregorianDate(targetDate, location.timezone),
-    hijriDate: formatHijriDate(targetDate, location.timezone),
+    gregorianDate: formatGregorianDate(targetDate, location.timezone, lang),
+    hijriDate: formatHijriDate(targetDate, location.timezone, lang),
     prayers: entries,
     sunnah: {
       middleOfTheNight: formatTimeInZone(
@@ -420,7 +767,7 @@ export function calculateDailySchedule(
     },
     kerahatWindows,
     qiblaAngle,
-    qiblaDirectionLabel: getCompassDirectionLabel(qiblaAngle),
+    qiblaDirectionLabel: getCompassDirectionLabel(qiblaAngle, lang),
     distanceToMeccaKm,
   };
 }
@@ -469,19 +816,21 @@ export function getNextPrayerStatus(
   now: Date,
   methodId: CalculationMethodId,
   madhabId: MadhabId,
-  temkinOffsets?: Partial<TemkinOffsets>
+  temkinOffsets?: Partial<TemkinOffsets>,
+  lang: AppLanguage = 'tr'
 ): NextPrayerStatus {
   const todaySchedule = calculateDailySchedule(
     location,
     now,
     methodId,
     madhabId,
-    temkinOffsets
+    temkinOffsets,
+    lang
   );
   const prayers = todaySchedule.prayers;
   const nowMs = now.getTime();
 
-  let nextIdx = prayers.findIndex((p) => p.date.getTime() > nowMs);
+  const nextIdx = prayers.findIndex((p) => p.date.getTime() > nowMs);
 
   let currentPrayer: PrayerTimeEntry | null = null;
   let nextPrayer: PrayerTimeEntry;
@@ -496,7 +845,8 @@ export function getNextPrayerStatus(
       tomorrow,
       methodId,
       madhabId,
-      temkinOffsets
+      temkinOffsets,
+      lang
     );
     currentPrayer = prayers[prayers.length - 1];
     nextPrayer = tomorrowSchedule.prayers[0];
@@ -510,7 +860,8 @@ export function getNextPrayerStatus(
       yesterday,
       methodId,
       madhabId,
-      temkinOffsets
+      temkinOffsets,
+      lang
     );
     currentPrayer = yesterdaySchedule.prayers[yesterdaySchedule.prayers.length - 1];
     nextPrayer = prayers[0];
@@ -551,13 +902,14 @@ export function generateMonthlySchedule(
   daysCount: number,
   methodId: CalculationMethodId,
   madhabId: MadhabId,
-  temkinOffsets?: Partial<TemkinOffsets>
+  temkinOffsets?: Partial<TemkinOffsets>,
+  lang: AppLanguage = 'tr'
 ): DailyPrayerSchedule[] {
   const list: DailyPrayerSchedule[] = [];
   for (let i = 0; i < daysCount; i++) {
     const d = new Date(startDate.getTime() + i * 24 * 60 * 60 * 1000);
     list.push(
-      calculateDailySchedule(location, d, methodId, madhabId, temkinOffsets)
+      calculateDailySchedule(location, d, methodId, madhabId, temkinOffsets, lang)
     );
   }
   return list;

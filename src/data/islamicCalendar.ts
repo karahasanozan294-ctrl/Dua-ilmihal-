@@ -1,3 +1,5 @@
+import { AppLanguage, getLanguageMeta } from '../i18n/languages';
+
 export type IslamicEventCategory = 'kandil' | 'bayram' | 'hicri';
 
 export interface IslamicCalendarEvent {
@@ -18,6 +20,7 @@ export interface HijriParts {
   month: number; // 1-12
   day: number; // 1-30
   monthNameTr: string;
+  monthName: string;
 }
 
 export interface HijriMonthDetail {
@@ -59,6 +62,67 @@ export const HIJRI_MONTH_NAMES_TR = [
   'Zilkade',
   'Zilhicce',
 ];
+
+export const HIJRI_MONTH_NAMES_BY_LANG: Record<string, string[]> = {
+  tr: HIJRI_MONTH_NAMES_TR,
+  en: [
+    'Muharram',
+    'Safar',
+    'Rabi al-Awwal',
+    'Rabi al-Thani',
+    'Jumada al-Ula',
+    'Jumada al-Akhirah',
+    'Rajab',
+    'Shaban',
+    'Ramadan',
+    'Shawwal',
+    'Dhul Qadah',
+    'Dhul Hijjah',
+  ],
+  ar: [
+    'محرم',
+    'صفر',
+    'ربيع الأول',
+    'ربيع الآخر',
+    'جمادى الأولى',
+    'جمادى الآخرة',
+    'رجب',
+    'شعبان',
+    'رمضان',
+    'شوال',
+    'ذو القعدة',
+    'ذو الحجة',
+  ],
+  ru: [
+    'Мухаррам',
+    'Сафар',
+    'Раби аль-Авваль',
+    'Раби ас-Сани',
+    'Джумада аль-Уля',
+    'Джумада ас-Сани',
+    'Раджаб',
+    'Шабан',
+    'Рамадан',
+    'Шавваль',
+    'Зуль-Када',
+    'Зуль-Хиджа',
+  ],
+};
+
+export function getLocalizedHijriMonthName(
+  month: number,
+  lang: AppLanguage = 'tr'
+): string {
+  const idx = Math.max(0, Math.min(11, month - 1));
+  if (lang === 'tr' || lang === 'az') return HIJRI_MONTH_NAMES_TR[idx];
+  if (lang === 'ar' || lang === 'ur') return HIJRI_MONTH_NAMES_BY_LANG.ar[idx];
+  if (lang === 'ru' || lang === 'uz') {
+    return lang === 'ru'
+      ? HIJRI_MONTH_NAMES_BY_LANG.ru[idx]
+      : HIJRI_MONTH_NAMES_BY_LANG.en[idx];
+  }
+  return HIJRI_MONTH_NAMES_BY_LANG.en[idx];
+}
 
 export const HIJRI_MONTH_DETAILS: HijriMonthDetail[] = [
   {
@@ -212,7 +276,10 @@ function getDiyanetCalibratedHijri(
   return null;
 }
 
-export function getHijriParts(date: Date): HijriParts {
+export function getHijriParts(
+  date: Date,
+  lang: AppLanguage = 'tr'
+): HijriParts {
   const calibrated = getDiyanetCalibratedHijri(date);
   let year: number;
   let month: number;
@@ -231,17 +298,31 @@ export function getHijriParts(date: Date): HijriParts {
 
   const monthNameTr =
     HIJRI_MONTH_NAMES_TR[Math.max(0, Math.min(11, month - 1))] ?? 'Muharrem';
+  const monthName = getLocalizedHijriMonthName(month, lang);
 
-  return { year, month, day, monthNameTr };
+  return { year, month, day, monthNameTr, monthName };
 }
 
-export function formatGregorianShort(date: Date): string {
-  return new Intl.DateTimeFormat('tr-TR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    weekday: 'long',
-  }).format(date);
+export function formatGregorianShort(
+  date: Date,
+  lang: AppLanguage = 'tr'
+): string {
+  const locale = getLanguageMeta(lang).bcp47;
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      weekday: 'long',
+    }).format(date);
+  } catch {
+    return new Intl.DateTimeFormat('en-US', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      weekday: 'long',
+    }).format(date);
+  }
 }
 
 function daysBetweenCalendarDates(from: Date, to: Date): number {
@@ -252,16 +333,33 @@ function daysBetweenCalendarDates(from: Date, to: Date): number {
 
 export function getSunnahDayInfo(
   date: Date,
-  hijri: HijriParts = getHijriParts(date)
+  hijri: HijriParts = getHijriParts(date),
+  lang: AppLanguage = 'tr'
 ): SunnahDayInfo {
   const dow = date.getDay(); // 0 Sun, 1 Mon, ..., 4 Thu, 5 Fri
   const isFriday = dow === 5;
   const isMondayOrThursday = dow === 1 || dow === 4;
+  const isAr = lang === 'ar' || lang === 'ur';
+  const isRu = lang === 'ru';
+  const isTr = lang === 'tr';
+
   const weekdayFastingLabel =
     dow === 1
-      ? 'Pazartesi Sünnet Orucu'
+      ? isTr
+        ? 'Pazartesi Sünnet Orucu'
+        : isAr
+          ? 'صيام الاثنين المسنون'
+          : isRu
+            ? 'Сунна-пост в понедельник'
+            : 'Monday Sunnah Fast'
       : dow === 4
-        ? 'Perşembe Sünnet Orucu'
+        ? isTr
+          ? 'Perşembe Sünnet Orucu'
+          : isAr
+            ? 'صيام الخميس المسنون'
+            : isRu
+              ? 'Сунна-пост в четверг'
+              : 'Thursday Sunnah Fast'
         : null;
 
   const isFastingProhibited =
@@ -287,44 +385,160 @@ export function getSunnahDayInfo(
     ((1 - Math.cos(2 * Math.PI * lunarCycleFraction)) / 2) * 100
   );
 
-  let lunarPhaseLabel = 'Hilal';
+  let lunarPhaseLabel = isTr ? 'Hilal' : isAr ? 'هلال' : isRu ? 'Полумесяц' : 'Crescent';
   if (hijri.day <= 2 || hijri.day >= 29) {
-    lunarPhaseLabel = 'Yeni Ay / Hilal';
+    lunarPhaseLabel = isTr
+      ? 'Yeni Ay / Hilal'
+      : isAr
+        ? 'محاق / هلال جديد'
+        : isRu
+          ? 'Новолуние / Хиляль'
+          : 'New Moon / Crescent';
   } else if (hijri.day <= 6) {
-    lunarPhaseLabel = 'Büyüyen Hilal';
+    lunarPhaseLabel = isTr
+      ? 'Büyüyen Hilal'
+      : isAr
+        ? 'هلال متزايد'
+        : isRu
+          ? 'Растущий серп'
+          : 'Waxing Crescent';
   } else if (hijri.day <= 9) {
-    lunarPhaseLabel = 'İlk Dördün';
+    lunarPhaseLabel = isTr
+      ? 'İlk Dördün'
+      : isAr
+        ? 'التربيع الأول'
+        : isRu
+          ? 'Первая четверть'
+          : 'First Quarter';
   } else if (hijri.day <= 12) {
-    lunarPhaseLabel = 'Şişkin Ay';
+    lunarPhaseLabel = isTr
+      ? 'Şişkin Ay'
+      : isAr
+        ? 'أحدب متزايد'
+        : isRu
+          ? 'Прибывающая луна'
+          : 'Waxing Gibbous';
   } else if (hijri.day <= 16) {
-    lunarPhaseLabel = 'Dolunay (Bedir)';
+    lunarPhaseLabel = isTr
+      ? 'Dolunay (Bedir)'
+      : isAr
+        ? 'بدر'
+        : isRu
+          ? 'Полнолуние'
+          : 'Full Moon (Badr)';
   } else if (hijri.day <= 20) {
-    lunarPhaseLabel = 'Dolunay Sonrası';
+    lunarPhaseLabel = isTr
+      ? 'Dolunay Sonrası'
+      : isAr
+        ? 'أحدب متناقص'
+        : isRu
+          ? 'Убывающая луна'
+          : 'Waning Gibbous';
   } else if (hijri.day <= 23) {
-    lunarPhaseLabel = 'Son Dördün';
+    lunarPhaseLabel = isTr
+      ? 'Son Dördün'
+      : isAr
+        ? 'التربيع الأخير'
+        : isRu
+          ? 'Последняя четверть'
+          : 'Last Quarter';
   } else {
-    lunarPhaseLabel = 'Azalan Hilal';
+    lunarPhaseLabel = isTr
+      ? 'Azalan Hilal'
+      : isAr
+        ? 'هلال متناقص'
+        : isRu
+          ? 'Убывающий серп'
+          : 'Waning Crescent';
   }
 
   const highlights: string[] = [];
-  if (isFriday) highlights.push('Cuma Günü (Kehf Suresi & Salavat)');
+  if (isFriday) {
+    highlights.push(
+      isTr
+        ? 'Cuma Günü (Kehf Suresi & Salavat)'
+        : isAr
+          ? 'يوم الجمعة (سورة الكهف والصلاة على النبي)'
+          : isRu
+            ? 'Пятница (Сура аль-Кахф и Салават)'
+            : 'Friday (Surah Al-Kahf & Salawat)'
+    );
+  }
   if (isFastingProhibited) {
-    highlights.push('Bayram Günü (Oruç tutulmaz)');
+    highlights.push(
+      isTr
+        ? 'Bayram Günü (Oruç tutulmaz)'
+        : isAr
+          ? 'يوم عيد (يحرم صيامه)'
+          : isRu
+            ? 'Праздничный день (пост запрещён)'
+            : 'Eid Day (Fasting prohibited)'
+    );
   } else {
-    if (isAyyamAlBid) highlights.push('Eyyâm-ı Bîyz (Dolunay Sünnet Orucu)');
+    if (isAyyamAlBid) {
+      highlights.push(
+        isTr
+          ? 'Eyyâm-ı Bîyz (Dolunay Sünnet Orucu)'
+          : isAr
+            ? 'الأيام البيض (صيام مستحب)'
+            : isRu
+              ? 'Белые дни (сунна-пост 13–15 числа)'
+              : 'Ayyam al-Bid (White Days Sunnah Fast)'
+      );
+    }
     if (weekdayFastingLabel) highlights.push(weekdayFastingLabel);
-    if (isAshuraWindow) highlights.push('Muharrem / Aşure Orucu Dönemi');
+    if (isAshuraWindow) {
+      highlights.push(
+        isTr
+          ? 'Muharrem / Aşure Orucu Dönemi'
+          : isAr
+            ? 'أيام عاشوراء'
+            : isRu
+              ? 'Дни Ашуры в Мухарраме'
+              : 'Muharram / Ashura Fasting Days'
+      );
+    }
     if (isDhulHijjahFirstNine) {
       highlights.push(
         hijri.day === 9
-          ? 'Arife Günü (Teşrik Tekbiri & Oruç)'
-          : 'Zilhicce İlk 9 Gün'
+          ? isTr
+            ? 'Arife Günü (Teşrik Tekbiri & Oruç)'
+            : isAr
+              ? 'يوم عرفة (صيام وتكبير)'
+              : isRu
+                ? 'День Арафа (пост и такбир)'
+                : 'Day of Arafah (Fasting & Takbir)'
+          : isTr
+            ? 'Zilhicce İlk 9 Gün'
+            : isAr
+              ? 'العشر الأوائل من ذي الحجة'
+              : isRu
+                ? 'Первые 9 дней Зуль-Хиджи'
+                : 'First 9 Days of Dhul Hijjah'
       );
     }
-    if (isShawwalSixWindow) highlights.push('Şevval 6 Gün Orucu Dönemi');
+    if (isShawwalSixWindow) {
+      highlights.push(
+        isTr
+          ? 'Şevval 6 Gün Orucu Dönemi'
+          : isAr
+            ? 'ستة من شوال'
+            : isRu
+              ? 'Шесть дней поста Шавваля'
+              : 'Six Days of Shawwal Window'
+      );
+    }
   }
   if (hijri.month === 12 && hijri.day >= 10 && hijri.day <= 13) {
-    highlights.push('Teşrik Tekbiri Günleri');
+    highlights.push(
+      isTr
+        ? 'Teşrik Tekbiri Günleri'
+        : isAr
+          ? 'أيام التشريق والتكبير'
+          : isRu
+            ? 'Дни Ташрика'
+            : 'Days of Tashriq (Takbir)'
+    );
   }
 
   return {
@@ -550,9 +764,362 @@ const FIXED_HIJRI_EVENTS: EventTemplate[] = [
   },
 ];
 
+const EVENT_TRANSLATIONS: Record<
+  string,
+  Partial<
+    Record<
+      'en' | 'ar' | 'ru',
+      { title: string; categoryLabel?: string; description: string; worshipGuide: string }
+    >
+  >
+> = {
+  'hicri-yilbasi': {
+    en: {
+      title: 'Islamic New Year',
+      description: '1 Muharram — First day of the Hijri lunar year and the sacred month of Muharram.',
+      worshipGuide: 'Offer prayers for a blessed new year, reflect on deeds, and observe extra devotion.',
+    },
+    ar: {
+      title: 'رأس السنة الهجرية',
+      description: '1 محرم — بداية العام الهجري القمري وأول أيام شهر الله المحرم.',
+      worshipGuide: 'يُستحب الدعاء بالخير والبركة في العام الجديد والإكثار من الطاعات.',
+    },
+    ru: {
+      title: 'Исламский Новый год',
+      description: '1 Мухаррама — первый день нового года по хиджре и священного месяца Мухаррам.',
+      worshipGuide: 'Чтение молитв о благословении в новом году, подведение итогов и благие дела.',
+    },
+  },
+  'asure-gunu': {
+    en: {
+      title: 'Day of Ashura',
+      description: '10 Muharram — The blessed day of Ashura symbolizing gratitude, deliverance, and sharing.',
+      worshipGuide: 'Fasting on 9–10 or 10–11 Muharram is Sunnah; share generosity with family and those in need.',
+    },
+    ar: {
+      title: 'يوم عاشوراء',
+      description: '10 محرم — يوم شكر ونجاة وتكافل وإحسان.',
+      worshipGuide: 'يُسن صيام اليوم العاشر مع التاسع أو الحادي عشر والتوسعة على الأهل والفقراء.',
+    },
+    ru: {
+      title: 'День Ашура',
+      description: '10 Мухаррама — благословенный день благодарности, спасения и милосердия.',
+      worshipGuide: 'Сунной является пост 9–10 или 10–11 Мухаррама, проявление щедрости и милостыня.',
+    },
+  },
+  'mevlid-kandili': {
+    en: {
+      title: 'Mawlid al-Nabi',
+      description: '12 Rabi al-Awwal night — Commemorating the birth of Prophet Muhammad (peace be upon him).',
+      worshipGuide: 'Increase Salawat upon the Prophet, recite the Quran, and study his noble character.',
+    },
+    ar: {
+      title: 'ذكرى المولد النبوي الشريف',
+      description: '12 ربيع الأول — ذكرى مولد خاتم الأنبياء سيدنا محمد صلى الله عليه وسلم.',
+      worshipGuide: 'الإكثار من الصلاة على النبي وقراءة القرآن والسيرة النبوية العطرة.',
+    },
+    ru: {
+      title: 'Мавлид ан-Наби',
+      description: 'Ночь 12 Раби аль-Авваль — память о рождении Пророка Мухаммада (мир ему).',
+      worshipGuide: 'Чтение салаватов, Корана и изучение благородного нрава Посланника Аллаха.',
+    },
+  },
+  'uc-aylar-baslangic': {
+    en: {
+      title: 'Start of the Three Sacred Months',
+      description: '1 Rajab — First day of the spiritual season leading through Rajab, Shaban, and Ramadan.',
+      worshipGuide: 'Recite: "O Allah, bless us in Rajab and Shaban and let us reach Ramadan."',
+    },
+    ar: {
+      title: 'بداية الأشهر الحرم (رجب)',
+      description: '1 رجب — بداية شهر رجب وموسم الاستعداد الروحي لرمضان.',
+      worshipGuide: 'الدعاء: اللهم بارك لنا في رجب وشعبان وبلغنا رمضان.',
+    },
+    ru: {
+      title: 'Начало трёх священных месяцев',
+      description: '1 Раджаба — начало духовного сезона подготовки к Рамадану.',
+      worshipGuide: 'Мольба: «О Аллах, благослови нам Раджаб и Шабан и дай нам достичь Рамадана».',
+    },
+  },
+  'regaip': {
+    en: {
+      title: 'Laylat al-Raghaib',
+      description: 'First Friday night of Rajab — Night of mercy, longing, and heartfelt supplication.',
+      worshipGuide: 'Renew spiritual focus with repentance, istighfar, Quran recitation, and Salawat.',
+    },
+    ar: {
+      title: 'ليلة الرغائب',
+      description: 'أول ليلة جمعة من شهر رجب — ليلة الدعاء والاستغفار والطاعة.',
+      worshipGuide: 'إحياء الليل بالصلاة والاستغفار وتلاوة القرآن والصلاة على النبي.',
+    },
+    ru: {
+      title: 'Ночь Рагаиб',
+      description: 'Первая пятничная ночь месяца Раджаб — ночь милости и искренней мольбы.',
+      worshipGuide: 'Покаяние, истигфар, чтение Корана и салаваты.',
+    },
+  },
+  'mirac-kandili': {
+    en: {
+      title: 'Isra and Miraj Night',
+      description: '27 Rajab night — Commemorating the Night Journey and Ascension when the five daily prayers were prescribed.',
+      worshipGuide: 'Observe voluntary prayers, recite the final two verses of Surah Al-Baqarah, and seek forgiveness.',
+    },
+    ar: {
+      title: 'ليلة الإسراء والمعراج',
+      description: '27 رجب — ليلة المعجزة النبوية وفرض الصلوات الخمس.',
+      worshipGuide: 'إحياء الليل بالصلاة وقراءة أواخر سورة البقرة والدعاء.',
+    },
+    ru: {
+      title: 'Ночь Мирадж (Исра и Мирадж)',
+      description: 'Ночь 27 Раджаба — чудесное ночное путешествие и вознесение Пророка (мир ему).',
+      worshipGuide: 'Дополнительные намазы, чтение последних аятов суры аль-Бакара и покаяние.',
+    },
+  },
+  'berat-kandili': {
+    en: {
+      title: 'Mid-Shaban Night (Laylat al-Baraat)',
+      description: '15 Shaban night — Herald of Ramadan, a night of mercy, forgiveness, and spiritual renewal.',
+      worshipGuide: 'Spend the night in supplication, istighfar, and Quran; fasting the next day is also commended.',
+    },
+    ar: {
+      title: 'ليلة النصف من شعبان',
+      description: '15 شعبان — ليلة مباركة للمغفرة والرحمة والاستعداد لرمضان.',
+      worshipGuide: 'الإكثار من الدعاء والاستغفار وتلاوة القرآن وصيام يوم الخامس عشر.',
+    },
+    ru: {
+      title: 'Ночь Бараат',
+      description: 'Ночь 15 Шабана — предвестница Рамадана, ночь прощения и милости.',
+      worshipGuide: 'Посвятить ночь молитвам, истигфару и чтению Корана.',
+    },
+  },
+  'ramazan-baslangic': {
+    en: {
+      title: 'First Day of Ramadan',
+      description: '1 Ramadan — First day of the blessed month of fasting, Quran, and mercy.',
+      worshipGuide: 'Begin Tarawih prayers, Suhoor, and daily Quran recitation schedules.',
+    },
+    ar: {
+      title: 'أول أيام شهر رمضان المبارك',
+      description: '1 رمضان — غرة شهر الصيام والقرآن والرحمة والمغفرة.',
+      worshipGuide: 'البدء بصلاة التراويح والسحور وتلاوة القرآن الكريم يومياً.',
+    },
+    ru: {
+      title: 'Начало месяца Рамадан',
+      description: '1 Рамадана — первый день священного месяца поста, Корана и милости.',
+      worshipGuide: 'Начало намаза таравих, сухура и ежедневного чтения Корана.',
+    },
+  },
+  'kadir-gecesi': {
+    en: {
+      title: 'Laylat al-Qadr (Night of Power)',
+      description: '27 Ramadan night — Better than a thousand months; the night the Holy Quran was revealed.',
+      worshipGuide: 'Recite frequently: "Allahumma innaka afuwwun tuhibbul afwa fafu anni" and worship deeply.',
+    },
+    ar: {
+      title: 'ليلة القدر المباركة',
+      description: '27 رمضان — ليلة خير من ألف شهر أُنزل فيها القرآن الكريم.',
+      worshipGuide: 'الإكثار من الدعاء: اللهم إنك عفو تحب العفو فاعف عني، وقيام الليل.',
+    },
+    ru: {
+      title: 'Ночь Кадр (Ляйлятуль-Кадр)',
+      description: 'Ночь 27 Рамадана — Ночь Предопределения, лучшая чем тысяча месяцев.',
+      worshipGuide: 'Часто произносить дуа о прощении и проводить ночь в поклонении.',
+    },
+  },
+  'ramazan-arife': {
+    en: {
+      title: 'Eve of Eid al-Fitr',
+      description: 'Last day of Ramadan — Preparation for Eid and completion of Zakat al-Fitr.',
+      worshipGuide: 'Ensure Fitr charity is distributed before Eid prayer and prepare with gratitude.',
+    },
+    ar: {
+      title: 'وقفة عيد الفطر',
+      description: 'آخر يوم من شهر رمضان المبارك والاستعداد للعيد.',
+      worshipGuide: 'إتمام الصيام وإخراج زكاة الفطر قبل صلاة العيد والتكبير.',
+    },
+    ru: {
+      title: 'Канун Ураза-байрама',
+      description: 'Последний день Рамадана — подготовка к празднику и выплата фитр-садака.',
+      worshipGuide: 'Завершить пост и выплатить закят аль-фитр до праздничного намаза.',
+    },
+  },
+  'ramazan-bayrami-1': {
+    en: {
+      title: 'Eid al-Fitr (Day 1)',
+      description: '1 Shawwal — First day of Eid al-Fitr celebrating the completion of Ramadan fasting.',
+      worshipGuide: 'Perform Eid prayer after Zakat al-Fitr; fasting is prohibited on Eid day.',
+    },
+    ar: {
+      title: 'عيد الفطر المبارك (اليوم الأول)',
+      description: '1 شوال — أول أيام عيد الفطر السعيد بعد إتمام صيام رمضان.',
+      worshipGuide: 'أداء صلاة العيد وصلة الرحم، ويحرم الصيام في يوم العيد.',
+    },
+    ru: {
+      title: 'Ид аль-Фитр / Ураза-байрам (День 1)',
+      description: '1 Шавваля — первый день праздника разговения после месяца Рамадан.',
+      worshipGuide: 'Праздничный намаз, поздравления и угощения; пост в этот день запрещён.',
+    },
+  },
+  'ramazan-bayrami-2': {
+    en: {
+      title: 'Eid al-Fitr (Day 2)',
+      description: '2 Shawwal — Day of visiting family, neighbors, and sharing joy.',
+      worshipGuide: 'Strengthen family ties and optionally begin the six days of Shawwal fasting.',
+    },
+    ar: {
+      title: 'عيد الفطر المبارك (اليوم الثاني)',
+      description: '2 شوال — يوم صلة الرحم والتزاور ونشر البهجة.',
+      worshipGuide: 'صلة الرحم ويجوز البدء بصيام الست من شوال.',
+    },
+    ru: {
+      title: 'Ид аль-Фитр / Ураза-байрам (День 2)',
+      description: '2 Шавваля — день посещения родных и укрепления братства.',
+      worshipGuide: 'Поддержание родственных связей; можно начинать 6-дневный пост Шавваля.',
+    },
+  },
+  'ramazan-bayrami-3': {
+    en: {
+      title: 'Eid al-Fitr (Day 3)',
+      description: '3 Shawwal — Third day of Eid al-Fitr celebrations.',
+      worshipGuide: 'Continue charity, hospitality, and joyful remembrance.',
+    },
+    ar: {
+      title: 'عيد الفطر المبارك (اليوم الثالث)',
+      description: '3 شوال — ثالث أيام عيد الفطر المبارك.',
+      worshipGuide: 'مواصلة الخير والإحسان وصلة الأرحام.',
+    },
+    ru: {
+      title: 'Ид аль-Фитр / Ураза-байрам (День 3)',
+      description: '3 Шавваля — третий день праздника Ураза-байрам.',
+      worshipGuide: 'Укрепление братства и продолжение благотворительности.',
+    },
+  },
+  'kurban-arife': {
+    en: {
+      title: 'Day of Arafah (Eid al-Adha Eve)',
+      description: '9 Dhul Hijjah — Blessed Day of Arafah when pilgrims stand in devotion at Arafat.',
+      worshipGuide: 'Takbir al-Tashriq begins at Fajr; fasting on the Day of Arafah (for non-pilgrims) carries immense reward.',
+    },
+    ar: {
+      title: 'يوم عرفة',
+      description: '9 ذو الحجة — أعظم أيام السنة ووقوف الحجاج بعرفات.',
+      worshipGuide: 'بدء تكبيرات التشريق من فجر عرفة، ويُسن صيامه لغير الحاج.',
+    },
+    ru: {
+      title: 'День Арафа',
+      description: '9 Зуль-Хиджи — великий день стояния паломников на горе Арафат.',
+      worshipGuide: 'С утреннего намаза начинаются такбиры Ташрика; пост в этот день обладает огромной наградой.',
+    },
+  },
+  'kurban-bayrami-1': {
+    en: {
+      title: 'Eid al-Adha (Day 1)',
+      description: '10 Dhul Hijjah — First day of the Festival of Sacrifice commemorating devotion and charity.',
+      worshipGuide: 'Offer Eid prayer, perform Qurban/Udhiyah sacrifice, recite Takbir; fasting is prohibited.',
+    },
+    ar: {
+      title: 'عيد الأضحى المبارك (اليوم الأول)',
+      description: '10 ذو الحجة — يوم النحر وأول أيام عيد الأضحى.',
+      worshipGuide: 'صلاة العيد والأضحية وتكبيرات التشريق وصلة الأرحام.',
+    },
+    ru: {
+      title: 'Ид аль-Адха / Курбан-байрам (День 1)',
+      description: '10 Зуль-Хиджи — первый день праздника жертвоприношения.',
+      worshipGuide: 'Праздничный намаз, обряд жертвоприношения и такбиры Ташрика; пост запрещён.',
+    },
+  },
+  'kurban-bayrami-2': {
+    en: {
+      title: 'Eid al-Adha (Day 2)',
+      description: '11 Dhul Hijjah — Second day of Eid al-Adha and Tashriq days.',
+      worshipGuide: 'Recite Takbir al-Tashriq after obligatory prayers and share with those in need.',
+    },
+    ar: {
+      title: 'عيد الأضحى المبارك (اليوم الثاني)',
+      description: '11 ذو الحجة — أول أيام التشريق وثاني أيام العيد.',
+      worshipGuide: 'التكبير دبر الصلوات المفروضة وتوزيع الأضاحي.',
+    },
+    ru: {
+      title: 'Ид аль-Адха / Курбан-байрам (День 2)',
+      description: '11 Зуль-Хиджи — второй день Курбан-байрама и дни Ташрика.',
+      worshipGuide: 'Чтение такбира Ташрик после обязательных намазов и раздача мяса.',
+    },
+  },
+  'kurban-bayrami-3': {
+    en: {
+      title: 'Eid al-Adha (Day 3)',
+      description: '12 Dhul Hijjah — Third day of Eid al-Adha.',
+      worshipGuide: 'Continue Takbir al-Tashriq after obligatory prayers and Udhiyah distribution until sunset.',
+    },
+    ar: {
+      title: 'عيد الأضحى المبارك (اليوم الثالث)',
+      description: '12 ذو الحجة — ثاني أيام التشريق وثالث أيام العيد.',
+      worshipGuide: 'مواصلة التكبير بعد الصلوات المفروضة وتفقد الفقراء.',
+    },
+    ru: {
+      title: 'Ид аль-Адха / Курбан-байрам (День 3)',
+      description: '12 Зуль-Хиджи — третий день праздника Курбан-байрам.',
+      worshipGuide: 'Чтение такбира Ташрик и завершение жертвоприношения до заката.',
+    },
+  },
+  'kurban-bayrami-4': {
+    en: {
+      title: 'Eid al-Adha (Day 4)',
+      description: '13 Dhul Hijjah — Fourth day of Eid al-Adha and final day of Tashriq.',
+      worshipGuide: 'Takbir al-Tashriq concludes after the Asr obligatory prayer.',
+    },
+    ar: {
+      title: 'عيد الأضحى المبارك (اليوم الرابع)',
+      description: '13 ذو الحجة — آخر أيام التشريق ورابع أيام العيد.',
+      worshipGuide: 'تنتهي تكبيرات التشريق دبر صلاة العصر.',
+    },
+    ru: {
+      title: 'Ид аль-Адха / Курбан-байрам (День 4)',
+      description: '13 Зуль-Хиджи — четвёртый день праздника и завершение дней Ташрика.',
+      worshipGuide: 'Такбир Ташрик завершается после обязательного намаза аср.',
+    },
+  },
+};
+
+function localizeEventText(
+  id: string,
+  category: IslamicEventCategory,
+  fallbackTitle: string,
+  fallbackCategoryLabel: string,
+  fallbackDescription: string,
+  fallbackGuide: string,
+  lang: AppLanguage
+) {
+  if (lang === 'tr') {
+    return {
+      title: fallbackTitle,
+      categoryLabel: fallbackCategoryLabel,
+      description: fallbackDescription,
+      worshipGuide: fallbackGuide,
+    };
+  }
+  const bucket: 'en' | 'ar' | 'ru' =
+    lang === 'ar' || lang === 'ur' ? 'ar' : lang === 'ru' ? 'ru' : 'en';
+  const entry = EVENT_TRANSLATIONS[id]?.[bucket] ?? EVENT_TRANSLATIONS[id]?.en;
+
+  const catLabels: Record<'en' | 'ar' | 'ru', Record<IslamicEventCategory, string>> = {
+    en: { kandil: 'Blessed Night', bayram: 'Eid / Festival', hicri: 'Hijri Date' },
+    ar: { kandil: 'ليلة مباركة', bayram: 'عيد إسلامي', hicri: 'مناسبة هجرية' },
+    ru: { kandil: 'Благословенная ночь', bayram: 'Праздник Ид', hicri: 'Памятная дата' },
+  };
+
+  return {
+    title: entry?.title ?? fallbackTitle,
+    categoryLabel: catLabels[bucket][category],
+    description: entry?.description ?? fallbackDescription,
+    worshipGuide: entry?.worshipGuide ?? fallbackGuide,
+  };
+}
+
 export function getIslamicEventsForHijriYear(
   targetHijriYear: number,
-  referenceToday: Date = new Date()
+  referenceToday: Date = new Date(),
+  lang: AppLanguage = 'tr'
 ): IslamicCalendarEvent[] {
   const hijriEpochMs = Date.UTC(622, 6, 19, 12, 0, 0);
   const approxStartMs =
@@ -574,25 +1141,32 @@ export function getIslamicEventsForHijriYear(
 
   for (let i = 0; i < totalScanDays; i++) {
     const d = new Date(scanStart.getTime() + i * 24 * 60 * 60 * 1000);
-    const hijri = getHijriParts(d);
+    const hijri = getHijriParts(d, lang);
     if (hijri.year !== targetHijriYear) continue;
 
     // Regaip Kandili: First Thursday (dayOfWeek === 4) in Rajab (month === 7)
     if (!foundRegaip && hijri.month === 7 && d.getDay() === 4) {
       foundRegaip = true;
+      const loc = localizeEventText(
+        'regaip',
+        'kandil',
+        'Regaip Kandili',
+        'Kandil Gecesi',
+        'Recep ayının ilk Perşembeyi Cumaya bağlayan gecesi; rahmet, rağbet ve dua gecesi.',
+        'Üç ayların ilk kandili olan bu gecede tövbe, istiğfar, Kur’an ve salavatlarla gönül dünyası tazelenir.',
+        lang
+      );
       events.push({
         id: `regaip-${targetHijriYear}`,
-        title: 'Regaip Kandili',
+        title: loc.title,
         category: 'kandil',
-        categoryLabel: 'Kandil Gecesi',
-        hijriDateText: `${hijri.day} ${hijri.monthNameTr} ${hijri.year}`,
+        categoryLabel: loc.categoryLabel,
+        hijriDateText: `${hijri.day} ${hijri.monthName} ${hijri.year}`,
         gregorianDate: d,
-        gregorianFormatted: formatGregorianShort(d),
+        gregorianFormatted: formatGregorianShort(d, lang),
         daysRemaining: daysBetweenCalendarDates(referenceToday, d),
-        description:
-          'Recep ayının ilk Perşembeyi Cumaya bağlayan gecesi; rahmet, rağbet ve dua gecesi.',
-        worshipGuide:
-          'Üç ayların ilk kandili olan bu gecede tövbe, istiğfar, Kur’an ve salavatlarla gönül dünyası tazelenir.',
+        description: loc.description,
+        worshipGuide: loc.worshipGuide,
       });
     }
 
@@ -602,41 +1176,59 @@ export function getIslamicEventsForHijriYear(
 
     for (const tpl of FIXED_HIJRI_EVENTS) {
       if (hijri.month === tpl.month && hijri.day === tpl.day) {
-        const hijriText = tpl.hijriNightLabel
-          ? `${hijri.day} ${hijri.monthNameTr} ${hijri.year} · ${tpl.hijriNightLabel}`
-          : `${hijri.day} ${hijri.monthNameTr} ${hijri.year}`;
+        const loc = localizeEventText(
+          tpl.id,
+          tpl.category,
+          tpl.title,
+          tpl.categoryLabel,
+          tpl.description,
+          tpl.worshipGuide,
+          lang
+        );
+        const hijriText =
+          lang === 'tr' && tpl.hijriNightLabel
+            ? `${hijri.day} ${hijri.monthName} ${hijri.year} · ${tpl.hijriNightLabel}`
+            : `${hijri.day} ${hijri.monthName} ${hijri.year}`;
         events.push({
           id: `${tpl.id}-${targetHijriYear}`,
-          title: tpl.title,
+          title: loc.title,
           category: tpl.category,
-          categoryLabel: tpl.categoryLabel,
+          categoryLabel: loc.categoryLabel,
           hijriDateText: hijriText,
           gregorianDate: d,
-          gregorianFormatted: formatGregorianShort(d),
+          gregorianFormatted: formatGregorianShort(d, lang),
           daysRemaining: daysBetweenCalendarDates(referenceToday, d),
-          description: tpl.description,
-          worshipGuide: tpl.worshipGuide,
+          description: loc.description,
+          worshipGuide: loc.worshipGuide,
         });
       }
     }
   }
 
   if (ramazanLastDay) {
+    const loc = localizeEventText(
+      'ramazan-arife',
+      'bayram',
+      'Ramazan Bayramı Arifesi',
+      'Bayram Günü',
+      'Ramazan ayının son günü; bayrama hazırlık ve arefe günü.',
+      'Son oruç tamamlanır, fitre verilmemişse ulaştırılır ve bayram temizliği/hazırlığı yapılır.',
+      lang
+    );
     events.push({
       id: `ramazan-arife-${targetHijriYear}`,
-      title: 'Ramazan Bayramı Arifesi',
+      title: loc.title,
       category: 'bayram',
-      categoryLabel: 'Bayram Günü',
-      hijriDateText: `${ramazanLastDay.hijri.day} ${ramazanLastDay.hijri.monthNameTr} ${ramazanLastDay.hijri.year}`,
+      categoryLabel: loc.categoryLabel,
+      hijriDateText: `${ramazanLastDay.hijri.day} ${ramazanLastDay.hijri.monthName} ${ramazanLastDay.hijri.year}`,
       gregorianDate: ramazanLastDay.date,
-      gregorianFormatted: formatGregorianShort(ramazanLastDay.date),
+      gregorianFormatted: formatGregorianShort(ramazanLastDay.date, lang),
       daysRemaining: daysBetweenCalendarDates(
         referenceToday,
         ramazanLastDay.date
       ),
-      description: 'Ramazan ayının son günü; bayrama hazırlık ve arefe günü.',
-      worshipGuide:
-        'Son oruç tamamlanır, fitre verilmemişse ulaştırılır ve bayram temizliği/hazırlığı yapılır.',
+      description: loc.description,
+      worshipGuide: loc.worshipGuide,
     });
   }
 
@@ -647,7 +1239,8 @@ export function getIslamicEventsForHijriYear(
 
 export function getIslamicEventsForGregorianYear(
   targetGregorianYear: number,
-  referenceToday: Date = new Date()
+  referenceToday: Date = new Date(),
+  lang: AppLanguage = 'tr'
 ): IslamicCalendarEvent[] {
   const approxHijriYear = Math.round((targetGregorianYear - 621.57) / 0.970224);
   const candidateHijriYears = [
@@ -659,7 +1252,7 @@ export function getIslamicEventsForGregorianYear(
 
   const byId = new Map<string, IslamicCalendarEvent>();
   for (const hYear of candidateHijriYears) {
-    for (const ev of getIslamicEventsForHijriYear(hYear, referenceToday)) {
+    for (const ev of getIslamicEventsForHijriYear(hYear, referenceToday, lang)) {
       if (ev.gregorianDate.getFullYear() === targetGregorianYear) {
         byId.set(ev.id, ev);
       }
@@ -726,12 +1319,13 @@ function getEventPriority(category: IslamicEventCategory): number {
 
 function buildEventLookupMap(
   centerHijriYear: number,
-  today: Date
+  today: Date,
+  lang: AppLanguage = 'tr'
 ): Map<string, IslamicCalendarEvent> {
   const eventsPool = [
-    ...getIslamicEventsForHijriYear(centerHijriYear - 1, today),
-    ...getIslamicEventsForHijriYear(centerHijriYear, today),
-    ...getIslamicEventsForHijriYear(centerHijriYear + 1, today),
+    ...getIslamicEventsForHijriYear(centerHijriYear - 1, today, lang),
+    ...getIslamicEventsForHijriYear(centerHijriYear, today, lang),
+    ...getIslamicEventsForHijriYear(centerHijriYear + 1, today, lang),
   ];
 
   const eventMap = new Map<string, IslamicCalendarEvent>();
@@ -751,7 +1345,8 @@ function buildEventLookupMap(
 export function buildGregorianHijriMonthGrid(
   year: number,
   monthZeroIndexed: number,
-  today: Date = new Date()
+  today: Date = new Date(),
+  lang: AppLanguage = 'tr'
 ): MonthCalendarDay[] {
   const firstOfMonth = new Date(year, monthZeroIndexed, 1, 12, 0, 0);
   const lastOfMonth = new Date(year, monthZeroIndexed + 1, 0, 12, 0, 0);
@@ -760,8 +1355,8 @@ export function buildGregorianHijriMonthGrid(
   const totalDaysInMonth = lastOfMonth.getDate();
   const totalCells = Math.ceil((startOffset + totalDaysInMonth) / 7) * 7;
 
-  const currentHijriYear = getHijriParts(firstOfMonth).year;
-  const eventMap = buildEventLookupMap(currentHijriYear, today);
+  const currentHijriYear = getHijriParts(firstOfMonth, lang).year;
+  const eventMap = buildEventLookupMap(currentHijriYear, today, lang);
   const todayKey = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
 
   const cells: MonthCalendarDay[] = [];
@@ -775,7 +1370,7 @@ export function buildGregorianHijriMonthGrid(
       0
     );
     const key = `${cellDate.getFullYear()}-${cellDate.getMonth()}-${cellDate.getDate()}`;
-    const hijri = getHijriParts(cellDate);
+    const hijri = getHijriParts(cellDate, lang);
     cells.push({
       date: cellDate,
       gregorianDay: cellDate.getDate(),
@@ -783,7 +1378,7 @@ export function buildGregorianHijriMonthGrid(
       isCurrentMonth: cellDate.getMonth() === monthZeroIndexed,
       isToday: key === todayKey,
       event: eventMap.get(key),
-      sunnah: getSunnahDayInfo(cellDate, hijri),
+      sunnah: getSunnahDayInfo(cellDate, hijri, lang),
     });
   }
 
@@ -793,7 +1388,8 @@ export function buildGregorianHijriMonthGrid(
 export function buildHijriMonthGrid(
   hijriYear: number,
   hijriMonth: number,
-  today: Date = new Date()
+  today: Date = new Date(),
+  lang: AppLanguage = 'tr'
 ): { cells: MonthCalendarDay[]; gregorianSpan: string } {
   const firstDayDate =
     convertHijriToGregorian(hijriYear, hijriMonth, 1) ??
@@ -809,7 +1405,7 @@ export function buildHijriMonthGrid(
       0,
       0
     );
-    const h = getHijriParts(d);
+    const h = getHijriParts(d, lang);
     if (h.year === hijriYear && h.month === hijriMonth) {
       monthDates.push(d);
     } else if (i > 0) {
@@ -822,7 +1418,7 @@ export function buildHijriMonthGrid(
   const startOffset = (first.getDay() + 6) % 7;
   const totalCells = Math.ceil((startOffset + monthDates.length) / 7) * 7;
 
-  const eventMap = buildEventLookupMap(hijriYear, today);
+  const eventMap = buildEventLookupMap(hijriYear, today, lang);
   const todayKey = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
 
   const cells: MonthCalendarDay[] = [];
@@ -836,7 +1432,7 @@ export function buildHijriMonthGrid(
       0
     );
     const key = `${cellDate.getFullYear()}-${cellDate.getMonth()}-${cellDate.getDate()}`;
-    const hijri = getHijriParts(cellDate);
+    const hijri = getHijriParts(cellDate, lang);
     cells.push({
       date: cellDate,
       gregorianDay: cellDate.getDate(),
@@ -844,11 +1440,12 @@ export function buildHijriMonthGrid(
       isCurrentMonth: hijri.year === hijriYear && hijri.month === hijriMonth,
       isToday: key === todayKey,
       event: eventMap.get(key),
-      sunnah: getSunnahDayInfo(cellDate, hijri),
+      sunnah: getSunnahDayInfo(cellDate, hijri, lang),
     });
   }
 
-  const fmtMonthYear = new Intl.DateTimeFormat('tr-TR', {
+  const locale = getLanguageMeta(lang).bcp47;
+  const fmtMonthYear = new Intl.DateTimeFormat(locale, {
     month: 'long',
     year: 'numeric',
   });
@@ -873,10 +1470,12 @@ export interface AyyamAlBidGroup {
 
 export function getUpcomingAyyamAlBid(
   referenceToday: Date = new Date(),
-  monthsAhead: number = 3
+  monthsAhead: number = 3,
+  lang: AppLanguage = 'tr'
 ): AyyamAlBidGroup[] {
-  const startHijri = getHijriParts(referenceToday);
+  const startHijri = getHijriParts(referenceToday, lang);
   const groups: AyyamAlBidGroup[] = [];
+  const locale = getLanguageMeta(lang).bcp47;
 
   for (let i = 0; i < monthsAhead; i++) {
     let m = startHijri.month + i;
@@ -885,7 +1484,7 @@ export function getUpcomingAyyamAlBid(
       m -= 12;
       y += 1;
     }
-    const nameTr = HIJRI_MONTH_NAMES_TR[m - 1] ?? 'Muharrem';
+    const nameTr = getLocalizedHijriMonthName(m, lang);
     const days: AyyamAlBidGroup['days'] = [];
     for (const hDay of [13, 14, 15]) {
       const d = convertHijriToGregorian(y, m, hDay);
@@ -893,7 +1492,7 @@ export function getUpcomingAyyamAlBid(
         days.push({
           hijriDay: hDay,
           date: d,
-          formatted: new Intl.DateTimeFormat('tr-TR', {
+          formatted: new Intl.DateTimeFormat(locale, {
             day: 'numeric',
             month: 'long',
             weekday: 'short',
@@ -955,7 +1554,8 @@ export interface RamadanYearInfo {
 }
 
 export function getRamadanInfoForHijriYear(
-  hijriYear: number
+  hijriYear: number,
+  lang: AppLanguage = 'tr'
 ): RamadanYearInfo | null {
   const days = getHijriMonthDates(hijriYear, 9);
   if (days.length === 0) return null;
@@ -977,7 +1577,8 @@ export function getRamadanInfoForHijriYear(
       0
     );
 
-  const fmt = new Intl.DateTimeFormat('tr-TR', {
+  const locale = getLanguageMeta(lang).bcp47;
+  const fmt = new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

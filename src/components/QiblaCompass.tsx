@@ -6,6 +6,7 @@ import {
   RotateCcw,
   Smartphone,
 } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 import { DailyPrayerSchedule, LocationInfo } from '../types/prayer';
 
 interface QiblaCompassProps {
@@ -33,11 +34,18 @@ export function QiblaCompass({
   schedule,
   onOpenLocationModal,
 }: QiblaCompassProps) {
+  const { bcp47, dict, t } = useLanguage();
   const [sensorMode, setSensorMode] = useState<SensorMode>('manual');
   const [deviceHeading, setDeviceHeading] = useState<number>(0);
-  const [sensorStatusText, setSensorStatusText] = useState<string>(
-    'Masaüstünde manuel kadranı çevirebilir veya mobilde canlı pusula sensörünü başlatabilirsiniz.'
-  );
+  const [sensorStatusKey, setSensorStatusKey] = useState<
+    | 'defaultStatus'
+    | 'unsupportedStatus'
+    | 'liveGrantedStatus'
+    | 'deniedStatus'
+    | 'permErrorStatus'
+    | 'liveListeningStatus'
+    | 'resetStatus'
+  >('defaultStatus');
 
   const wasAlignedRef = useRef(false);
   const qiblaAngle = schedule.qiblaAngle;
@@ -96,9 +104,7 @@ export function QiblaCompass({
   const handleEnableSensor = async () => {
     if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) {
       setSensorMode('unsupported');
-      setSensorStatusText(
-        'Bu cihazda pusula sensörü bulunamadı. Aşağıdaki manuel kalibrasyon kadranını kullanabilirsiniz.'
-      );
+      setSensorStatusKey('unsupportedStatus');
       return;
     }
 
@@ -111,35 +117,25 @@ export function QiblaCompass({
         const res = await OrientationEvent.requestPermission();
         if (res === 'granted') {
           setSensorMode('live');
-          setSensorStatusText(
-            'Canlı pusula sensörü aktif. Cihazınızı yere paralel tutarak Kâbe simgesini üst oka hizalayın.'
-          );
+          setSensorStatusKey('liveGrantedStatus');
         } else {
           setSensorMode('denied');
-          setSensorStatusText(
-            'Hareket ve yön sensörü izni verilmedi. Manuel kalibrasyon ile devam edebilirsiniz.'
-          );
+          setSensorStatusKey('deniedStatus');
         }
       } catch {
         setSensorMode('denied');
-        setSensorStatusText(
-          'Sensör izni alınamadı. Tarayıcı veya cihaz ayarlarını kontrol edin.'
-        );
+        setSensorStatusKey('permErrorStatus');
       }
     } else {
       setSensorMode('live');
-      setSensorStatusText(
-        'Canlı sensör dinleniyor. Masaüstü cihazlarda sensör verisi gelmezse manuel kadranı kullanabilirsiniz.'
-      );
+      setSensorStatusKey('liveListeningStatus');
     }
   };
 
   const handleResetManual = () => {
     setSensorMode('manual');
     setDeviceHeading(0);
-    setSensorStatusText(
-      'Kuzey (0°) üst kenara hizalandı. Kıble ibresi gerçek coğrafi açıyı göstermektedir.'
-    );
+    setSensorStatusKey('resetStatus');
   };
 
   // Degree tick marks every 5 degrees
@@ -151,10 +147,13 @@ export function QiblaCompass({
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-divider pb-5 ">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
-              Kıble Yön Pusulası
+              {dict.qibla.title}
             </h1>
             <p className="mt-1 text-sm text-ink-secondary">
-              {location.name} ({location.country}) için küresel trigonometri ile hesaplanan hassas Kâbe yönü
+              {t('qibla.subtitle', {
+                location: location.name,
+                country: location.country,
+              })}
             </p>
           </div>
 
@@ -164,7 +163,7 @@ export function QiblaCompass({
             className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium text-ink hover:border-accent-text "
           >
             <MapPin className="h-3.5 w-3.5 text-accent-text" />
-            <span>Konumu Değiştir</span>
+            <span>{dict.qibla.changeLocation}</span>
           </button>
         </div>
 
@@ -180,7 +179,7 @@ export function QiblaCompass({
                     : 'text-ink-muted'
                 }`}
               >
-                {isAligned ? 'Kıble Hizası Doğrulandı' : 'Cihaz Ön Yönü'}
+                {isAligned ? dict.qibla.alignedLabel : dict.qibla.frontDirection}
               </span>
               <div
                 className={`h-3 w-0.5 transition-colors ${
@@ -196,7 +195,7 @@ export function QiblaCompass({
                 viewBox="0 0 320 320"
                 className="h-full w-full select-none"
                 role="img"
-                aria-label={`Kıble pusulası. Kıble açısı ${qiblaAngle.toFixed(1)} derece`}
+                aria-label={`${dict.qibla.title} ${qiblaAngle.toFixed(1)}°`}
               >
                 {/* Outer Architectural Ring */}
                 <circle
@@ -272,7 +271,7 @@ export function QiblaCompass({
                     textAnchor="middle"
                     className="fill-danger text-[13px] font-bold"
                   >
-                    K
+                    {dict.qibla.cardinalN}
                   </text>
                   <text
                     x="212"
@@ -280,7 +279,7 @@ export function QiblaCompass({
                     textAnchor="middle"
                     className="fill-ink-secondary text-[12px] font-semibold"
                   >
-                    D
+                    {dict.qibla.cardinalE}
                   </text>
                   <text
                     x="160"
@@ -288,7 +287,7 @@ export function QiblaCompass({
                     textAnchor="middle"
                     className="fill-ink-secondary text-[12px] font-semibold"
                   >
-                    G
+                    {dict.qibla.cardinalS}
                   </text>
                   <text
                     x="108"
@@ -296,7 +295,7 @@ export function QiblaCompass({
                     textAnchor="middle"
                     className="fill-ink-secondary text-[12px] font-semibold"
                   >
-                    B
+                    {dict.qibla.cardinalW}
                   </text>
 
                   {/* Qibla Bearing Vector & Kaaba Marker on the Rotating Dial */}
@@ -384,18 +383,24 @@ export function QiblaCompass({
               {isAligned ? (
                 <>
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Kıble yönündesiniz ({qiblaAngle.toFixed(1)}°)</span>
+                  <span>
+                    {t('qibla.alignedBanner', {
+                      angle: qiblaAngle.toFixed(1),
+                    })}
+                  </span>
                 </>
               ) : (
                 <>
                   <Compass className="h-4 w-4 shrink-0" />
                   <span>
-                    Kıble için{' '}
+                    {dict.qibla.turnInstructionPrefix}{' '}
                     <strong className="font-mono-tabular text-ink">
-                      {Math.abs(Math.round(signedDelta))}°{' '}
-                      {signedDelta > 0 ? 'sağa' : 'sola'}
+                      <span dir="ltr">{Math.abs(Math.round(signedDelta))}°</span>{' '}
+                      {signedDelta > 0
+                        ? dict.qibla.turnRight
+                        : dict.qibla.turnLeft}
                     </strong>{' '}
-                    yönelin
+                    {dict.qibla.turnInstructionSuffix}
                   </span>
                 </>
               )}
@@ -407,9 +412,12 @@ export function QiblaCompass({
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-border-subtle bg-surface-alt p-4 ">
                 <div className="text-xs text-ink-muted">
-                  Kıble Açısı (Kuzeyden)
+                  {dict.qibla.angleTitle}
                 </div>
-                <div className="mt-1 font-mono-tabular text-2xl font-semibold text-accent-text">
+                <div
+                  dir="ltr"
+                  className="mt-1 font-mono-tabular text-2xl font-semibold text-accent-text"
+                >
                   {qiblaAngle.toFixed(1)}°
                 </div>
                 <div className="mt-0.5 text-xs text-ink-secondary">
@@ -419,13 +427,16 @@ export function QiblaCompass({
 
               <div className="rounded-xl border border-border-subtle bg-surface-alt p-4 ">
                 <div className="text-xs text-ink-muted">
-                  Kâbe’ye Mesafe
+                  {dict.qibla.distanceTitle}
                 </div>
-                <div className="mt-1 font-mono-tabular text-2xl font-semibold text-ink">
-                  {schedule.distanceToMeccaKm.toLocaleString('tr-TR')} km
+                <div
+                  dir="ltr"
+                  className="mt-1 font-mono-tabular text-2xl font-semibold text-ink"
+                >
+                  {schedule.distanceToMeccaKm.toLocaleString(bcp47)} km
                 </div>
                 <div className="mt-0.5 text-xs text-ink-secondary">
-                  Mekke-i Mükerreme
+                  {dict.qibla.makkahLabel}
                 </div>
               </div>
             </div>
@@ -441,8 +452,8 @@ export function QiblaCompass({
                   <Smartphone className="h-4 w-4" />
                   <span>
                     {sensorMode === 'live'
-                      ? 'Canlı Sensör Aktif'
-                      : 'Canlı Pusula Sensörünü Aç'}
+                      ? dict.qibla.liveSensorActive
+                      : dict.qibla.openLiveSensor}
                   </span>
                 </button>
 
@@ -452,12 +463,12 @@ export function QiblaCompass({
                   className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-2 text-xs font-medium text-ink-secondary hover:text-ink "
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Kuzeye Sıfırla</span>
+                  <span>{dict.qibla.resetNorth}</span>
                 </button>
               </div>
 
               <p className="text-xs leading-relaxed text-ink-secondary">
-                {sensorStatusText}
+                {dict.qibla[sensorStatusKey]}
               </p>
 
               <div className="space-y-1.5 pt-1">
@@ -466,10 +477,11 @@ export function QiblaCompass({
                     htmlFor="manual-heading-range"
                     className="font-medium text-ink"
                   >
-                    Cihaz / Kuzey Yönü Kalibrasyonu
+                    {dict.qibla.calibrationLabel}
                   </label>
-                  <span className="font-mono-tabular text-ink-muted">
-                    {Math.round(deviceHeading)}° (Kâbe göreli {Math.round(relativeQibla)}°)
+                  <span dir="ltr" className="font-mono-tabular text-ink-muted">
+                    {Math.round(deviceHeading)}° ({dict.qibla.kaabaRelative}{' '}
+                    {Math.round(relativeQibla)}°)
                   </span>
                 </div>
                 <input
@@ -488,12 +500,8 @@ export function QiblaCompass({
             </div>
 
             <div className="text-xs leading-relaxed text-ink-muted space-y-1">
-              <p>
-                • En doğru sonuç için cihazınızı metal eşyalardan uzaklaştırıp yere paralel tutun.
-              </p>
-              <p>
-                • Bilgisayarda gerçek Kuzey yönünü biliyorsanız üst kaydırıcıyı kendi baktığınız yöne getirerek Kâbe açısını görebilirsiniz.
-              </p>
+              <p>• {dict.qibla.tip1}</p>
+              <p>• {dict.qibla.tip2}</p>
             </div>
           </div>
         </div>

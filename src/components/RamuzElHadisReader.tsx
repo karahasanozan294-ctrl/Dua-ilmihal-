@@ -24,6 +24,7 @@ import {
   RamuzChapter,
   RamuzDataset,
 } from '../data/ramuzElHadisData';
+import { useLanguage } from '../i18n/LanguageContext';
 import { PdfBookReader } from './PdfBookReader';
 
 type RamuzViewMode = 'text' | 'selected' | 'pdf1' | 'pdf2';
@@ -50,6 +51,7 @@ function readSavedBookmark(): SavedBookmark | null {
 }
 
 export function RamuzElHadisReader() {
+  const { lang, dict, dir, bcp47 } = useLanguage();
   const [viewMode, setViewMode] = useState<RamuzViewMode>('text');
   const [dataset, setDataset] = useState<RamuzDataset | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -101,9 +103,7 @@ export function RamuzElHadisReader() {
       })
       .catch((err) => {
         if ((err as Error).name !== 'AbortError') {
-          setLoadError(
-            'Râmûzü’l-Ehâdîs tam metin veritabanı yüklenirken bir hata oluştu.'
-          );
+          setLoadError(dict.library.errorLoad);
           setIsLoading(false);
         }
       });
@@ -240,14 +240,14 @@ export function RamuzElHadisReader() {
   }, [dataset, activeChapter]);
 
   return (
-    <section className="space-y-6">
+    <section dir={dir} className="space-y-6">
       {/* Archival Book Header */}
       <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
         <div className="flex flex-col sm:flex-row items-start gap-6">
           <div className="flex h-36 w-28 shrink-0 flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-alt p-3 text-center ">
             <Library className="h-7 w-7 text-accent-text" />
             <span className="mt-2 font-display text-xs font-semibold leading-tight text-ink">
-              Râmûzü’l-Ehâdîs
+              {dict.library.ramuzTitle}
             </span>
             <span className="mt-0.5 text-[10px] text-ink-muted">
               Gümüşhânevî (k.s.)
@@ -259,32 +259,36 @@ export function RamuzElHadisReader() {
               {RAMUZ_BOOK_META.author}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink [text-wrap:balance]">
-              {RAMUZ_BOOK_META.title} — Hadis Külliyatı ve Dersleri
+              {dict.library.ramuzTitle}
             </h1>
             <p className="text-sm font-medium text-ink-secondary">
-              {RAMUZ_BOOK_META.commentator}
+              {dict.library.ramuzSubtitle}
             </p>
             <p className="text-xs leading-relaxed text-ink-muted">
-              {RAMUZ_BOOK_META.structureSummary} ·{' '}
+              {RAMUZ_BOOK_META.commentator} ·{' '}
               <span className="font-mono-tabular">
                 {RAMUZ_BOOK_META.totalVolumes}
               </span>{' '}
-              Cilt ·{' '}
+              ·{' '}
               <span className="font-mono-tabular">
                 {RAMUZ_BOOK_META.totalChapters}
               </span>{' '}
-              Ders ·{' '}
+              ·{' '}
               <span className="font-mono-tabular">
-                {RAMUZ_BOOK_META.totalPages}
-              </span>{' '}
-              Sayfa
+                {RAMUZ_BOOK_META.totalPages.toLocaleString(bcp47)}
+              </span>
             </p>
+            {lang !== 'tr' && (
+              <p className="text-xs text-accent-text">
+                {dict.libraryTabs.originalTurkishNote}
+              </p>
+            )}
 
             {/* View Mode Segmented Switch */}
             <div className="pt-2 flex flex-wrap items-center gap-3">
               <div
                 role="tablist"
-                aria-label="Râmûzü’l-Ehâdîs Görünüm Modu"
+                aria-label={dict.library.ramuzTitle}
                 className="inline-flex flex-wrap rounded-lg bg-surface-muted p-1 "
               >
                 <button
@@ -299,7 +303,7 @@ export function RamuzElHadisReader() {
                   }`}
                 >
                   <BookOpen className="h-3.5 w-3.5" />
-                  <span>Okuma Modu (34 Ders)</span>
+                  <span>{dict.library.tocTitle} ({RAMUZ_BOOK_META.totalChapters})</span>
                 </button>
                 <button
                   type="button"
@@ -313,7 +317,7 @@ export function RamuzElHadisReader() {
                   }`}
                 >
                   <Library className="h-3.5 w-3.5" />
-                  <span>Seçme Hadisler & Remizler</span>
+                  <span>{dict.library.favorites} & Remizler</span>
                 </button>
                 <button
                   type="button"
@@ -330,7 +334,7 @@ export function RamuzElHadisReader() {
                   }`}
                 >
                   <FileText className="h-3.5 w-3.5" />
-                  <span>Orijinal PDF · Cilt 1 (647 s.)</span>
+                  <span>PDF 1 (647)</span>
                 </button>
                 <button
                   type="button"
@@ -347,7 +351,7 @@ export function RamuzElHadisReader() {
                   }`}
                 >
                   <FileText className="h-3.5 w-3.5" />
-                  <span>Orijinal PDF · Cilt 2 (636 s.)</span>
+                  <span>PDF 2 (636)</span>
                 </button>
               </div>
             </div>
@@ -355,13 +359,13 @@ export function RamuzElHadisReader() {
             {viewMode === 'text' && (
               <div className="pt-2 flex flex-col md:flex-row gap-2.5">
                 <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                  <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="İki cilt (1.283 sayfa) içinde kelime veya hadis ara (ör. niyet, sabır, anne, salât)..."
-                    className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt pl-9 pr-3 text-sm text-ink outline-none focus:border-accent-text "
+                    placeholder={dict.library.searchPlaceholder}
+                    className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt ps-9 pe-3 text-sm text-ink outline-none focus:border-accent-text "
                   />
                 </div>
                 {bookmark && (
@@ -374,7 +378,7 @@ export function RamuzElHadisReader() {
                   >
                     <Bookmark className="h-3.5 w-3.5" />
                     <span>
-                      Kaldığın Yer (s. {bookmark.page})
+                      {dict.quran.bookmarkHere} (#{bookmark.page})
                     </span>
                   </button>
                 )}
@@ -390,13 +394,13 @@ export function RamuzElHadisReader() {
           <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 space-y-5">
             <div className="border-b border-divider pb-4 ">
               <div className="text-xs font-medium text-accent-text">
-                Harekeli Arapça Metin · Kaynak Remizleri · Türkçe Tercüme
+                {dict.library.arabicText} · {dict.library.sourceLabel}
               </div>
               <h2 className="mt-1 font-display text-xl sm:text-2xl font-semibold text-ink">
-                Râmûzü’l-Ehâdîs’ten Seçme Hadis-i Şerifler
+                {dict.library.ramuzTitle}
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                Gümüşhânevî Hazretleri’nin alfabetik tertibinden derlenen temel hadis-i şerifler ve müellifin kullandığı orijinal kaynak kısaltma (remiz) anahtarı.
+                {dict.library.ramuzSubtitle}
               </p>
             </div>
 
@@ -426,7 +430,7 @@ export function RamuzElHadisReader() {
                           }
                           className="min-h-[32px] rounded-lg border border-border-strong px-2.5 py-1 text-[11px] font-medium text-accent-text hover:bg-surface whitespace-nowrap"
                         >
-                          PDF s. {item.lessonPage}’de Gör
+                          PDF #{item.lessonPage}
                         </button>
                       )}
                       <button
@@ -442,12 +446,12 @@ export function RamuzElHadisReader() {
                         {copiedKey === item.id ? (
                           <>
                             <Check className="h-3 w-3 text-accent-text" />
-                            <span>Kopyalandı</span>
+                            <span>{dict.library.copied}</span>
                           </>
                         ) : (
                           <>
                             <Copy className="h-3 w-3" />
-                            <span>Kopyala</span>
+                            <span>{dict.library.copy}</span>
                           </>
                         )}
                       </button>
@@ -472,7 +476,7 @@ export function RamuzElHadisReader() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs ">
                     <span className="font-medium text-ink-secondary">
-                      Râvi: {item.narrator}
+                      {dict.library.sourceLabel}: {item.narrator}
                     </span>
                     <span className="text-gold">
                       {item.remiz} · {item.sourceDetail}
@@ -487,13 +491,13 @@ export function RamuzElHadisReader() {
           <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 space-y-4">
             <div className="border-b border-divider pb-4 ">
               <div className="text-xs font-medium text-gold">
-                Hadis Usûlü · Kısaltmalar Sözlüğü
+                {dict.library.sourceLabel}
               </div>
               <h2 className="mt-1 font-display text-xl font-semibold text-ink">
-                Râmûzü’l-Ehâdîs Kaynak Remizleri (Kısaltmaları)
+                Râmûzü’l-Ehâdîs Kaynak Remizleri
               </h2>
               <p className="mt-1 text-xs text-ink-muted">
-                Ahmed Ziyâeddin Gümüşhânevî Hazretleri’nin her hadis metninin sonunda muhaddisi ve kitabını göstermek için kullandığı rumuzlar:
+                {RAMUZ_BOOK_META.author}
               </p>
             </div>
 
@@ -553,7 +557,7 @@ export function RamuzElHadisReader() {
           <aside className="lg:col-span-4 theme-card rounded-2xl border border-border-subtle bg-surface p-4 space-y-3">
             <div className="flex items-center justify-between gap-2 px-1">
               <span className="text-xs font-semibold text-ink-muted">
-                İçindekiler ({dataset ? dataset.totalChapters : 34} Ders)
+                {dict.library.tocTitle} ({dataset ? dataset.totalChapters : 34})
               </span>
               <div className="inline-flex rounded-lg bg-surface-muted p-0.5 ">
                 {(['all', 1, 2] as const).map((vol) => (
@@ -567,7 +571,7 @@ export function RamuzElHadisReader() {
                         : 'text-ink-secondary hover:text-ink '
                     }`}
                   >
-                    {vol === 'all' ? 'Tümü' : `Cilt ${vol}`}
+                    {vol === 'all' ? dict.library.allCategories : `#${vol}`}
                   </button>
                 ))}
               </div>
@@ -580,10 +584,10 @@ export function RamuzElHadisReader() {
             >
               <span className="truncate">
                 {selectedChapterId === 'preface'
-                  ? 'Müellif & Eser Hakkında'
+                  ? RAMUZ_PREFACE.biographyTitle
                   : activeChapter
-                    ? `Cilt ${activeChapter.volume} · ${String(activeChapter.chapterNo).padStart(2, '0')}. ${activeChapter.title}`
-                    : 'Bölüm Seçin'}
+                    ? `${activeChapter.volume} · ${String(activeChapter.chapterNo).padStart(2, '0')}. ${activeChapter.title}`
+                    : dict.library.tocTitle}
               </span>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 transition-transform ${
@@ -595,22 +599,22 @@ export function RamuzElHadisReader() {
             <div
               className={`${
                 mobileChaptersOpen ? 'block' : 'hidden'
-              } lg:block max-h-[580px] overflow-y-auto space-y-1 pr-1`}
+              } lg:block max-h-[580px] overflow-y-auto space-y-1 pe-1`}
             >
               <button
                 type="button"
                 onClick={() => handleSelectChapter('preface')}
-                className={`w-full min-h-[44px] rounded-xl px-3 py-2.5 text-left transition-colors ${
+                className={`w-full min-h-[44px] rounded-xl px-3 py-2.5 text-start transition-colors ${
                   selectedChapterId === 'preface' && !normalizedQuery
                     ? 'bg-accent/12 text-accent-text font-medium '
                     : 'hover:bg-surface-alt text-ink '
                 }`}
               >
                 <div className="text-sm font-medium">
-                  Müellif & Eser Mukaddimesi
+                  {RAMUZ_PREFACE.biographyTitle}
                 </div>
                 <div className="text-[11px] text-ink-muted">
-                  Ahmed Ziyâeddin Gümüşhânevî (k.s.) · Tertip & Usûl
+                  Ahmed Ziyâeddin Gümüşhânevî (k.s.)
                 </div>
               </button>
 
@@ -622,7 +626,7 @@ export function RamuzElHadisReader() {
                     key={ch.id}
                     type="button"
                     onClick={() => handleSelectChapter(ch.id)}
-                    className={`w-full min-h-[44px] rounded-xl px-3 py-2.5 text-left transition-colors ${
+                    className={`w-full min-h-[44px] rounded-xl px-3 py-2.5 text-start transition-colors ${
                       isSelected
                         ? 'bg-accent/12 text-accent-text '
                         : 'hover:bg-surface-alt text-ink '
@@ -636,7 +640,7 @@ export function RamuzElHadisReader() {
                         {ch.title}
                       </span>
                       <span className="font-mono-tabular shrink-0 text-[11px] text-ink-muted">
-                        C{ch.volume} · s.{ch.startPage}
+                        {ch.volume} · #{ch.startPage}
                       </span>
                     </div>
                   </button>
@@ -651,10 +655,10 @@ export function RamuzElHadisReader() {
               <div className="flex min-h-[320px] flex-col items-center justify-center theme-card rounded-2xl border border-border-subtle bg-surface p-8 text-center ">
                 <Loader2 className="h-7 w-7 animate-spin text-accent-text" />
                 <p className="mt-3 text-sm font-medium text-ink">
-                  Râmûzü’l-Ehâdîs tam metni yükleniyor...
+                  {dict.library.loading}
                 </p>
                 <p className="mt-1 text-xs text-ink-muted">
-                  2 cilt · 34 ders · 1.283 sayfa hazırlanıyor
+                  {dict.library.ramuzTitle}
                 </p>
               </div>
             ) : loadError ? (
@@ -668,7 +672,7 @@ export function RamuzElHadisReader() {
                   className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Tekrar Dene</span>
+                  <span>{dict.library.retry}</span>
                 </button>
               </div>
             ) : searchResults !== null ? (
@@ -677,14 +681,13 @@ export function RamuzElHadisReader() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-4 ">
                   <div>
                     <div className="text-xs font-medium text-accent-text">
-                      Arama Sonuçları
+                      {dict.locationModal.searchResults}
                     </div>
                     <h2 className="font-display text-xl font-semibold text-ink">
-                      “{searchQuery.trim()}” için{' '}
+                      “{searchQuery.trim()}” ·{' '}
                       <span className="font-mono-tabular">
-                        {searchResults.length}
-                      </span>{' '}
-                      sayfa eşleşti
+                        {searchResults.length.toLocaleString(bcp47)}
+                      </span>
                     </h2>
                   </div>
                   <button
@@ -692,13 +695,13 @@ export function RamuzElHadisReader() {
                     onClick={() => setSearchQuery('')}
                     className="min-h-[36px] rounded-lg border border-border-strong px-3 text-xs font-medium text-ink-secondary hover:bg-surface-alt "
                   >
-                    Aramayı Temizle
+                    {dict.library.clearFilter}
                   </button>
                 </div>
 
                 {searchResults.length === 0 ? (
                   <p className="py-8 text-center text-sm text-ink-muted">
-                    Aradığınız ifadeye uygun sayfa bulunamadı. Farklı bir kelime deneyin.
+                    {dict.library.noResults}
                   </p>
                 ) : (
                   <div className="space-y-3">
@@ -709,9 +712,9 @@ export function RamuzElHadisReader() {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="font-medium text-accent-text">
-                            Cilt {match.chapter.volume} ·{' '}
+                            {match.chapter.volume} ·{' '}
                             {String(match.chapter.chapterNo).padStart(2, '0')}.{' '}
-                            {match.chapter.title} · Sayfa {match.page}
+                            {match.chapter.title} · #{match.page}
                           </span>
                           <div className="flex items-center gap-2">
                             <button
@@ -721,7 +724,7 @@ export function RamuzElHadisReader() {
                               }
                               className="rounded-lg border border-border-strong px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-surface "
                             >
-                              Metinde Aç
+                              {dict.library.pdfOpenFile}
                             </button>
                             <button
                               type="button"
@@ -733,7 +736,7 @@ export function RamuzElHadisReader() {
                               }
                               className="rounded-lg border border-border-strong px-2.5 py-1 text-[11px] font-medium text-accent-text hover:bg-surface "
                             >
-                              PDF’de Gör
+                              PDF #{match.page}
                             </button>
                           </div>
                         </div>
@@ -750,7 +753,7 @@ export function RamuzElHadisReader() {
               <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 space-y-6">
                 <div className="border-b border-divider pb-4 ">
                   <div className="text-xs font-medium text-accent-text">
-                    Mukaddime ve Tertip Usûlü
+                    {dict.library.ramuzTitle}
                   </div>
                   <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
                     {RAMUZ_PREFACE.biographyTitle}
@@ -772,8 +775,8 @@ export function RamuzElHadisReader() {
                       }
                       className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover"
                     >
-                      <span>İlk Derse Başla: Hadis-i Şeriflerin Gayesi</span>
-                      <ChevronRight className="h-4 w-4" />
+                      <span>{dataset.chapters[0].title}</span>
+                      <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                     </button>
                   )}
                   <button
@@ -781,7 +784,7 @@ export function RamuzElHadisReader() {
                     onClick={() => setViewMode('selected')}
                     className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-border-strong px-4 py-2 text-xs font-medium text-ink hover:bg-surface-alt "
                   >
-                    <span>Seçme Hadisler ve Kaynak Remizleri</span>
+                    <span>{dict.library.favorites} & Remizler</span>
                   </button>
                 </div>
               </div>
@@ -791,9 +794,9 @@ export function RamuzElHadisReader() {
                 <div className="border-b border-divider pb-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
                     <span className="font-medium text-accent-text">
-                      Cilt {activeChapter.volume} ·{' '}
-                      {String(activeChapter.chapterNo).padStart(2, '0')}. Ders ·
-                      Sayfa {activeChapter.startPage}–{activeChapter.endPage}
+                      #{activeChapter.volume} ·{' '}
+                      {String(activeChapter.chapterNo).padStart(2, '0')} ·{' '}
+                      {dict.quran.pageWord} {activeChapter.startPage}–{activeChapter.endPage}
                     </span>
                     <button
                       type="button"
@@ -807,8 +810,7 @@ export function RamuzElHadisReader() {
                     >
                       <FileText className="h-3.5 w-3.5" />
                       <span>
-                        Orijinal PDF’de Aç (C{activeChapter.volume} · s.{' '}
-                        {activeChapter.startPage})
+                        PDF (#{activeChapter.volume} · {activeChapter.startPage})
                       </span>
                     </button>
                   </div>
@@ -831,7 +833,7 @@ export function RamuzElHadisReader() {
                         >
                           {sub.label}{' '}
                           <span className="font-mono-tabular opacity-70">
-                            (s.{sub.page})
+                            (#{sub.page})
                           </span>
                         </button>
                       ))}
@@ -853,7 +855,7 @@ export function RamuzElHadisReader() {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5 text-xs text-ink-muted ">
                           <span className="font-mono-tabular font-medium text-ink">
-                            Cilt {activeChapter.volume} · Sayfa {pg.p}
+                            #{activeChapter.volume} · {dict.quran.pageWord} {pg.p}
                           </span>
                           <div className="flex items-center gap-2">
                             {pg.hasArabic && (
@@ -864,7 +866,7 @@ export function RamuzElHadisReader() {
                                 }
                                 className="rounded-md px-2 py-1 text-[11px] font-medium text-accent-text hover:bg-accent/10 "
                               >
-                                Arapça Metni PDF’de Gör →
+                                {dict.library.arabicText} (PDF)
                               </button>
                             )}
                             <button
@@ -872,7 +874,7 @@ export function RamuzElHadisReader() {
                               onClick={() =>
                                 handleBookmarkPage(activeChapter, pg.p)
                               }
-                              aria-label={`Sayfa ${pg.p} yer imi`}
+                              aria-label={`${dict.quran.bookmarkHere} ${pg.p}`}
                               className={`inline-flex min-h-[30px] items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                                 isBookmarked
                                   ? 'bg-accent/15 text-accent-text '
@@ -880,7 +882,7 @@ export function RamuzElHadisReader() {
                               }`}
                             >
                               <Bookmark className="h-3 w-3" />
-                              <span>{isBookmarked ? 'İşaretli' : 'İşaretle'}</span>
+                              <span>{dict.quran.bookmarkHere}</span>
                             </button>
                             <button
                               type="button"
@@ -895,12 +897,12 @@ export function RamuzElHadisReader() {
                               {copiedKey === `pg-${activeChapter.id}-${pg.p}` ? (
                                 <>
                                   <Check className="h-3 w-3 text-accent-text" />
-                                  <span>Kopyalandı</span>
+                                  <span>{dict.library.copied}</span>
                                 </>
                               ) : (
                                 <>
                                   <Copy className="h-3 w-3" />
-                                  <span>Kopyala</span>
+                                  <span>{dict.library.copy}</span>
                                 </>
                               )}
                             </button>
@@ -959,11 +961,11 @@ export function RamuzElHadisReader() {
                       }}
                       className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-border-strong px-3 text-xs font-medium text-ink hover:bg-surface-alt disabled:opacity-40 "
                     >
-                      <ChevronLeft className="h-4 w-4" />
-                      <span>Önceki Sayfalar</span>
+                      <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
+                      <span>{dict.library.prevPage}</span>
                     </button>
                     <span className="font-mono-tabular px-2 text-xs text-ink-muted">
-                      Bölüm Sayfası {safeBatch} / {totalBatches}
+                      {safeBatch} / {totalBatches}
                     </span>
                     <button
                       type="button"
@@ -977,8 +979,8 @@ export function RamuzElHadisReader() {
                       }}
                       className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-border-strong px-3 text-xs font-medium text-ink hover:bg-surface-alt disabled:opacity-40 "
                     >
-                      <span>Sonraki Sayfalar</span>
-                      <ChevronRight className="h-4 w-4" />
+                      <span>{dict.library.nextPage}</span>
+                      <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                     </button>
                   </div>
 
@@ -991,9 +993,10 @@ export function RamuzElHadisReader() {
                             dataset.chapters[activeChapterIndex - 1].id
                           )
                         }
-                        className="min-h-[38px] rounded-xl border border-border-strong px-3 text-xs font-medium text-ink-secondary hover:bg-surface-alt "
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-border-strong px-3 text-xs font-medium text-ink-secondary hover:bg-surface-alt "
                       >
-                        ← Önceki Ders
+                        <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+                        <span>{dict.library.prevPage}</span>
                       </button>
                     )}
                     {dataset &&
@@ -1006,9 +1009,10 @@ export function RamuzElHadisReader() {
                               dataset.chapters[activeChapterIndex + 1].id
                             )
                           }
-                          className="min-h-[38px] rounded-xl bg-accent px-3.5 text-xs font-medium text-on-accent hover:bg-accent-hover"
+                          className="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-accent px-3.5 text-xs font-medium text-on-accent hover:bg-accent-hover"
                         >
-                          Sonraki Ders →
+                          <span>{dict.library.nextPage}</span>
+                          <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
                         </button>
                       )}
                   </div>

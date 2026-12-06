@@ -1,3 +1,4 @@
+import { AppLanguage } from '../i18n/languages';
 import { normalizeTurkish } from './cities';
 import {
   getAllCachedSurahsFromDb,
@@ -76,6 +77,101 @@ export interface QuranReciter {
 
 export const BESMELE_ARABIC = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 export const BESMELE_TURKISH = 'Rahmân ve Rahîm olan Allah’ın adıyla.';
+
+export function getBesmeleTranslation(lang: AppLanguage = 'tr'): string {
+  switch (lang) {
+    case 'tr':
+      return BESMELE_TURKISH;
+    case 'ar':
+      return 'بسم الله الرحمن الرحيم';
+    case 'ru':
+      return 'С именем Аллаха, Милостивого, Милосердного!';
+    case 'de':
+      return 'Im Namen Allahs, des Allerbarmers, des Barmherzigen.';
+    case 'fr':
+      return 'Au nom d’Allah, le Tout Miséricordieux, le Très Miséricordieux.';
+    case 'id':
+      return 'Dengan menyebut nama Allah Yang Maha Pengasih lagi Maha Penyayang.';
+    case 'ur':
+      return 'شروع اللہ کے نام سے جو بڑا مہربان نہایت رحم والا ہے۔';
+    case 'az':
+      return 'Mərhəmətli və Rəhmli Allahın adı ilə.';
+    case 'bs':
+      return 'U ime Allaha, Milostivog, Samilosnog!';
+    case 'es':
+      return 'En el nombre de Alá, el Compasivo, el Misericordioso.';
+    case 'uz':
+      return 'Mehribon va rahmli Allohning nomi bilan.';
+    default:
+      return 'In the name of Allah, the Entirely Merciful, the Especially Merciful.';
+  }
+}
+
+export function getRevelationLabel(
+  revelation: 'Mekke' | 'Medine',
+  lang: AppLanguage = 'tr'
+): string {
+  if (lang === 'tr') return revelation;
+  if (lang === 'ar' || lang === 'ur') {
+    return revelation === 'Mekke' ? 'مكية' : 'مدنية';
+  }
+  if (lang === 'ru') {
+    return revelation === 'Mekke' ? 'Мекканская' : 'Мединская';
+  }
+  if (lang === 'de') return revelation === 'Mekke' ? 'Mekkanisch' : 'Medinensisch';
+  if (lang === 'fr') return revelation === 'Mekke' ? 'Mecquoise' : 'Médinoise';
+  if (lang === 'es') return revelation === 'Mekke' ? 'Mequí' : 'Mediní';
+  if (lang === 'id') return revelation === 'Mekke' ? 'Makkiyah' : 'Madaniyah';
+  if (lang === 'az') return revelation === 'Mekke' ? 'Məkkə' : 'Mədinə';
+  return revelation === 'Mekke' ? 'Meccan' : 'Medinan';
+}
+
+const localizedEditionMemCache = new Map<string, Record<number, string>>();
+
+export async function fetchSurahTranslationEdition(
+  surahNumber: number,
+  edition: string,
+  signal?: AbortSignal
+): Promise<Record<number, string>> {
+  const key = `${edition}:${surahNumber}`;
+  const mem = localizedEditionMemCache.get(key);
+  if (mem) return mem;
+
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = window.localStorage.getItem(`mihrab_qtr_${key}`);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Record<number, string>;
+        localizedEditionMemCache.set(key, parsed);
+        return parsed;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const res = await fetch(
+    `https://api.alquran.cloud/v1/surah/${surahNumber}/${edition}`,
+    { signal }
+  );
+  if (!res.ok) throw new Error('Edition load failed');
+  const json = (await res.json()) as {
+    data?: { ayahs?: { numberInSurah: number; text: string }[] };
+  };
+  const map: Record<number, string> = {};
+  for (const a of json.data?.ayahs ?? []) {
+    map[a.numberInSurah] = a.text;
+  }
+  localizedEditionMemCache.set(key, map);
+  if (typeof window !== 'undefined' && Object.keys(map).length > 0) {
+    try {
+      window.localStorage.setItem(`mihrab_qtr_${key}`, JSON.stringify(map));
+    } catch {
+      // ignore quota
+    }
+  }
+  return map;
+}
 
 export const QURAN_RECITERS: QuranReciter[] = [
   {
@@ -762,7 +858,8 @@ export interface QuranSearchMatch {
 
 export async function searchQuranText(
   query: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  edition: string = 'tr.diyanet'
 ): Promise<QuranSearchMatch[]> {
   const trimmed = query.trim();
   if (trimmed.length < 2) return [];
@@ -782,7 +879,7 @@ export async function searchQuranText(
   try {
     const url = `https://api.alquran.cloud/v1/search/${encodeURIComponent(
       trimmed
-    )}/all/tr.diyanet`;
+    )}/all/${edition}`;
     const res = await fetch(url, { signal });
     if (res.ok) {
       const json = (await res.json()) as {

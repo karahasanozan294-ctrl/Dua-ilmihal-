@@ -6,6 +6,7 @@ import {
   Palette,
   Sun,
 } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   CalculationMethodId,
   DailyPrayerSchedule,
@@ -13,9 +14,9 @@ import {
   MadhabId,
 } from '../types/prayer';
 import {
-  CALCULATION_METHODS,
   formatFullClockInZone,
   getActiveKerahatStatus,
+  getCalculationMethods,
   NextPrayerStatus,
 } from '../utils/prayerCalculator';
 
@@ -54,8 +55,14 @@ export function PrayerOverview({
   onOpenQibla,
   onOpenLocationModal,
 }: PrayerOverviewProps) {
+  const { lang, bcp47, dict, t } = useLanguage();
+  const methods = getCalculationMethods(lang);
   const localClock = formatFullClockInZone(now, location.timezone);
   const kerahatStatus = getActiveKerahatStatus(schedule, now);
+
+  const fajrLabel = schedule.prayers[0]?.label ?? 'Imsak';
+  const dhuhrLabel = schedule.prayers[2]?.label ?? 'Dhuhr';
+  const ishaLabel = schedule.prayers[5]?.label ?? 'Isha';
 
   // Compute solar arc coordinates for the astronomical horizon indicator
   const arcRadius = 92;
@@ -99,7 +106,10 @@ export function PrayerOverview({
           </div>
 
           <div className="font-mono-tabular text-xs text-ink-muted">
-            Yerel Saat {localClock}
+            {dict.prayer.localTime}{' '}
+            <span dir="ltr" className="inline-block">
+              {localClock}
+            </span>
           </div>
         </div>
 
@@ -109,16 +119,25 @@ export function PrayerOverview({
             <div className="space-y-1">
               <p className="text-sm font-medium text-accent-text">
                 {nextStatus.currentPrayer
-                  ? `Şu an ${nextStatus.currentPrayer.label} vakti`
-                  : 'Vakit takibi'}
-                {' · '}Sıradaki ezan: {nextStatus.nextPrayer.label} ({nextStatus.nextPrayer.formattedTime})
+                  ? t('prayer.currentTimeLabel', {
+                      prayer: nextStatus.currentPrayer.label,
+                    })
+                  : dict.prayer.trackingLabel}
+                {' · '}
+                {dict.prayer.nextAdhan}: {nextStatus.nextPrayer.label} (
+                <span dir="ltr" className="inline-block">
+                  {nextStatus.nextPrayer.formattedTime}
+                </span>
+                )
               </p>
               <h1
                 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-ink"
                 style={{ textWrap: 'balance' }}
               >
-                {nextStatus.nextPrayer.label} vaktine{' '}
-                <span className="font-mono-tabular text-accent-text">
+                {t('prayer.timeRemainingHeadline', {
+                  prayer: nextStatus.nextPrayer.label,
+                })}{' '}
+                <span dir="ltr" className="font-mono-tabular text-accent-text inline-block">
                   {nextStatus.countdownFormatted}
                 </span>
               </h1>
@@ -130,13 +149,20 @@ export function PrayerOverview({
                   <span className="inline-flex items-center gap-1.5">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>
-                      Şu an Kerâhat Vakti: {kerahatStatus.activeWindow.label}
+                      {t('prayer.kerahatActiveBanner', {
+                        label: kerahatStatus.activeWindow.label,
+                      })}
                     </span>
                   </span>
                   <span className="font-mono-tabular">
-                    {kerahatStatus.activeWindow.startFormatted}–
-                    {kerahatStatus.activeWindow.endFormatted} ·{' '}
-                    {kerahatStatus.remainingMinutes} dk kaldı
+                    <span dir="ltr" className="inline-block">
+                      {kerahatStatus.activeWindow.startFormatted}–
+                      {kerahatStatus.activeWindow.endFormatted}
+                    </span>{' '}
+                    ·{' '}
+                    {t('prayer.minutesLeft', {
+                      min: kerahatStatus.remainingMinutes,
+                    })}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] leading-relaxed text-gold-text">
@@ -155,34 +181,41 @@ export function PrayerOverview({
               </div>
               <div className="flex items-center justify-between text-xs text-ink-muted">
                 <span>
-                  {nextStatus.currentPrayer?.label ?? 'Önceki vakit'}{' '}
-                  <span className="font-mono-tabular">
+                  {nextStatus.currentPrayer?.label ??
+                    dict.prayer.previousPrayerFallback}{' '}
+                  <span dir="ltr" className="font-mono-tabular inline-block">
                     {nextStatus.currentPrayer?.formattedTime ?? ''}
                   </span>
                 </span>
                 <span className="font-mono-tabular">
-                  %{Math.round(nextStatus.progressPercent)} tamamlandı
+                  {t('prayer.percentCompleted', {
+                    percent: Math.round(nextStatus.progressPercent),
+                  })}
                 </span>
                 <span>
                   {nextStatus.nextPrayer.label}{' '}
-                  <span className="font-mono-tabular">
+                  <span dir="ltr" className="font-mono-tabular inline-block">
                     {nextStatus.nextPrayer.formattedTime}
                   </span>
                 </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] text-gold-text">
-                <span className="font-semibold">Kerâhat Vakitleri:</span>
+                <span className="font-semibold">
+                  {dict.prayer.kerahatTimesLabel}:
+                </span>
                 {schedule.kerahatWindows.map((w) => (
                   <span key={w.id} className="font-mono-tabular">
                     <span className="font-sans text-ink-muted ">
                       {w.id === 'israk'
-                        ? 'İşrak'
+                        ? dict.prayer.israkLabel
                         : w.id === 'istiva'
-                          ? 'İstivâ'
-                          : 'İsfirâr'}{' '}
+                          ? dict.prayer.istivaLabel
+                          : dict.prayer.isfirarLabel}{' '}
                     </span>
-                    {w.startFormatted}–{w.endFormatted}
+                    <span dir="ltr" className="inline-block">
+                      {w.startFormatted}–{w.endFormatted}
+                    </span>
                   </span>
                 ))}
               </div>
@@ -195,7 +228,7 @@ export function PrayerOverview({
               viewBox="0 0 240 132"
               className="w-full max-w-[260px]"
               role="img"
-              aria-label="Günlük namaz vakitleri gökyüzü yayı"
+              aria-label={dict.prayer.sunHorizonAria}
             >
               {/* Horizon line */}
               <line
@@ -231,9 +264,9 @@ export function PrayerOverview({
               {/* Prayer station ticks */}
               {schedule.prayers.map((p, idx) => {
                 const ratio = idx / (schedule.prayers.length - 1);
-                const t = Math.PI * (1 - ratio);
-                const px = centerX + arcRadius * Math.cos(t);
-                const py = centerY - arcRadius * Math.sin(t);
+                const tAngle = Math.PI * (1 - ratio);
+                const px = centerX + arcRadius * Math.cos(tAngle);
+                const py = centerY - arcRadius * Math.sin(tAngle);
                 const isNext = p.key === nextStatus.nextPrayer.key;
                 return (
                   <circle
@@ -241,11 +274,7 @@ export function PrayerOverview({
                     cx={px}
                     cy={py}
                     r={isNext ? 4 : 2.5}
-                    className={
-                      isNext
-                        ? 'fill-gold'
-                        : 'fill-ink-muted'
-                    }
+                    className={isNext ? 'fill-gold' : 'fill-ink-muted'}
                   />
                 );
               })}
@@ -268,7 +297,7 @@ export function PrayerOverview({
                 textAnchor="middle"
                 className="fill-ink-muted text-[9px] font-medium"
               >
-                İmsak
+                {fajrLabel.split('/')[0].trim()}
               </text>
               <text
                 x="120"
@@ -276,7 +305,7 @@ export function PrayerOverview({
                 textAnchor="middle"
                 className="fill-ink-muted text-[9px] font-medium"
               >
-                Öğle
+                {dhuhrLabel.split('/')[0].trim()}
               </text>
               <text
                 x="212"
@@ -284,20 +313,23 @@ export function PrayerOverview({
                 textAnchor="middle"
                 className="fill-ink-muted text-[9px] font-medium"
               >
-                Yatsı
+                {ishaLabel.split('/')[0].trim()}
               </text>
             </svg>
             <div className="mt-1 flex items-center gap-3 text-xs text-ink-secondary">
               <span>
-                Kıble:{' '}
-                <strong className="font-mono-tabular font-semibold text-ink">
+                {dict.prayer.qiblaLabel}:{' '}
+                <strong
+                  dir="ltr"
+                  className="font-mono-tabular font-semibold text-ink inline-block"
+                >
                   {schedule.qiblaAngle.toFixed(1)}°
                 </strong>{' '}
                 {schedule.qiblaDirectionLabel}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono-tabular">
-                {schedule.distanceToMeccaKm.toLocaleString('tr-TR')} km
+              <span dir="ltr" className="font-mono-tabular inline-block">
+                {schedule.distanceToMeccaKm.toLocaleString(bcp47)} km
               </span>
             </div>
           </div>
@@ -307,7 +339,7 @@ export function PrayerOverview({
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-5 ">
           <div className="flex flex-wrap items-center gap-3">
             <label className="sr-only" htmlFor="method-select">
-              Hesaplama Yöntemi
+              {dict.prayer.methodSelectLabel}
             </label>
             <select
               id="method-select"
@@ -317,7 +349,7 @@ export function PrayerOverview({
               }
               className="min-h-[40px] rounded-lg border border-border-strong bg-surface-alt px-3 py-1.5 text-xs font-medium text-ink focus:border-accent-text focus:outline-none "
             >
-              {CALCULATION_METHODS.map((m) => (
+              {methods.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.label}
                 </option>
@@ -326,7 +358,7 @@ export function PrayerOverview({
 
             <div
               role="group"
-              aria-label="İkindi mezhep seçimi"
+              aria-label={dict.prayer.asrStandard}
               className="inline-flex items-center rounded-lg bg-surface-muted p-1 "
             >
               <button
@@ -338,7 +370,7 @@ export function PrayerOverview({
                     : 'text-ink-secondary hover:text-ink '
                 }`}
               >
-                Standart İkindi
+                {dict.prayer.asrStandard}
               </button>
               <button
                 type="button"
@@ -349,7 +381,7 @@ export function PrayerOverview({
                     : 'text-ink-secondary hover:text-ink '
                 }`}
               >
-                Hanefi İkindi
+                {dict.prayer.asrHanafi}
               </button>
             </div>
           </div>
@@ -361,7 +393,9 @@ export function PrayerOverview({
               className="theme-btn inline-flex min-h-[40px] items-center gap-2 border border-border-strong bg-surface-alt px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent-text hover:text-accent-text"
             >
               <Palette className="h-4 w-4 text-accent-text" aria-hidden="true" />
-              <span>Tasarım: {designThemeName}</span>
+              <span>
+                {dict.header.design}: {designThemeName}
+              </span>
               <span className="inline-flex items-center gap-1" aria-hidden="true">
                 <span
                   className="h-2.5 w-2.5 rounded-full border border-border-strong"
@@ -381,8 +415,16 @@ export function PrayerOverview({
             <button
               type="button"
               onClick={onToggleTheme}
-              aria-label={isDark ? 'Açık tasarıma geç' : 'Koyu tasarıma geç'}
-              title={isDark ? 'Açık tasarıma geç' : 'Koyu tasarıma geç'}
+              aria-label={
+                isDark
+                  ? dict.menu.nav.darkSwitchToLight
+                  : dict.menu.nav.darkSwitchToDark
+              }
+              title={
+                isDark
+                  ? dict.menu.nav.darkSwitchToLight
+                  : dict.menu.nav.darkSwitchToDark
+              }
               className="theme-btn inline-flex min-h-[40px] min-w-[40px] items-center justify-center border border-border-strong bg-surface-alt px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:text-ink"
             >
               {isDark ? (
@@ -395,12 +437,12 @@ export function PrayerOverview({
         </div>
 
         <p className="mt-3 text-xs text-ink-muted">
-          Aktif hesaplama:{' '}
+          {dict.prayer.activeCalculation}:{' '}
           <span className="font-medium text-ink">
-            {CALCULATION_METHODS.find((m) => m.id === methodId)?.label}
+            {methods.find((m) => m.id === methodId)?.label}
           </span>
           {' · '}
-          {CALCULATION_METHODS.find((m) => m.id === methodId)?.description}
+          {methods.find((m) => m.id === methodId)?.description}
         </p>
       </div>
 
@@ -417,8 +459,8 @@ export function PrayerOverview({
                 isNext
                   ? 'border-accent-text bg-accent/10 '
                   : isCurrent
-                  ? 'border-gold/45 bg-surface '
-                  : 'border-border-subtle bg-surface '
+                    ? 'border-gold/45 bg-surface '
+                    : 'border-border-subtle bg-surface '
               }`}
             >
               <div className="space-y-0.5">
@@ -429,18 +471,17 @@ export function PrayerOverview({
                 </div>
                 <p className="text-xs text-ink-muted">
                   {isNext
-                    ? 'Sıradaki vakit'
+                    ? dict.prayer.nextPrayerCard
                     : isCurrent
-                    ? 'İçinde olunan vakit'
-                    : prayer.arabicHint}
+                      ? dict.prayer.currentPrayerCard
+                      : prayer.arabicHint}
                 </p>
               </div>
 
               <div
+                dir="ltr"
                 className={`font-mono-tabular text-2xl sm:text-3xl font-semibold sm:mt-4 ${
-                  isNext
-                    ? 'text-accent-text'
-                    : 'text-ink'
+                  isNext ? 'text-accent-text' : 'text-ink'
                 }`}
               >
                 {prayer.formattedTime}
@@ -453,46 +494,36 @@ export function PrayerOverview({
       {/* Extended, Sunnah & Qibla Summary Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3.5 ">
-          <div className="text-xs text-ink-muted">
-            Sabah
-          </div>
-          <div className="mt-1 font-mono-tabular text-lg font-semibold">
+          <div className="text-xs text-ink-muted">{dict.prayer.sabah}</div>
+          <div dir="ltr" className="mt-1 font-mono-tabular text-lg font-semibold inline-block">
             {schedule.extended.sabah}
           </div>
         </div>
 
         <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3.5 ">
-          <div className="text-xs text-ink-muted">
-            İşrak
-          </div>
-          <div className="mt-1 font-mono-tabular text-lg font-semibold">
+          <div className="text-xs text-ink-muted">{dict.prayer.israk}</div>
+          <div dir="ltr" className="mt-1 font-mono-tabular text-lg font-semibold inline-block">
             {schedule.extended.israk}
           </div>
         </div>
 
         <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3.5 ">
-          <div className="text-xs text-ink-muted">
-            Asr-ı Sânî
-          </div>
-          <div className="mt-1 font-mono-tabular text-lg font-semibold">
+          <div className="text-xs text-ink-muted">{dict.prayer.asrSani}</div>
+          <div dir="ltr" className="mt-1 font-mono-tabular text-lg font-semibold inline-block">
             {schedule.extended.asrSani}
           </div>
         </div>
 
         <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3.5 ">
-          <div className="text-xs text-ink-muted">
-            Gece Yarısı
-          </div>
-          <div className="mt-1 font-mono-tabular text-lg font-semibold">
+          <div className="text-xs text-ink-muted">{dict.prayer.midnight}</div>
+          <div dir="ltr" className="mt-1 font-mono-tabular text-lg font-semibold inline-block">
             {schedule.sunnah.middleOfTheNight}
           </div>
         </div>
 
         <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3.5 ">
-          <div className="text-xs text-ink-muted">
-            Teheccüd
-          </div>
-          <div className="mt-1 font-mono-tabular text-lg font-semibold">
+          <div className="text-xs text-ink-muted">{dict.prayer.tahajjud}</div>
+          <div dir="ltr" className="mt-1 font-mono-tabular text-lg font-semibold inline-block">
             {schedule.sunnah.lastThirdOfTheNight}
           </div>
         </div>
@@ -500,13 +531,16 @@ export function PrayerOverview({
         <button
           type="button"
           onClick={onOpenQibla}
-          className="flex items-center justify-between rounded-xl border border-border-subtle bg-surface px-4 py-3.5 text-left transition-colors hover:border-accent-text "
+          className="flex items-center justify-between rounded-xl border border-border-subtle bg-surface px-4 py-3.5 text-start transition-colors hover:border-accent-text "
         >
           <div className="min-w-0">
             <div className="text-xs text-ink-muted truncate">
-              Kıble Açısı
+              {dict.prayer.qiblaAngleLabel}
             </div>
-            <div className="mt-1 font-mono-tabular text-lg font-semibold text-accent-text truncate">
+            <div
+              dir="ltr"
+              className="mt-1 font-mono-tabular text-lg font-semibold text-accent-text truncate inline-block"
+            >
               {schedule.qiblaAngle.toFixed(1)}°
             </div>
           </div>

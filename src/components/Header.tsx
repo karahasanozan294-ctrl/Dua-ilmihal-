@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   BookMarked,
   BookOpen,
   CalendarDays,
   CalendarRange,
+  Check,
+  ChevronDown,
   ChevronRight,
   Clock,
   Compass,
   FileText,
+  Globe,
   HandHeart,
   LayoutGrid,
   MapPin,
@@ -16,10 +19,13 @@ import {
   Moon,
   Palette,
   ScrollText,
+  Search,
   Sun,
   Watch,
   X,
 } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
+import { AppLanguage, LANGUAGE_OPTIONS } from '../i18n/languages';
 import { LocationInfo } from '../types/prayer';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -70,6 +76,8 @@ export const SECTION_TITLES: Record<AppSection, string> = {
   imsakiye: '30 Günlük İmsakiye',
 };
 
+const QUICK_LANG_CODES: AppLanguage[] = ['tr', 'en', 'ar', 'ru'];
+
 export function Header({
   activeSection,
   activeLibrarySubView,
@@ -87,7 +95,10 @@ export function Header({
   onOpenWatchModal,
   menuOpenTrigger = 0,
 }: HeaderProps) {
+  const { lang, setLang, meta: activeLangMeta, dict } = useLanguage();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [showAllLanguages, setShowAllLanguages] = useState(false);
+  const [langQuery, setLangQuery] = useState('');
 
   useEffect(() => {
     if (menuOpenTrigger > 0) {
@@ -113,6 +124,22 @@ export function Header({
     };
   }, [isMenuOpen]);
 
+  const filteredLanguages = useMemo(() => {
+    const q = langQuery.trim().toLowerCase();
+    if (!q) return LANGUAGE_OPTIONS;
+    return LANGUAGE_OPTIONS.filter(
+      (opt) =>
+        opt.nativeName.toLowerCase().includes(q) ||
+        opt.englishName.toLowerCase().includes(q) ||
+        opt.code.toLowerCase().includes(q)
+    );
+  }, [langQuery]);
+
+  const quickLanguages = useMemo(
+    () => LANGUAGE_OPTIONS.filter((opt) => QUICK_LANG_CODES.includes(opt.code)),
+    []
+  );
+
   const navigateToSection = (section: AppSection) => {
     onSelectSection(section);
     setIsMenuOpen(false);
@@ -124,6 +151,8 @@ export function Header({
     setIsMenuOpen(false);
   };
 
+  const nav = dict.menu.nav;
+
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-border-subtle bg-header-glass pt-[env(safe-area-inset-top)] backdrop-blur-md ">
@@ -132,34 +161,34 @@ export function Header({
           <button
             type="button"
             onClick={() => navigateToSection('vakitler')}
-            title="Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması"
-            className="font-display text-sm sm:text-base lg:text-lg font-semibold leading-tight tracking-tight text-ink min-w-0 max-w-[175px] sm:max-w-[300px] md:max-w-none truncate text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            title={dict.app.name}
+            className="font-display text-sm sm:text-base lg:text-lg font-semibold leading-tight tracking-tight text-ink min-w-0 max-w-[175px] sm:max-w-[300px] md:max-w-none truncate text-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
           >
-            Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması
+            {dict.app.name}
           </button>
 
-          {/* Right Actions: Install + Location + Unified Menu Trigger */}
+          {/* Right Actions: Install + Design + Location + Unified Menu Trigger */}
           <div className="flex items-center gap-2 shrink-0">
             <PWAInstallButton />
 
             <button
               type="button"
               onClick={onOpenDesignStudio}
-              aria-label={`Tasarımı değiştir (${designThemeName})`}
-              title={`Tasarım Stüdyosu · ${designThemeName}`}
+              aria-label={`${dict.header.changeDesignAria} (${designThemeName})`}
+              title={`${nav.design.title} · ${designThemeName}`}
               className="theme-btn inline-flex min-h-[40px] items-center gap-1.5 border border-border-strong bg-surface px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-ink transition-colors duration-150 hover:border-accent-text hover:text-accent-text whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Palette
                 className="h-4 w-4 shrink-0 text-accent-text"
                 aria-hidden="true"
               />
-              <span className="hidden sm:inline">Tasarım</span>
+              <span className="hidden sm:inline">{dict.header.design}</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenLocationModal}
-              aria-label={`Konum değiştir: ${location.name}`}
+              aria-label={`${dict.header.changeLocationAria}: ${location.name}`}
               className="theme-btn inline-flex min-h-[40px] items-center gap-1.5 border border-border-strong bg-surface px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-ink transition-colors duration-150 hover:border-accent-text hover:text-accent-text whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <MapPin
@@ -176,11 +205,11 @@ export function Header({
               onClick={() => setIsMenuOpen(true)}
               aria-expanded={isMenuOpen}
               aria-controls="unified-navigation-menu"
-              aria-label="Uygulama menüsünü aç"
+              aria-label={dict.header.openMenuAria}
               className="theme-btn inline-flex min-h-[40px] items-center gap-2 bg-accent px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-on-accent transition-colors duration-150 hover:bg-accent-hover whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Menu className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Menü</span>
+              <span>{dict.header.menu}</span>
             </button>
           </div>
         </div>
@@ -203,7 +232,7 @@ export function Header({
           />
 
           {/* Drawer Panel */}
-          <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-border-subtle bg-surface-alt text-ink shadow-2xl ">
+          <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-s border-border-subtle bg-surface-alt text-ink shadow-2xl ">
             {/* Drawer Header */}
             <div className="flex items-start justify-between gap-4 border-b border-border-subtle bg-surface px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] ">
               <div className="min-w-0 space-y-1">
@@ -211,7 +240,7 @@ export function Header({
                   id="unified-menu-heading"
                   className="font-display text-lg font-semibold text-ink"
                 >
-                  Menü
+                  {dict.menu.title}
                 </h2>
                 <p className="text-xs text-ink-secondary truncate">
                   {location.name}
@@ -221,7 +250,7 @@ export function Header({
               <button
                 type="button"
                 onClick={() => setIsMenuOpen(false)}
-                aria-label="Menüyü kapat"
+                aria-label={dict.header.closeMenuAria}
                 className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border-subtle bg-surface-alt text-ink-secondary transition-colors hover:text-ink "
               >
                 <X className="h-5 w-5" />
@@ -230,40 +259,160 @@ export function Header({
 
             {/* Scrollable Navigation Groups */}
             <div className="flex-1 overflow-y-auto px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-6">
+              {/* Dil Seçimi / Language Switcher right inside Menu */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between px-2">
+                  <span className="text-xs font-semibold text-ink-muted">
+                    {dict.menu.languageGroup}
+                  </span>
+                  <span className="font-mono-tabular text-[11px] font-medium text-accent-text">
+                    {activeLangMeta.nativeName} ({activeLangMeta.shortCode})
+                  </span>
+                </div>
+
+                <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-3.5 space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent-text">
+                      <Globe className="h-4.5 w-4.5" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold text-ink">
+                        {dict.menu.languageLabel}
+                      </div>
+                      <p className="text-[11px] leading-snug text-ink-muted">
+                        {dict.menu.languageSubtitle}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Quick primary 4 languages (TR / EN / AR / RU) */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {quickLanguages.map((opt) => {
+                      const selected = opt.code === lang;
+                      return (
+                        <button
+                          key={opt.code}
+                          type="button"
+                          onClick={() => setLang(opt.code)}
+                          className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-xs font-medium transition-colors ${
+                            selected
+                              ? 'border-accent bg-accent text-on-accent'
+                              : 'border-border-subtle bg-surface-alt text-ink hover:border-accent-text'
+                          }`}
+                        >
+                          <span className="truncate">{opt.nativeName}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Toggle for all 12 global languages */}
+                  <button
+                    type="button"
+                    onClick={() => setShowAllLanguages((prev) => !prev)}
+                    aria-expanded={showAllLanguages}
+                    className="flex w-full min-h-[36px] items-center justify-between rounded-xl border border-border-subtle bg-surface-alt px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-accent-text hover:text-ink"
+                  >
+                    <span>
+                      {showAllLanguages
+                        ? dict.menu.hideAllLanguages
+                        : `${dict.menu.showAllLanguages} (${LANGUAGE_OPTIONS.length})`}
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform ${
+                        showAllLanguages ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {showAllLanguages && (
+                    <div className="space-y-2.5 pt-1">
+                      <div className="relative">
+                        <Search
+                          className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+                          aria-hidden="true"
+                        />
+                        <input
+                          type="text"
+                          value={langQuery}
+                          onChange={(e) => setLangQuery(e.target.value)}
+                          placeholder={dict.menu.searchLanguagePlaceholder}
+                          className="w-full min-h-[36px] rounded-xl border border-border-subtle bg-surface-alt ps-8 pe-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent-text focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5 max-h-56 overflow-y-auto pe-0.5">
+                        {filteredLanguages.map((opt) => {
+                          const selected = opt.code === lang;
+                          return (
+                            <button
+                              key={opt.code}
+                              type="button"
+                              onClick={() => setLang(opt.code)}
+                              className={`flex min-h-[42px] items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-start transition-colors ${
+                                selected
+                                  ? 'border-accent bg-accent/12 text-accent-text'
+                                  : 'border-border-subtle bg-surface-alt text-ink hover:border-accent-text'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold truncate">
+                                  {opt.nativeName}
+                                </div>
+                                <div className="text-[10px] text-ink-muted truncate">
+                                  {opt.englishName}
+                                </div>
+                              </div>
+                              {selected && (
+                                <Check
+                                  className="h-3.5 w-3.5 shrink-0 text-accent-text"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {/* Grup 1: Ana Ekran & Vakit Araçları */}
               <div className="space-y-1.5">
                 <div className="px-2 text-xs font-semibold text-ink-muted">
-                  Namaz Vakitleri & Araçlar
+                  {dict.menu.groupTools}
                 </div>
                 <div className="overflow-hidden theme-card rounded-2xl border border-border-subtle bg-surface divide-y divide-divider ">
                   <MenuRowButton
                     icon={Clock}
-                    title="Vakitler (Ana Ekran)"
-                    subtitle="Namaz vakitleri, kerâhat, hadis ve tarihte bugün"
+                    title={nav.vakitler.title}
+                    subtitle={nav.vakitler.subtitle}
                     isActive={activeSection === 'vakitler'}
                     onClick={() => navigateToSection('vakitler')}
                   />
                   <MenuRowButton
                     icon={Compass}
-                    title="Kıble Pusulası"
-                    subtitle="Canlı Kâbe yönü, açı ve mesafe ölçümü"
+                    title={nav.kible.title}
+                    subtitle={nav.kible.subtitle}
                     isActive={activeSection === 'kible'}
                     onClick={() => navigateToSection('kible')}
                   />
                   <MenuRowButton
                     icon={CalendarRange}
-                    title="30 Günlük İmsakiye"
-                    subtitle="Aylık vakit çizelgesi ve Ramazan imsakiyesi PDF"
+                    title={nav.imsakiye.title}
+                    subtitle={nav.imsakiye.subtitle}
                     isActive={activeSection === 'imsakiye'}
                     onClick={() => navigateToSection('imsakiye')}
                   />
                   <MenuRowButton
                     icon={HandHeart}
-                    title="Zikirmatik"
-                    subtitle="Tesbihat zinciri, özel zikirler ve günlük sayaç"
+                    title={nav.zikirmatik.title}
+                    subtitle={nav.zikirmatik.subtitle}
                     metaText={
                       dailyZikirTotal > 0
-                        ? `Bugün ${dailyZikirTotal}`
+                        ? `${nav.zikirmatik.todayPrefix} ${dailyZikirTotal}`
                         : undefined
                     }
                     isActive={activeSection === 'zikirmatik'}
@@ -271,8 +420,8 @@ export function Header({
                   />
                   <MenuRowButton
                     icon={CalendarDays}
-                    title="Takvim & Dini Günler"
-                    subtitle="Hicri takvim, kandiller ve mübarek geceler"
+                    title={nav.takvim.title}
+                    subtitle={nav.takvim.subtitle}
                     isActive={activeSection === 'takvim'}
                     onClick={() => navigateToSection('takvim')}
                   />
@@ -282,13 +431,13 @@ export function Header({
               {/* Grup 2: Kur’an & İslami Kitaplık */}
               <div className="space-y-1.5">
                 <div className="px-2 text-xs font-semibold text-ink-muted">
-                  Kur’an-ı Kerim & Kitaplık
+                  {dict.menu.groupLibrary}
                 </div>
                 <div className="overflow-hidden theme-card rounded-2xl border border-border-subtle bg-surface divide-y divide-divider ">
                   <MenuRowButton
                     icon={BookOpen}
-                    title="Kur’an-ı Kerim"
-                    subtitle="Mushaf sayfası, meal, sesli dinleme ve ok takibi"
+                    title={nav.kuran.title}
+                    subtitle={nav.kuran.subtitle}
                     isActive={
                       activeSection === 'kuran' &&
                       activeLibrarySubView === 'mushaf'
@@ -297,8 +446,8 @@ export function Header({
                   />
                   <MenuRowButton
                     icon={BookMarked}
-                    title="Hak Dini Kur’an Dili (Tefsir)"
-                    subtitle="Elmalılı Muhammed Hamdi Yazır tefsiri"
+                    title={nav.tefsir.title}
+                    subtitle={nav.tefsir.subtitle}
                     isActive={
                       activeSection === 'kuran' &&
                       activeLibrarySubView === 'tefsir'
@@ -307,8 +456,8 @@ export function Header({
                   />
                   <MenuRowButton
                     icon={ScrollText}
-                    title="Hadis Külliyatı"
-                    subtitle="Riyâzu’s-Sâlihîn, Râmûzü’l-Ehâdîs, Buhârî & Müslim"
+                    title={nav.hadis.title}
+                    subtitle={nav.hadis.subtitle}
                     isActive={
                       activeSection === 'kuran' &&
                       (activeLibrarySubView === 'riyaz' ||
@@ -319,8 +468,8 @@ export function Header({
                   />
                   <MenuRowButton
                     icon={FileText}
-                    title="İlmihal, Esmâü’l-Hüsnâ & PDF"
-                    subtitle="Muhtasar İlmihal, 99 İsim ve PDF kitap okuma"
+                    title={nav.ilmihal.title}
+                    subtitle={nav.ilmihal.subtitle}
                     isActive={
                       activeSection === 'kuran' &&
                       (activeLibrarySubView === 'ilmihal' ||
@@ -335,19 +484,19 @@ export function Header({
               {/* Grup 3: Bildirimler & Cihaz Ayarları */}
               <div className="space-y-1.5">
                 <div className="px-2 text-xs font-semibold text-ink-muted">
-                  Bildirimler & Uygulama Ayarları
+                  {dict.menu.groupSettings}
                 </div>
                 <div className="overflow-hidden theme-card rounded-2xl border border-border-subtle bg-surface divide-y divide-divider ">
                   <MenuRowButton
                     icon={Bell}
-                    title="Bildirimler"
-                    subtitle="Vakit uyarıları, sesli ezan ve bildirim çubuğu"
+                    title={nav.bildirimler.title}
+                    subtitle={nav.bildirimler.subtitle}
                     isActive={activeSection === 'bildirimler'}
                     onClick={() => navigateToSection('bildirimler')}
                   />
                   <MenuRowButton
                     icon={MapPin}
-                    title="Konum Seç"
+                    title={nav.konum.title}
                     subtitle={`${location.name}${location.region ? `, ${location.region}` : ''}`}
                     isActive={false}
                     onClick={() => {
@@ -357,8 +506,8 @@ export function Header({
                   />
                   <MenuRowButton
                     icon={LayoutGrid}
-                    title="Ekran Widget’ı Ekle"
-                    subtitle="Telefon ana ekranı ve masaüstü mini pencere"
+                    title={nav.widget.title}
+                    subtitle={nav.widget.subtitle}
                     isActive={false}
                     onClick={() => {
                       setIsMenuOpen(false);
@@ -367,8 +516,8 @@ export function Header({
                   />
                   <MenuRowButton
                     icon={Watch}
-                    title="Akıllı Saat Modu"
-                    subtitle="Wear OS ve saat görünümü desteği"
+                    title={nav.watch.title}
+                    subtitle={nav.watch.subtitle}
                     isActive={false}
                     onClick={() => {
                       setIsMenuOpen(false);
@@ -377,8 +526,8 @@ export function Header({
                   />
                   <MenuRowButton
                     icon={Palette}
-                    title="Tasarım & Tema Stüdyosu"
-                    subtitle={`Etkin: ${designThemeName} · Renk, yazı tipi ve doku`}
+                    title={nav.design.title}
+                    subtitle={`${nav.design.subtitlePrefix}: ${designThemeName} · ${nav.design.subtitleSuffix}`}
                     isActive={false}
                     onClick={() => {
                       setIsMenuOpen(false);
@@ -387,11 +536,11 @@ export function Header({
                   />
                   <MenuRowButton
                     icon={isDark ? Sun : Moon}
-                    title={isDark ? 'Açık Tasarıma Geç' : 'Koyu Tasarıma Geç'}
+                    title={
+                      isDark ? nav.darkSwitchToLight : nav.darkSwitchToDark
+                    }
                     subtitle={
-                      isDark
-                        ? 'Şu an koyu görünüm etkin'
-                        : 'Şu an açık görünüm etkin'
+                      isDark ? nav.darkSubtitleDark : nav.darkSubtitleLight
                     }
                     isActive={false}
                     onClick={onToggleTheme}
@@ -427,10 +576,8 @@ function MenuRowButton({
     <button
       type="button"
       onClick={onClick}
-      className={`flex w-full min-h-[58px] items-center justify-between gap-3 px-4 py-3 text-left transition-colors ${
-        isActive
-          ? 'bg-accent/12'
-          : 'hover:bg-surface-alt'
+      className={`flex w-full min-h-[58px] items-center justify-between gap-3 px-4 py-3 text-start transition-colors ${
+        isActive ? 'bg-accent/12' : 'hover:bg-surface-alt'
       }`}
     >
       <div className="flex min-w-0 items-center gap-3.5">
@@ -446,16 +593,12 @@ function MenuRowButton({
         <div className="min-w-0">
           <div
             className={`text-sm font-semibold truncate ${
-              isActive
-                ? 'text-accent-text'
-                : 'text-ink'
+              isActive ? 'text-accent-text' : 'text-ink'
             }`}
           >
             {title}
           </div>
-          <div className="text-xs text-ink-muted truncate">
-            {subtitle}
-          </div>
+          <div className="text-xs text-ink-muted truncate">{subtitle}</div>
         </div>
       </div>
 
@@ -466,10 +609,8 @@ function MenuRowButton({
           </span>
         )}
         <ChevronRight
-          className={`h-4 w-4 ${
-            isActive
-              ? 'text-accent-text'
-              : 'text-ink-muted'
+          className={`h-4 w-4 rtl:rotate-180 ${
+            isActive ? 'text-accent-text' : 'text-ink-muted'
           }`}
           aria-hidden="true"
         />

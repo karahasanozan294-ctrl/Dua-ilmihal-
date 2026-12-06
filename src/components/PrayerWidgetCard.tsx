@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Maximize2, Minimize2, Pin, PinOff, X } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 import { DailyPrayerSchedule, LocationInfo } from '../types/prayer';
 import {
   closeDesktopWidgetWindow,
@@ -77,8 +78,10 @@ export function PrayerWidgetPreviewCard({
   showHijri,
   now,
 }: PrayerWidgetPreviewCardProps) {
+  const { dict, dir } = useLanguage();
   const palette = getThemeClasses(theme);
   const kerahatStatus = getActiveKerahatStatus(schedule, now ?? new Date());
+  const shortCodes = dict.widget.kerahatWindowsShort.split('/');
 
   if (variant === 'compact') {
     const nextIdx = schedule.prayers.findIndex(
@@ -91,10 +94,11 @@ export function PrayerWidgetPreviewCard({
 
     return (
       <div
+        dir={dir}
         className={`w-full rounded-2xl border p-4 shadow-sm transition-colors ${palette.container}`}
       >
         <div className={`text-[11px] font-medium truncate ${palette.muted}`}>
-          Namaz Vakitleri · {location.name}
+          {dict.sections.vakitler} · {location.name}
           {showHijri ? ` · ${schedule.hijriDate}` : ''}
         </div>
         <div className="mt-1.5 flex items-baseline justify-between gap-3">
@@ -102,7 +106,7 @@ export function PrayerWidgetPreviewCard({
             <span className="font-display text-lg font-semibold truncate">
               {nextStatus.nextPrayer.label}
             </span>
-            <span className={`ml-1.5 font-mono-tabular text-sm ${palette.muted}`}>
+            <span className={`ms-1.5 font-mono-tabular text-sm ${palette.muted}`}>
               {nextStatus.nextPrayer.formattedTime}
             </span>
           </div>
@@ -117,8 +121,8 @@ export function PrayerWidgetPreviewCard({
         >
           <span>
             {kerahatStatus.activeWindow
-              ? `Kerâhat (${kerahatStatus.remainingMinutes} dk)`
-              : `Sonraki: ${followingPrayer.label}`}
+              ? `${dict.widget.kerahatShort} (${kerahatStatus.remainingMinutes} ${dict.prayer.kerahatMinutesShort})`
+              : `${dict.widget.nextPrefix} ${followingPrayer.label}`}
           </span>
           <span className="font-mono-tabular">
             {kerahatStatus.activeWindow
@@ -132,6 +136,7 @@ export function PrayerWidgetPreviewCard({
 
   return (
     <div
+      dir={dir}
       className={`w-full rounded-2xl border p-4 shadow-sm transition-colors ${palette.container}`}
     >
       <div className="flex items-center justify-between gap-3">
@@ -146,7 +151,7 @@ export function PrayerWidgetPreviewCard({
             )}
           </div>
           <div className={`text-[11px] font-medium truncate ${palette.accent}`}>
-            Sıradaki: {nextStatus.nextPrayer.label} ({nextStatus.nextPrayer.formattedTime})
+            {dict.widget.nextPrefix} {nextStatus.nextPrayer.label} ({nextStatus.nextPrayer.formattedTime})
           </div>
         </div>
 
@@ -190,8 +195,8 @@ export function PrayerWidgetPreviewCard({
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold">
             {kerahatStatus.activeWindow
-              ? `Şu an Kerâhat (${kerahatStatus.remainingMinutes} dk)`
-              : 'Kerâhat Vakitleri'}
+              ? `${dict.prayer.kerahatNowBadge} (${kerahatStatus.remainingMinutes} ${dict.prayer.kerahatMinutesShort})`
+              : dict.prayer.kerahatTimesLabel}
           </span>
           <span className="font-mono-tabular truncate">
             {schedule.kerahatWindows
@@ -199,10 +204,10 @@ export function PrayerWidgetPreviewCard({
                 (w) =>
                   `${
                     w.id === 'israk'
-                      ? 'İşr'
+                      ? (shortCodes[0] || dict.prayer.israkLabel)
                       : w.id === 'istiva'
-                        ? 'İst'
-                        : 'İsf'
+                        ? (shortCodes[1] || dict.prayer.istivaLabel)
+                        : (shortCodes[2] || dict.prayer.isfirarLabel)
                   } ${w.startFormatted}–${w.endFormatted}`
               )
               .join(' · ')}
@@ -234,11 +239,13 @@ export function FloatingMiniWidget({
   onClose,
   onOpenWidgetModal,
 }: FloatingMiniWidgetProps) {
+  const { dict, dir } = useLanguage();
   const [minimized, setMinimized] = useState(false);
 
   return (
     <aside
-      aria-label="Namaz Vakitleri Mini Widget"
+      dir={dir}
+      aria-label={dict.widget.desktopWindowTitle}
       className="fixed bottom-20 right-3 md:bottom-6 md:right-6 z-40 w-[312px] sm:w-[344px]"
     >
       <div className="rounded-2xl border border-[#DDD7C9] bg-[#FFFFFF]/95 p-2 shadow-lg backdrop-blur-md dark:border-[#243242] dark:bg-[#0D141C]/95">
@@ -248,13 +255,13 @@ export function FloatingMiniWidget({
             onClick={onOpenWidgetModal}
             className="font-medium hover:text-[#0F6E56] dark:hover:text-[#34D399]"
           >
-            Mini Widget · Özelleştir
+            {dict.widget.miniCustomize}
           </button>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setMinimized((m) => !m)}
-              aria-label={minimized ? 'Widget’ı genişlet' : 'Widget’ı küçült'}
+              aria-label={minimized ? dict.widget.expandAria : dict.widget.collapseAria}
               className="rounded-md p-1 hover:bg-[#F1EEE7] dark:hover:bg-[#1A2532]"
             >
               {minimized ? (
@@ -266,7 +273,7 @@ export function FloatingMiniWidget({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Mini widget’ı kapat"
+              aria-label={dict.app.close}
               className="rounded-md p-1 hover:bg-[#F1EEE7] dark:hover:bg-[#1A2532]"
             >
               <X className="h-3.5 w-3.5" />
@@ -307,6 +314,7 @@ export function DesktopMiniWidgetView({
   now,
   onCycleTheme,
 }: DesktopMiniWidgetViewProps) {
+  const { dict, dir } = useLanguage();
   const [pinned, setPinned] = useState(true);
   const [compact, setCompact] = useState(false);
 
@@ -317,10 +325,10 @@ export function DesktopMiniWidgetView({
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#F7F5F0] p-2.5 dark:bg-[#0B1117] flex flex-col justify-between select-none">
+    <div dir={dir} className="min-h-screen w-full bg-[#F7F5F0] p-2.5 dark:bg-[#0B1117] flex flex-col justify-between select-none">
       <div className="[-webkit-app-region:drag] flex items-center justify-between gap-2 pb-1.5 px-1 text-[11px] text-[#575C59] dark:text-[#9CA7B0]">
         <span className="font-display font-semibold text-[#171A19] dark:text-[#EDF2F0] truncate">
-          Namaz Vakitleri Widget
+          {dict.widget.desktopWindowTitle}
         </span>
         <div className="[-webkit-app-region:no-drag] flex items-center gap-1">
           <button
@@ -328,12 +336,12 @@ export function DesktopMiniWidgetView({
             onClick={onCycleTheme}
             className="rounded px-1.5 py-0.5 text-[10px] font-medium hover:bg-[#EAE5DA] dark:hover:bg-[#1A2532]"
           >
-            Tema
+            {dict.widget.themeLabel}
           </button>
           <button
             type="button"
             onClick={() => setCompact((c) => !c)}
-            aria-label={compact ? 'Tam görünüm' : 'Kompakt görünüm'}
+            aria-label={compact ? dict.widget.expandAria : dict.widget.collapseAria}
             className="rounded p-1 hover:bg-[#EAE5DA] dark:hover:bg-[#1A2532]"
           >
             {compact ? (
@@ -345,8 +353,8 @@ export function DesktopMiniWidgetView({
           <button
             type="button"
             onClick={togglePin}
-            aria-label={pinned ? 'Üstte tutmayı kapat' : 'Her zaman üstte tut'}
-            title={pinned ? 'Üstte sabitli' : 'Üste sabitle'}
+            aria-label={pinned ? dict.widget.unpinOnTop : dict.widget.pinOnTop}
+            title={pinned ? dict.widget.unpinOnTop : dict.widget.pinOnTop}
             className={`rounded p-1 hover:bg-[#EAE5DA] dark:hover:bg-[#1A2532] ${
               pinned ? 'text-[#0F6E56] dark:text-[#34D399]' : ''
             }`}
@@ -358,12 +366,12 @@ export function DesktopMiniWidgetView({
             onClick={() => focusDesktopMainWindow()}
             className="rounded px-1.5 py-0.5 text-[10px] font-medium text-[#0F6E56] hover:bg-[#EAE5DA] dark:text-[#34D399] dark:hover:bg-[#1A2532]"
           >
-            Ana Ekran
+            {dict.widget.homeScreenBtn}
           </button>
           <button
             type="button"
             onClick={() => closeDesktopWidgetWindow()}
-            aria-label="Masaüstü widget’ını kapat"
+            aria-label={dict.app.close}
             className="rounded p-1 hover:bg-[#EAE5DA] dark:hover:bg-[#1A2532]"
           >
             <X className="h-3.5 w-3.5" />

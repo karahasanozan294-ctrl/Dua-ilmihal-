@@ -30,19 +30,21 @@ import { normalizeTurkish } from '../data/cities';
 import {
   ArabicWordToken,
   BESMELE_ARABIC,
-  BESMELE_TURKISH,
   ChapterWordTimings,
   ESSENTIAL_OFFLINE_SURAH_NUMBERS,
   estimateWordWeights,
   FEATURED_PASSAGES,
   fetchChapterWordTimings,
   fetchSurahContent,
+  fetchSurahTranslationEdition,
   getAudioTrackKey,
   getAyahAudioUrl,
   getAyahMealText,
   getBesmeleAudioUrl,
+  getBesmeleTranslation,
   getOfflineCachedSurahNumbers,
   getReciterById,
+  getRevelationLabel,
   getSurahsForJuz,
   JUZ_CATALOG,
   MEAL_OPTIONS,
@@ -57,6 +59,7 @@ import {
   tokenizeArabicAyah,
   WordTimingSegment,
 } from '../data/quranCatalog';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   cancelNativeQuranAudioDownload,
   controlNativeQuran,
@@ -270,6 +273,7 @@ function computeActiveWordIndex(
 }
 
 export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
+  const { lang, meta: langMeta, dict, t } = useLanguage();
   const [selectedSurah, setSelectedSurah] = useState<number>(() => {
     try {
       const saved = window.localStorage.getItem('mihrab_quran_surah');
@@ -334,13 +338,25 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
   const [mobileListOpen, setMobileListOpen] = useState(false);
 
   const [displayMode, setDisplayMode] = useState<DisplayMode>('both');
-  const [mealSource, setMealSource] = useState<MealSourceId>('diyanet');
+  const [mealSource, setMealSource] = useState<MealSourceId | 'localized'>(
+    () => (lang !== 'tr' ? 'localized' : 'diyanet')
+  );
+  const [localizedMeals, setLocalizedMeals] = useState<Record<number, string> | null>(null);
   const [compareMealSource, setCompareMealSource] = useState<
     MealSourceId | 'none'
   >('none');
   const [showTransliteration, setShowTransliteration] =
     useState<boolean>(false);
   const [scaleIndex, setScaleIndex] = useState<number>(2);
+
+  useEffect(() => {
+    if (lang === 'tr') {
+      setMealSource((prev) => (prev === 'localized' ? 'diyanet' : prev));
+      setLocalizedMeals(null);
+    } else {
+      setMealSource('localized');
+    }
+  }, [lang]);
 
   // Quick Jump & Highlight
   const [jumpAyahInput, setJumpAyahInput] = useState('');
@@ -762,16 +778,33 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
       })
       .catch((err) => {
         if ((err as Error).name === 'AbortError') return;
-        setLoadError(
-          'Sure metni yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.'
-        );
+        setLoadError(dict.quran.loadError);
         setIsLoading(false);
       });
 
     return () => {
       controller.abort();
     };
-  }, [selectedSurah, stopAudio]);
+  }, [selectedSurah, stopAudio, dict.quran.loadError]);
+
+  // Fetch localized Quran edition when app language is not Turkish
+  useEffect(() => {
+    if (lang === 'tr') {
+      setLocalizedMeals(null);
+      return;
+    }
+    const controller = new AbortController();
+    fetchSurahTranslationEdition(
+      selectedSurah,
+      langMeta.quranEdition,
+      controller.signal
+    )
+      .then((map) => setLocalizedMeals(map))
+      .catch(() => {
+        if (!controller.signal.aborted) setLocalizedMeals(null);
+      });
+    return () => controller.abort();
+  }, [lang, langMeta.quranEdition, selectedSurah]);
 
   // Scroll to pending ayah target once surahData finishes rendering
   useEffect(() => {
@@ -1086,9 +1119,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
             setIsPaused(false);
             setIsBuffering(false);
             setActiveWordIndex(null);
-            setAudioError(
-              'Ses oynatıcı başlatılamadı. Lütfen tekrar deneyin.'
-            );
+            setAudioError(dict.quran.errAudioPlayerInit);
           }
         });
         return;
@@ -1136,9 +1167,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
           setIsPaused(false);
           setIsBuffering(false);
           setActiveWordIndex(null);
-          setAudioError(
-            'İnternet bağlantısı yok ve bu sure cihazınıza indirilmemiş. "Bu Sureyi İndir" butonuna basarak internetsiz dinleyebilirsiniz.'
-          );
+          setAudioError(dict.quran.errNoInternetOfflineMissing);
           return;
         }
 
@@ -1299,8 +1328,8 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
           setActiveWordIndex(null);
           setAudioError(
             resolved.isOffline
-              ? 'İndirilen ses dosyası oynatılamadı. Sureyi yeniden indirebilirsiniz.'
-              : 'Ses dosyası yüklenemedi. İnternet bağlantınız yoksa sureyi cihazınıza indirip çevrimdışı dinleyebilirsiniz.'
+              ? dict.quran.errOfflineFileFailed
+              : dict.quran.errOnlineAudioFailed
           );
         };
 
@@ -1513,10 +1542,13 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
     const reciter = getReciterById(selectedReciterId);
     const title =
       playingTarget === 'besmele'
-        ? `${currentMeta.nameTr} Suresi · Besmele`
-        : `${currentMeta.nameTr} Suresi · ${playingTarget}. Ayet`;
+        ? `${currentMeta.nameTr} ${dict.quran.surahWord} · ${dict.quran.besmeleWord}`
+        : t('quran.surahAyahTitle', {
+            surah: currentMeta.nameTr,
+            ayah: playingTarget,
+          });
     const artist = reciter.nameTr;
-    const album = "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması";
+    const album = dict.app.name;
     const hasPrev =
       playingTarget !== 'besmele' &&
       (playingTarget > 1 || (selectedSurah !== 1 && selectedSurah !== 9));
@@ -1655,7 +1687,12 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
     const parts = [arabic];
     if (showTransliteration && translit) parts.push(translit);
     parts.push(turkish);
-    parts.push(`(${currentMeta.nameTr} Suresi, ${ayahNumber}. Ayet)`);
+    parts.push(
+      `(${t('quran.surahAyahTitle', {
+        surah: currentMeta.nameTr,
+        ayah: ayahNumber,
+      })})`
+    );
     try {
       await navigator.clipboard.writeText(parts.join('\n\n'));
       setCopiedAyah(ayahNumber);
@@ -1679,7 +1716,11 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
     setIsSearching(true);
     setHasSearched(true);
     try {
-      const results = await searchQuranText(fullSearchQuery);
+      const results = await searchQuranText(
+        fullSearchQuery,
+        undefined,
+        lang !== 'tr' ? langMeta.quranEdition : 'tr.diyanet'
+      );
       setSearchResults(results);
     } catch {
       setSearchResults([]);
@@ -1722,9 +1763,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
         return;
       }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        setAudioDownloadError(
-          'Ses indirmek için internet bağlantısı gereklidir. İndirdikten sonra internetsiz dinleyebilirsiniz.'
-        );
+        setAudioDownloadError(dict.quran.errNeedInternetAudio);
         return;
       }
 
@@ -1750,13 +1789,11 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
         );
         if (!res.cancelled && res.failedSurahs.length > 0) {
           setAudioDownloadError(
-            `${res.failedSurahs.length} surenin bazı ses dosyaları indirilemedi. Tekrar deneyerek eksikleri tamamlayabilirsiniz.`
+            t('quran.errPartialAudio', { count: res.failedSurahs.length })
           );
         }
       } catch {
-        setAudioDownloadError(
-          'Ses dosyaları indirilirken bağlantı hatası oluştu. Kaldığınız yerden tekrar devam edebilirsiniz.'
-        );
+        setAudioDownloadError(dict.quran.errNetworkAudio);
       } finally {
         setIsDownloadingAudio(false);
         refreshOfflineCount();
@@ -1811,16 +1848,16 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
       juzArr.length === 0
         ? null
         : juzArr.length === 1
-          ? `${juzArr[0]}. Cüz`
-          : `${juzArr[0]}–${juzArr[juzArr.length - 1]}. Cüz`;
+          ? `${dict.quran.juzWord} ${juzArr[0]}`
+          : `${dict.quran.juzWord} ${juzArr[0]}–${juzArr[juzArr.length - 1]}`;
     const pageLabel =
       pageArr.length === 0
         ? null
         : pageArr.length === 1
-          ? `Sayfa ${pageArr[0]}`
-          : `Sayfa ${pageArr[0]}–${pageArr[pageArr.length - 1]}`;
+          ? `${dict.quran.pageWord} ${pageArr[0]}`
+          : `${dict.quran.pageWord} ${pageArr[0]}–${pageArr[pageArr.length - 1]}`;
     return { juzLabel, pageLabel };
-  }, [surahData]);
+  }, [surahData, dict.quran.juzWord, dict.quran.pageWord]);
 
   const notesList = useMemo(() => {
     return Object.entries(ayahNotes)
@@ -1833,7 +1870,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
           key,
           surahNumber: surahNum,
           ayahNumber: ayahNum,
-          surahName: meta?.nameTr ?? `Sure ${surahNum}`,
+          surahName: meta?.nameTr ?? t('quran.surahOrdinal', { num: surahNum }),
           text,
         };
       })
@@ -1842,13 +1879,24 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
           ? a.surahNumber - b.surahNumber
           : a.ayahNumber - b.ayahNumber
       );
-  }, [ayahNotes]);
+  }, [ayahNotes, t]);
 
   const activeReciter = getReciterById(selectedReciterId);
   const hasBesmeleBanner = selectedSurah !== 1 && selectedSurah !== 9;
   const activeMealLabel =
-    MEAL_OPTIONS.find((m) => m.id === mealSource)?.label ?? 'Diyanet İşleri';
+    mealSource === 'localized'
+      ? langMeta.quranEditionLabel
+      : (MEAL_OPTIONS.find((m) => m.id === mealSource)?.label ?? 'Diyanet İşleri');
   const isSurahCompleted = completedSurahs.includes(selectedSurah);
+  const resolvePrimaryMeal = useCallback(
+    (ayah: NonNullable<SurahContent['ayahs']>[number]) => {
+      if (mealSource === 'localized') {
+        return localizedMeals?.[ayah.numberInSurah] ?? ayah.turkish;
+      }
+      return getAyahMealText(ayah, mealSource);
+    },
+    [mealSource, localizedMeals]
+  );
 
   return (
     <section className="space-y-6 pb-24">
@@ -1862,7 +1910,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
           >
             <div className="min-w-0">
               <div className="text-xs text-ink-muted">
-                Fihrist · Sure, Cüz, Arama ve Kayıtlar
+                {dict.quran.fihristSubtitle}
               </div>
               <div className="font-display text-lg font-semibold text-ink truncate">
                 {currentMeta.number}. {currentMeta.nameTr} ({currentMeta.nameAr})
@@ -1876,7 +1924,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
           </button>
         </div>
 
-        {/* Left Sidebar: Comprehensive Directory (Sureler | Cüzler | Arama | Kayıtlar) */}
+        {/* Left Sidebar: Comprehensive Directory */}
         <aside
           className={`${
             mobileListOpen ? 'block' : 'hidden'
@@ -1885,25 +1933,25 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
           <div className="space-y-3 pb-3 border-b border-divider">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold text-ink">
-                Kur’an-ı Kerim
+                {dict.quran.sidebarHeading}
               </h2>
               <span className="font-mono-tabular text-xs text-ink-muted">
-                Hatim {completedSurahs.length}/114
+                {t('quran.hatimLabel', { done: completedSurahs.length })}
               </span>
             </div>
 
             {/* 4 Sidebar Navigation Tabs */}
             <div
               role="tablist"
-              aria-label="Kur’an Gezinti Sekmeleri"
+              aria-label={dict.quran.navTabsAria}
               className="grid grid-cols-4 gap-1 rounded-lg bg-surface-muted p-1 "
             >
               {(
                 [
-                  { id: 'surah', label: 'Sureler' },
-                  { id: 'juz', label: 'Cüzler' },
-                  { id: 'search', label: 'Ara' },
-                  { id: 'saved', label: 'Kayıtlar' },
+                  { id: 'surah', label: dict.quran.surahsTab },
+                  { id: 'juz', label: dict.quran.juzShortTab },
+                  { id: 'search', label: dict.quran.searchTab },
+                  { id: 'saved', label: dict.quran.savedTab },
                 ] as const
               ).map((tab) => (
                 <button
@@ -1934,11 +1982,14 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 <span className="inline-flex items-center gap-1.5 font-medium text-accent-text truncate">
                   <Bookmark className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">
-                    Kaldığım Yer: {bookmark.surahName}, {bookmark.ayahNumber}. Ayet
+                    {t('quran.lastBookmark', {
+                      surah: bookmark.surahName,
+                      ayah: bookmark.ayahNumber,
+                    })}
                   </span>
                 </span>
                 <span className="text-ink-secondary shrink-0 ml-2">
-                  Git
+                  {dict.quran.jumpBtn}
                 </span>
               </button>
             )}
@@ -1956,7 +2007,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   type="text"
                   value={surahSearch}
                   onChange={(e) => setSurahSearch(e.target.value)}
-                  placeholder="Sure adı, numara veya anlam..."
+                  placeholder={dict.quran.searchSurahPlaceholder}
                   className="w-full min-h-[42px] rounded-xl border border-border-strong bg-surface-alt pl-9 pr-3 text-xs text-ink placeholder:text-ink-muted focus:border-accent-text focus:outline-none "
                 />
               </div>
@@ -1964,9 +2015,9 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
               <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface-muted p-1 ">
                 {(
                   [
-                    { id: 'all', label: 'Tümü (114)' },
-                    { id: 'Mekke', label: 'Mekke' },
-                    { id: 'Medine', label: 'Medine' },
+                    { id: 'all', label: dict.quran.filterAllCount },
+                    { id: 'Mekke', label: dict.quran.filterMeccan },
+                    { id: 'Medine', label: dict.quran.filterMedinan },
                   ] as const
                 ).map((f) => (
                   <button
@@ -2012,13 +2063,14 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                             {isDone && (
                               <CheckCircle2
                                 className="h-3.5 w-3.5 shrink-0 text-accent-text"
-                                aria-label="Okundu"
+                                aria-label={dict.quran.completedBadge}
                               />
                             )}
                           </div>
                           <div className="text-[11px] text-ink-muted truncate">
-                            {surah.revelation} · {surah.ayahCount} ayet ·{' '}
-                            {surah.meaningTr}
+                            {getRevelationLabel(surah.revelation, lang)} ·{' '}
+                            {surah.ayahCount} {dict.quran.ayahWord}
+                            {lang === 'tr' ? ` · ${surah.meaningTr}` : ''}
                           </div>
                         </div>
                       </div>
@@ -2034,22 +2086,22 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 })}
                 {filteredSurahs.length === 0 && (
                   <div className="py-8 text-center text-xs text-ink-muted">
-                    Eşleşen sure bulunamadı.
+                    {dict.quran.noSurahMatch}
                   </div>
                 )}
               </div>
             </div>
           )}
 
-          {/* Tab 2: 30 Cüz / Seçkin Ayetler / 15 Secde Ayeti */}
+          {/* Tab 2: 30 Juz / Featured / Sajda */}
           {sidebarTab === 'juz' && (
             <div className="mt-3 space-y-2.5">
               <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface-muted p-1 ">
                 {(
                   [
-                    { id: 'juz', label: '30 Cüz' },
-                    { id: 'featured', label: 'Seçkinler' },
-                    { id: 'sajda', label: 'Secdeler' },
+                    { id: 'juz', label: dict.quran.juzSubJuz },
+                    { id: 'featured', label: dict.quran.juzSubFeatured },
+                    { id: 'sajda', label: dict.quran.juzSubSajda },
                   ] as const
                 ).map((sub) => (
                   <button
@@ -2088,10 +2140,13 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                           </span>
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-ink truncate">
-                              {juz.number}. Cüz — {juz.nameTr}
+                              {dict.quran.juzWord} {juz.number} — {juz.nameTr}
                             </div>
                             <div className="text-[11px] text-ink-muted truncate">
-                              {startMeta?.nameTr}, {juz.ayah}. Ayetten başlar
+                              {t('quran.juzStartsAt', {
+                                surah: startMeta?.nameTr ?? '',
+                                ayah: juz.ayah,
+                              })}
                             </div>
                           </div>
                         </div>
@@ -2140,12 +2195,15 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                       >
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-ink">
-                            {sMeta?.nameTr} Suresi, {s.ayah}. Ayet
+                            {t('quran.surahAyahTitle', {
+                              surah: sMeta?.nameTr ?? '',
+                              ayah: s.ayah,
+                            })}
                           </div>
                           <div className="text-[11px] text-ink-muted">
                             {s.obligatory
-                              ? 'Tilavet Secdesi (Vacip / Kuvvetli)'
-                              : 'Tilavet Secdesi Ayeti'}
+                              ? dict.quran.sajdaObligatory
+                              : dict.quran.sajdaOptional}
                           </div>
                         </div>
                         <span className="font-mono-tabular text-[11px] font-medium text-accent-text shrink-0">
@@ -2171,7 +2229,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     type="text"
                     value={fullSearchQuery}
                     onChange={(e) => setFullSearchQuery(e.target.value)}
-                    placeholder="Tüm Kur’an’da kelime ara (örn. sabır, rahmet)..."
+                    placeholder={dict.quran.fullSearchPlaceholder}
                     className="w-full min-h-[42px] rounded-xl border border-border-strong bg-surface-alt pl-9 pr-3 text-xs text-ink placeholder:text-ink-muted focus:border-accent-text focus:outline-none "
                   />
                 </div>
@@ -2180,7 +2238,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   disabled={isSearching || fullSearchQuery.trim().length < 2}
                   className="min-h-[42px] rounded-xl bg-accent px-3.5 text-xs font-medium text-on-accent disabled:opacity-50 hover:bg-accent-hover whitespace-nowrap shrink-0"
                 >
-                  {isSearching ? 'Arıyor...' : 'Ara'}
+                  {isSearching ? dict.quran.searchingBtn : dict.quran.searchTab}
                 </button>
               </form>
 
@@ -2188,7 +2246,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 {isSearching && (
                   <div className="flex items-center justify-center gap-2 py-8 text-xs text-ink-muted">
                     <Loader2 className="h-4 w-4 animate-spin text-accent-text" />
-                    <span>6.236 ayet içinde aranıyor...</span>
+                    <span>{dict.quran.searchingAllAyahs}</span>
                   </div>
                 )}
 
@@ -2204,7 +2262,10 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     >
                       <div className="flex items-center justify-between text-[11px] font-semibold text-accent-text">
                         <span>
-                          {match.surahName} Suresi, {match.ayahNumber}. Ayet
+                          {t('quran.surahAyahTitle', {
+                            surah: match.surahName,
+                            ayah: match.ayahNumber,
+                          })}
                         </span>
                         <span className="font-mono-tabular">
                           {match.surahNumber}:{match.ayahNumber}
@@ -2218,13 +2279,13 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
 
                 {!isSearching && hasSearched && searchResults.length === 0 && (
                   <div className="py-8 text-center text-xs text-ink-muted">
-                    “{fullSearchQuery}” için eşleşen ayet bulunamadı.
+                    {t('quran.fullSearchEmpty', { query: fullSearchQuery })}
                   </div>
                 )}
 
                 {!hasSearched && (
                   <div className="py-6 text-center text-xs leading-relaxed text-ink-muted">
-                    Kur’an-ı Kerim’in tüm surelerinde meal bazlı arama yapabilirsiniz. Çevrimdışı iken indirili sureler içinde arama yapılır.
+                    {dict.quran.fullSearchHint}
                   </div>
                 )}
               </div>
@@ -2238,17 +2299,18 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
               <div className="space-y-3 pb-4 border-b border-divider">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-ink">
-                    İnternetsiz Okuma & Dinleme
+                    {dict.quran.offlineSectionTitle}
                   </span>
                   <span className="font-mono-tabular text-accent-text">
-                    Metin {cachedSurahCount}/114 · Ses{' '}
+                    {dict.quran.textWord} {cachedSurahCount}/114 ·{' '}
+                    {dict.quran.audioWord}{' '}
                     {offlineAudioStatus?.downloadedSurahs.length ?? 0}/114
                   </span>
                 </div>
                 <progress
                   value={cachedSurahCount}
                   max={114}
-                  aria-label="Çevrimdışı sure metin indirme ilerlemesi"
+                  aria-label={dict.quran.offlineSectionTitle}
                   className="h-1.5 w-full overflow-hidden rounded-full accent-accent"
                 />
                 <button
@@ -2260,17 +2322,20 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   {isPrecaching ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-text" />
-                      <span>Metin İndiriliyor ({cachedSurahCount}/114) · Durdur</span>
+                      <span>
+                        {dict.quran.downloadingText} ({cachedSurahCount}/114) ·{' '}
+                        {dict.quran.pauseDownloadBtn}
+                      </span>
                     </>
                   ) : cachedSurahCount >= 114 ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-accent-text" />
-                      <span>Tüm Kur’an Metni (114 Sure) Çevrimdışı Hazır</span>
+                      <span>{dict.quran.allTextReady}</span>
                     </>
                   ) : (
                     <>
                       <HardDriveDownload className="h-3.5 w-3.5 text-accent-text" />
-                      <span>Tüm Metinleri İndir (Arapça + 4 Meal)</span>
+                      <span>{dict.quran.downloadAllTextDesc}</span>
                     </>
                   )}
                 </button>
@@ -2284,8 +2349,11 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 >
                   <Headphones className="h-3.5 w-3.5" />
                   <span>
-                    Ses İndirme Yöneticisi (
-                    {formatStorageBytes(offlineAudioStatus?.reciterBytes ?? 0)})
+                    {t('quran.audioManagerBtn', {
+                      size: formatStorageBytes(
+                        offlineAudioStatus?.reciterBytes ?? 0
+                      ),
+                    })}
                   </span>
                 </button>
               </div>
@@ -2293,14 +2361,14 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
               {/* Favorites */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs font-semibold text-ink">
-                  <span>Favori Ayetler</span>
+                  <span>{dict.quran.favoritesTitle}</span>
                   <span className="font-mono-tabular text-ink-muted">
                     {favorites.length}
                   </span>
                 </div>
                 {favorites.length === 0 ? (
                   <p className="text-xs text-ink-muted">
-                    Beğendiğiniz ayetlerin yanındaki kalp simgesine basarak buraya ekleyebilirsiniz.
+                    {dict.quran.favoritesEmpty}
                   </p>
                 ) : (
                   <div className="divide-y divide-divider">
@@ -2317,7 +2385,10 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                           className="min-w-0 flex-1 text-left"
                         >
                           <div className="text-xs font-semibold text-accent-text">
-                            {fav.surahName}, {fav.ayahNumber}. Ayet
+                            {t('quran.surahAyahTitle', {
+                              surah: fav.surahName,
+                              ayah: fav.ayahNumber,
+                            })}
                           </div>
                           <p className="mt-0.5 line-clamp-2 text-[11px] text-ink-secondary">
                             {fav.previewText}
@@ -2330,7 +2401,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                               prev.filter((f) => f.id !== fav.id)
                             )
                           }
-                          aria-label="Favoriden kaldır"
+                          aria-label={dict.quran.removeFavAria}
                           className="p-1.5 text-ink-muted hover:text-danger"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -2344,14 +2415,14 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
               {/* Personal Ayah Notes */}
               <div className="space-y-2 pt-2 border-t border-divider">
                 <div className="flex items-center justify-between text-xs font-semibold text-ink">
-                  <span>Tefekkür Notlarım</span>
+                  <span>{dict.quran.notesTitle}</span>
                   <span className="font-mono-tabular text-ink-muted">
                     {notesList.length}
                   </span>
                 </div>
                 {notesList.length === 0 ? (
                   <p className="text-xs text-ink-muted">
-                    Herhangi bir ayetin sağındaki not simgesiyle kişisel not ekleyebilirsiniz.
+                    {dict.quran.notesEmpty}
                   </p>
                 ) : (
                   <div className="divide-y divide-divider">
@@ -2371,7 +2442,10 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                           className="min-w-0 flex-1 text-left"
                         >
                           <div className="text-xs font-semibold text-accent-text">
-                            {note.surahName}, {note.ayahNumber}. Ayet
+                            {t('quran.surahAyahTitle', {
+                              surah: note.surahName,
+                              ayah: note.ayahNumber,
+                            })}
                           </div>
                           <p className="mt-0.5 text-[11px] text-ink-secondary">
                             {note.text}
@@ -2386,7 +2460,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                               return next;
                             })
                           }
-                          aria-label="Notu sil"
+                          aria-label={dict.quran.removeNoteAria}
                           className="p-1.5 text-ink-muted hover:text-danger"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -2406,11 +2480,17 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-divider pb-5 ">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
-                <span>{currentMeta.number}. Sure</span>
+                <span>{t('quran.surahOrdinal', { num: currentMeta.number })}</span>
                 <span aria-hidden="true">·</span>
-                <span>{currentMeta.revelation} Dönemi</span>
+                <span>
+                  {t('quran.revelationPeriod', {
+                    rev: getRevelationLabel(currentMeta.revelation, lang),
+                  })}
+                </span>
                 <span aria-hidden="true">·</span>
-                <span>{currentMeta.ayahCount} Ayet</span>
+                <span>
+                  {currentMeta.ayahCount} {dict.quran.ayahWord}
+                </span>
                 {surahRangeMeta?.juzLabel && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -2428,7 +2508,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
               </div>
               <div className="mt-1.5 flex items-baseline gap-3">
                 <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
-                  {currentMeta.nameTr} Suresi
+                  {currentMeta.nameTr} {dict.quran.surahWord}
                 </h1>
                 <span
                   dir="rtl"
@@ -2451,27 +2531,30 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   <>
                     <Pause className="h-4 w-4" />
                     <span>
-                      Duraklat (
+                      {dict.quran.pause} (
                       {playingTarget === 'besmele'
-                        ? 'Besmele'
-                        : `${playingTarget}. Ayet`}
+                        ? dict.quran.besmeleWord
+                        : `${dict.quran.ayahWord} ${playingTarget}`}
                       )
                     </span>
                   </>
                 ) : playingTarget !== null && isPaused ? (
                   <>
                     <Play className="h-4 w-4" />
-                    <span>Devam Et</span>
+                    <span>{dict.quran.resume}</span>
                   </>
                 ) : (
                   <>
                     <Play className="h-4 w-4" />
                     <span>
                       {repeatMode === 'range'
-                        ? `${repeatStartAyah}–${repeatEndAyah}. Ayeti Dinle`
+                        ? t('quran.playRangeLabel', {
+                            start: repeatStartAyah,
+                            end: repeatEndAyah,
+                          })
                         : selectedSurah === 9
-                          ? 'Tilaveti Dinle'
-                          : 'Besmele ile Dinle'}
+                          ? dict.quran.playTilavetLabel
+                          : dict.quran.playWithBesmeleLabel}
                     </span>
                   </>
                 )}
@@ -2481,7 +2564,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 <button
                   type="button"
                   onClick={stopAudio}
-                  aria-label="Okumayı durdur"
+                  aria-label={dict.quran.stopPlaybackAria}
                   className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-lg border border-border-strong bg-surface-alt text-ink-secondary hover:border-danger hover:text-danger "
                 >
                   <Square className="h-3.5 w-3.5" />
@@ -2498,14 +2581,18 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 }`}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>{isSurahCompleted ? 'Hatimde Okundu' : 'Okundu İşaretle'}</span>
+                <span>
+                  {isSurahCompleted
+                    ? dict.quran.completedBadge
+                    : dict.quran.markCompleted}
+                </span>
               </button>
 
               <div className="inline-flex items-center rounded-lg border border-border-strong bg-surface-alt p-0.5 ">
                 <button
                   type="button"
                   onClick={() => setScaleIndex((i) => Math.max(0, i - 1))}
-                  aria-label="Yazı boyutunu küçült"
+                  aria-label={dict.quran.fontShrinkAria}
                   className="min-h-[38px] min-w-[38px] px-2 text-xs font-medium hover:text-accent-text"
                 >
                   A-
@@ -2513,7 +2600,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 <button
                   type="button"
                   onClick={() => setScaleIndex((i) => Math.min(4, i + 1))}
-                  aria-label="Yazı boyutunu büyüt"
+                  aria-label={dict.quran.fontGrowAria}
                   className="min-h-[38px] min-w-[38px] px-2 text-xs font-medium hover:text-accent-text"
                 >
                   A+
@@ -2522,7 +2609,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
             </div>
           </div>
 
-          {/* Audio Reciter, Speed & Hıfz (Memorization Repeat) Controls */}
+          {/* Audio Reciter, Speed & Memorization Repeat Controls */}
           <div className="mt-4 space-y-3 rounded-xl border border-divider bg-surface-alt p-3.5 ">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="flex flex-1 flex-wrap items-center gap-2.5 min-w-0">
@@ -2531,7 +2618,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary shrink-0"
                 >
                   <Headphones className="h-4 w-4 text-accent-text" />
-                  Kurra Hafız:
+                  {dict.quran.reciterLabel}
                 </label>
                 <select
                   id="kurra-reciter-select"
@@ -2551,27 +2638,27 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 <button
                   type="button"
                   onClick={handleCycleSpeed}
-                  title="Okuma hızını değiştir"
+                  title={dict.quran.speed}
                   className="min-h-[38px] rounded-lg border border-border-strong bg-surface px-3 py-1 font-mono-tabular font-medium text-ink hover:border-accent-text whitespace-nowrap"
                 >
-                  Hız: {playbackSpeed}x
+                  {dict.quran.speed}: {playbackSpeed}x
                 </button>
 
                 <label className="inline-flex items-center gap-1.5 text-ink-secondary">
                   <Repeat className="h-3.5 w-3.5 text-accent-text" />
                   <select
-                    aria-label="Ezber ve tekrar modu"
+                    aria-label={dict.quran.repeatOff}
                     value={repeatMode}
                     onChange={(e) =>
                       setRepeatMode(e.target.value as RepeatMode)
                     }
                     className="min-h-[38px] rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-xs font-medium text-ink focus:border-accent-text focus:outline-none "
                   >
-                    <option value="off">Tekrar: Kapalı</option>
-                    <option value="ayah-3">1 Ayet (3x Ezber)</option>
-                    <option value="ayah-5">1 Ayet (5x Ezber)</option>
-                    <option value="ayah-inf">1 Ayet (Sürekli)</option>
-                    <option value="range">Ayet Aralığı Döngüsü</option>
+                    <option value="off">{dict.quran.repeatOff}</option>
+                    <option value="ayah-3">{dict.quran.repeat3Opt}</option>
+                    <option value="ayah-5">{dict.quran.repeat5Opt}</option>
+                    <option value="ayah-inf">{dict.quran.repeatInfOpt}</option>
+                    <option value="range">{dict.quran.repeatRangeOpt}</option>
                   </select>
                 </label>
 
@@ -2582,7 +2669,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     onChange={(e) => setAutoContinue(e.target.checked)}
                     className="h-4 w-4 accent-accent rounded"
                   />
-                  <span>Otomatik Geçiş</span>
+                  <span>{dict.quran.autoContinue}</span>
                 </label>
               </div>
             </div>
@@ -2590,11 +2677,11 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
             {repeatMode === 'range' && (
               <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-divider text-xs">
                 <span className="font-medium text-accent-text">
-                  Ezber Aralığı:
+                  {dict.quran.repeatRangeLabel}
                 </span>
                 <label className="inline-flex items-center gap-1.5">
                   <span className="text-ink-secondary">
-                    Başlangıç:
+                    {dict.quran.rangeStart}
                   </span>
                   <input
                     type="number"
@@ -2617,7 +2704,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 </label>
                 <label className="inline-flex items-center gap-1.5">
                   <span className="text-ink-secondary">
-                    Bitiş:
+                    {dict.quran.rangeEnd}
                   </span>
                   <input
                     type="number"
@@ -2652,7 +2739,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   }}
                   className="min-h-[34px] rounded-md bg-accent px-3 text-xs font-medium text-on-accent hover:bg-accent-hover "
                 >
-                  Aralığı Başlat
+                  {dict.quran.startRangeBtn}
                 </button>
               </div>
             )}
@@ -2670,21 +2757,21 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     {!isOnline ? (
                       <span className="inline-flex items-center gap-1.5 font-medium text-gold">
                         <WifiOff className="h-3.5 w-3.5 shrink-0" />
-                        <span>İnternet Kapalı · Çevrimdışı Mod</span>
+                        <span>{dict.quran.internetOffStatus}</span>
                       </span>
                     ) : isCurrentAudioDownloaded ? (
                       <span className="inline-flex items-center gap-1.5 font-medium text-accent-text">
                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                         <span>
-                          {currentMeta.nameTr} Suresi Cihaza İndirildi (İnternetsiz Hazır)
+                          {t('quran.surahDownloadedReady', {
+                            surah: currentMeta.nameTr,
+                          })}
                         </span>
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 text-ink-secondary">
                         <Wifi className="h-3.5 w-3.5 shrink-0 text-accent-text" />
-                        <span>
-                          İnternetten Çalar · Cihaza İndirip İnternetsiz Dinleyebilirsiniz
-                        </span>
+                        <span>{dict.quran.streamingHint}</span>
                       </span>
                     )}
                   </div>
@@ -2700,8 +2787,8 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                         <span>
                           {audioDownloadProgress
                             ? `${audioDownloadProgress.currentSurahName} (${audioDownloadProgress.trackDone}/${audioDownloadProgress.trackTotal})`
-                            : 'İndiriliyor...'}
-                          {' · Durdur'}
+                            : dict.quran.downloadingText}
+                          {` · ${dict.quran.pauseDownloadBtn}`}
                         </span>
                       </button>
                     ) : isCurrentAudioDownloaded ? (
@@ -2711,7 +2798,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                         className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 text-xs font-medium text-ink-secondary hover:border-danger hover:text-danger "
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                        <span>Sesi Kaldır</span>
+                        <span>{dict.quran.removeAudio}</span>
                       </button>
                     ) : (
                       <button
@@ -2722,8 +2809,11 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                         <HardDriveDownload className="h-3.5 w-3.5" />
                         <span>
                           {currentSavedTracks > 0
-                            ? `İndirmeyi Tamamla (${currentSavedTracks}/${currentMeta.ayahCount})`
-                            : 'Bu Sureyi İndir (Ses + Metin)'}
+                            ? t('quran.completeDownload', {
+                                done: currentSavedTracks,
+                                total: currentMeta.ayahCount,
+                              })
+                            : dict.quran.downloadSurahPack}
                         </span>
                       </button>
                     )}
@@ -2739,8 +2829,9 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     >
                       <HardDriveDownload className="h-3.5 w-3.5" />
                       <span>
-                        İnternetsiz İndir (
-                        {offlineAudioStatus?.downloadedSurahs.length ?? 0}/114)
+                        {t('quran.offlineDownloadBtn', {
+                          count: offlineAudioStatus?.downloadedSurahs.length ?? 0,
+                        })}
                       </span>
                     </button>
                   </div>
@@ -2755,16 +2846,16 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
               <div className="flex items-start justify-between gap-3 border-b border-divider pb-3">
                 <div>
                   <h3 className="font-display text-base font-semibold text-ink">
-                    İnternetsiz Kur’an-ı Kerim İndirme Yöneticisi
+                    {dict.quran.audioManagerTitle}
                   </h3>
                   <p className="mt-0.5 text-xs text-ink-secondary">
-                    İndirdiğiniz sureler internet kapalıyken telefon veya bilgisayardan çalar; indirilmeyen sureler internet açıkken çevrimiçi dinlenir.
+                    {dict.quran.audioManagerSubtitle}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsAudioManagerOpen(false)}
-                  aria-label="İndirme yöneticisini kapat"
+                  aria-label={dict.quran.closeAudioManagerAria}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted hover:text-ink "
                 >
                   <X className="h-4 w-4" />
@@ -2776,10 +2867,10 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 <div className="rounded-xl border border-divider bg-surface-alt p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-ink">
-                      Kur’an Metni & 4 Meal
+                      {dict.quran.textPackTitle}
                     </span>
                     <span className="font-mono-tabular font-semibold text-accent-text">
-                      {cachedSurahCount} / 114 Sure
+                      {t('quran.surahsFraction', { done: cachedSurahCount })}
                     </span>
                   </div>
                   <progress
@@ -2796,17 +2887,20 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     {isPrecaching ? (
                       <>
                         <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-text" />
-                        <span>İndiriliyor ({cachedSurahCount}/114) · Durdur</span>
+                        <span>
+                          {dict.quran.downloadingText} ({cachedSurahCount}/114) ·{' '}
+                          {dict.quran.pauseDownloadBtn}
+                        </span>
                       </>
                     ) : cachedSurahCount >= 114 ? (
                       <>
                         <Check className="h-3.5 w-3.5 text-accent-text" />
-                        <span>Tüm Metin (114 Sure) İndirildi</span>
+                        <span>{dict.quran.allTextReady}</span>
                       </>
                     ) : (
                       <>
                         <HardDriveDownload className="h-3.5 w-3.5 text-accent-text" />
-                        <span>Tüm Kur’an Metnini İndir</span>
+                        <span>{dict.quran.downloadAllText}</span>
                       </>
                     )}
                   </button>
@@ -2816,10 +2910,14 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 <div className="rounded-xl border border-divider bg-surface-alt p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-ink truncate">
-                      Sesli Tilavet · {activeReciter.nameTr}
+                      {t('quran.audioRecitationTitle', {
+                        reciter: activeReciter.nameTr,
+                      })}
                     </span>
                     <span className="font-mono-tabular font-semibold text-accent-text shrink-0">
-                      {offlineAudioStatus?.downloadedSurahs.length ?? 0} / 114 Sure
+                      {t('quran.surahsFraction', {
+                        done: offlineAudioStatus?.downloadedSurahs.length ?? 0,
+                      })}
                     </span>
                   </div>
                   <progress
@@ -2829,7 +2927,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   />
                   <div className="flex items-center justify-between text-[11px] text-ink-muted">
                     <span>
-                      Kayıtlı ses boyutu:{' '}
+                      {dict.quran.savedAudioSize}{' '}
                       <strong className="text-ink">
                         {formatStorageBytes(
                           offlineAudioStatus?.reciterBytes ?? 0
@@ -2839,7 +2937,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     {(offlineAudioStatus?.totalBytesAllReciters ?? 0) >
                       (offlineAudioStatus?.reciterBytes ?? 0) && (
                       <span>
-                        Toplam:{' '}
+                        {dict.quran.totalSize}{' '}
                         {formatStorageBytes(
                           offlineAudioStatus?.totalBytesAllReciters ?? 0
                         )}
@@ -2856,11 +2954,13 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     <span className="inline-flex items-center gap-2 font-medium text-ink">
                       <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-text" />
                       <span>
-                        {audioDownloadProgress.currentSurahName} Suresi (
-                        {audioDownloadProgress.trackDone}/
-                        {audioDownloadProgress.trackTotal} ayet) · Sure{' '}
-                        {audioDownloadProgress.completedSurahs}/
-                        {audioDownloadProgress.totalSurahs}
+                        {t('quran.downloadingSurahProgress', {
+                          surah: audioDownloadProgress.currentSurahName,
+                          done: audioDownloadProgress.trackDone,
+                          total: audioDownloadProgress.trackTotal,
+                          cSurahs: audioDownloadProgress.completedSurahs,
+                          tSurahs: audioDownloadProgress.totalSurahs,
+                        })}
                       </span>
                     </span>
                     <button
@@ -2868,7 +2968,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                       onClick={handleCancelAudioDownload}
                       className="min-h-[30px] rounded-md border border-border-strong bg-surface px-2.5 text-[11px] font-medium text-ink hover:border-danger hover:text-danger "
                     >
-                      İndirmeyi Durdur
+                      {dict.quran.stopDownloadBtn}
                     </button>
                   </div>
                   <progress
@@ -2900,7 +3000,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   onClick={() => startAudioBatchDownload([selectedSurah])}
                   className="min-h-[40px] rounded-lg border border-border-strong bg-surface-alt px-3 py-2 text-xs font-medium text-ink hover:border-accent-text disabled:opacity-50 "
                 >
-                  Bu Sureyi İndir ({currentMeta.nameTr})
+                  {t('quran.downloadThisSurah', { surah: currentMeta.nameTr })}
                 </button>
                 <button
                   type="button"
@@ -2910,7 +3010,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   }
                   className="min-h-[40px] rounded-lg border border-border-strong bg-surface-alt px-3 py-2 text-xs font-medium text-ink hover:border-accent-text disabled:opacity-50 "
                 >
-                  Namaz & Fazilet Sureleri (30 Sure)
+                  {dict.quran.downloadEssentialSurahs}
                 </button>
                 <button
                   type="button"
@@ -2922,7 +3022,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   }
                   className="min-h-[40px] rounded-lg bg-accent px-3 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50 "
                 >
-                  Tüm Kur’an’ı İndir (114 Sure)
+                  {dict.quran.downloadFullQuran}
                 </button>
               </div>
 
@@ -2930,7 +3030,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-divider text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <select
-                    aria-label="İndirilecek cüz seçin"
+                    aria-label={dict.quran.selectJuzAria}
                     value={selectedDownloadJuz}
                     onChange={(e) =>
                       setSelectedDownloadJuz(Number(e.target.value))
@@ -2939,7 +3039,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   >
                     {JUZ_CATALOG.map((j) => (
                       <option key={j.number} value={j.number}>
-                        {j.number}. Cüz — {j.nameTr}
+                        {dict.quran.juzWord} {j.number} — {j.nameTr}
                       </option>
                     ))}
                   </select>
@@ -2953,7 +3053,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     }
                     className="min-h-[36px] rounded-lg border border-accent-text/40 bg-accent/10 px-3 text-xs font-medium text-accent-text hover:bg-accent/15 disabled:opacity-50 "
                   >
-                    {selectedDownloadJuz}. Cüzü İndir
+                    {t('quran.downloadSelectedJuz', { juz: selectedDownloadJuz })}
                   </button>
                 </div>
 
@@ -2962,21 +3062,21 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     {confirmDeleteReciter ? (
                       <>
                         <span className="text-[11px] text-danger">
-                          Tüm sesler silinsin mi?
+                          {dict.quran.confirmDeleteAllAudio}
                         </span>
                         <button
                           type="button"
                           onClick={handleDeleteReciterAudio}
                           className="min-h-[32px] rounded-md bg-danger px-2.5 text-[11px] font-medium text-on-accent "
                         >
-                          Evet, Sil
+                          {dict.quran.yesDelete}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteReciter(false)}
                           className="min-h-[32px] rounded-md border border-border-strong px-2.5 text-[11px] font-medium text-ink-secondary "
                         >
-                          Vazgeç
+                          {dict.app.cancel}
                         </button>
                       </>
                     ) : (
@@ -2986,7 +3086,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                         className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-border-strong px-3 text-xs font-medium text-ink-secondary hover:border-danger hover:text-danger "
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                        <span>Seçili Hafızın Seslerini Sil</span>
+                        <span>{dict.quran.deleteReciterAudio}</span>
                       </button>
                     )}
                   </div>
@@ -2996,7 +3096,9 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
               {(offlineAudioStatus?.downloadedSurahs.length ?? 0) > 0 && (
                 <div className="pt-2 border-t border-divider">
                   <div className="text-[11px] font-medium text-ink-muted mb-2">
-                    İnternetsiz Hazır Sureler ({activeReciter.nameTr}):
+                    {t('quran.offlineReadySurahsTitle', {
+                      reciter: activeReciter.nameTr,
+                    })}
                   </div>
                   <div className="max-h-28 overflow-y-auto flex flex-wrap gap-1.5">
                     {offlineAudioStatus?.downloadedSurahs.map((sNum) => {
@@ -3013,12 +3115,14 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                             onClick={() => setSelectedSurah(sNum)}
                             className="hover:text-accent-text"
                           >
-                            {sNum}. {sMeta?.nameTr ?? `Sure ${sNum}`}
+                            {sNum}. {sMeta?.nameTr ?? t('quran.surahOrdinal', { num: sNum })}
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteSurahAudio(sNum)}
-                            aria-label={`${sMeta?.nameTr ?? sNum} sesini sil`}
+                            aria-label={t('quran.deleteSurahAudioAria', {
+                              surah: sMeta?.nameTr ?? String(sNum),
+                            })}
                             className="text-ink-muted hover:text-danger"
                           >
                             <X className="h-3 w-3" />
@@ -3044,10 +3148,10 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
               <div className="inline-flex flex-wrap rounded-lg bg-surface-muted p-1 ">
                 {(
                   [
-                    { id: 'both', label: 'Ayet Ayet' },
-                    { id: 'mushaf', label: 'Mushaf Sayfa' },
-                    { id: 'turkish', label: 'Sadece Meal' },
-                    { id: 'arabic', label: 'Sadece Arapça' },
+                    { id: 'both', label: dict.quran.modeBoth },
+                    { id: 'mushaf', label: dict.quran.modeMushaf },
+                    { id: 'turkish', label: dict.quran.modeTurkish },
+                    { id: 'arabic', label: dict.quran.modeArabic },
                   ] as const
                 ).map((m) => (
                   <button
@@ -3076,15 +3180,17 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     max={currentMeta.ayahCount}
                     value={jumpAyahInput}
                     onChange={(e) => setJumpAyahInput(e.target.value)}
-                    placeholder={`Ayet (1-${currentMeta.ayahCount})`}
-                    aria-label="Ayete git"
+                    placeholder={t('quran.jumpAyahPlaceholder', {
+                      max: currentMeta.ayahCount,
+                    })}
+                    aria-label={dict.quran.jumpAyahAria}
                     className="w-28 min-h-[36px] rounded-lg border border-border-strong bg-surface-alt px-2.5 text-xs font-mono-tabular text-ink focus:border-accent-text focus:outline-none "
                   />
                   <button
                     type="submit"
                     className="min-h-[36px] rounded-lg border border-border-strong px-2.5 font-medium hover:border-accent-text "
                   >
-                    Git
+                    {dict.quran.jumpBtn}
                   </button>
                 </form>
 
@@ -3095,7 +3201,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-accent-text/35 px-3 font-medium text-accent-text hover:bg-accent/10 whitespace-nowrap"
                   >
                     <BookOpen className="h-3.5 w-3.5" />
-                    <span>Tefsiri Oku</span>
+                    <span>{dict.quran.tefsirBtn}</span>
                   </button>
                 )}
               </div>
@@ -3104,14 +3210,21 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
             <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
               <div className="flex flex-wrap items-center gap-2">
                 <label className="inline-flex items-center gap-1.5 text-ink-secondary">
-                  <span>Meal:</span>
+                  <span>{dict.quran.mealLabel}</span>
                   <select
                     value={mealSource}
                     onChange={(e) =>
-                      setMealSource(e.target.value as MealSourceId)
+                      setMealSource(e.target.value as MealSourceId | 'localized')
                     }
                     className="min-h-[36px] rounded-lg border border-border-strong bg-surface-alt px-2.5 text-xs font-medium text-ink focus:border-accent-text focus:outline-none "
                   >
+                    {lang !== 'tr' && (
+                      <option value="localized">
+                        {t('quran.activeMealInLang', {
+                          label: langMeta.quranEditionLabel,
+                        })}
+                      </option>
+                    )}
                     {MEAL_OPTIONS.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.label}
@@ -3121,7 +3234,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 </label>
 
                 <label className="inline-flex items-center gap-1.5 text-ink-secondary">
-                  <span>2. Meal:</span>
+                  <span>{dict.quran.compareLabel}</span>
                   <select
                     value={compareMealSource}
                     onChange={(e) =>
@@ -3131,7 +3244,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     }
                     className="min-h-[36px] rounded-lg border border-border-strong bg-surface-alt px-2.5 text-xs font-medium text-ink focus:border-accent-text focus:outline-none "
                   >
-                    <option value="none">Kapalı</option>
+                    <option value="none">{dict.quran.compareNone}</option>
                     {MEAL_OPTIONS.filter((m) => m.id !== mealSource).map(
                       (m) => (
                         <option key={m.id} value={m.id}>
@@ -3149,7 +3262,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     onChange={(e) => setShowTransliteration(e.target.checked)}
                     className="h-3.5 w-3.5 accent-accent rounded"
                   />
-                  <span>Türkçe Okunuş</span>
+                  <span>{dict.quran.translitToggle}</span>
                 </label>
               </div>
 
@@ -3160,8 +3273,8 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   onClick={() => setSelectedSurah((s) => Math.max(1, s - 1))}
                   className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-border-strong px-2.5 font-medium disabled:opacity-40 hover:border-accent-text whitespace-nowrap"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  <span>Önceki Sure</span>
+                  <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+                  <span>{dict.quran.prevSurah}</span>
                 </button>
                 <button
                   type="button"
@@ -3169,8 +3282,8 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   onClick={() => setSelectedSurah((s) => Math.min(114, s + 1))}
                   className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-border-strong px-2.5 font-medium disabled:opacity-40 hover:border-accent-text whitespace-nowrap"
                 >
-                  <span>Sonraki Sure</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <span>{dict.quran.nextSurah}</span>
+                  <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
                 </button>
               </div>
             </div>
@@ -3188,7 +3301,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
             >
               <div className="flex items-center justify-between gap-2 mb-2">
                 <span className="text-[11px] font-medium text-ink-muted">
-                  Besmele
+                  {dict.quran.besmeleWord}
                 </span>
                 <button
                   type="button"
@@ -3197,18 +3310,18 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                       ? handleTogglePauseResume()
                       : playTarget('besmele', { autoAdvanceOverride: true })
                   }
-                  aria-label="Besmele ile okumaya başla"
+                  aria-label={dict.quran.startWithBesmeleAria}
                   className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-accent-text hover:bg-accent/12 "
                 >
                   {playingTarget === 'besmele' && !isPaused ? (
                     <>
                       <Pause className="h-3.5 w-3.5" />
-                      <span>Duraklat</span>
+                      <span>{dict.quran.pause}</span>
                     </>
                   ) : (
                     <>
                       <Volume2 className="h-3.5 w-3.5" />
-                      <span>Besmele’den Başla</span>
+                      <span>{dict.quran.startFromBesmele}</span>
                     </>
                   )}
                 </button>
@@ -3226,7 +3339,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
 
               {displayMode !== 'arabic' && (
                 <p className="mt-1 text-center text-xs text-ink-muted">
-                  {BESMELE_TURKISH}
+                  {getBesmeleTranslation(lang)}
                 </p>
               )}
             </div>
@@ -3234,7 +3347,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
 
           {selectedSurah === 9 && displayMode !== 'mushaf' && (
             <div className="mt-5 border-b border-divider pb-4 text-center text-xs text-ink-muted ">
-              Tevbe Suresi besmele ile başlamaz; tilavet doğrudan 1. ayetten başlar.
+              {dict.quran.noBesmeleSurah9}
             </div>
           )}
 
@@ -3243,7 +3356,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
             <div className="flex flex-col items-center justify-center py-16 text-sm text-ink-muted">
               <Loader2 className="h-6 w-6 animate-spin text-accent-text" />
               <p className="mt-3">
-                {currentMeta.nameTr} Suresi (Arapça, 4 Meal ve Türkçe Okunuş) yükleniyor...
+                {t('quran.loadingSurah', { surah: currentMeta.nameTr })}
               </p>
             </div>
           ) : loadError ? (
@@ -3262,13 +3375,13 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                       setIsLoading(false);
                     })
                     .catch(() => {
-                      setLoadError('Sure metni şu an yüklenemedi.');
+                      setLoadError(dict.quran.loadError);
                       setIsLoading(false);
                     });
                 }}
                 className="mt-4 min-h-[42px] rounded-lg bg-accent px-4 py-2 text-xs font-medium text-on-accent "
               >
-                Tekrar Dene
+                {dict.app.retry}
               </button>
             </div>
           ) : displayMode === 'mushaf' ? (
@@ -3294,7 +3407,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                   <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-divider pb-3">
                     <div
                       role="group"
-                      aria-label="Mushaf sayfa düzeni"
+                      aria-label={dict.quran.mushafLayoutAria}
                       className="inline-flex rounded-lg border border-border-subtle bg-surface-alt p-0.5 text-xs"
                     >
                       <button
@@ -3306,7 +3419,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                             : 'text-ink-secondary hover:text-ink'
                         }`}
                       >
-                        Tek Sayfa (Kitap)
+                        {dict.quran.mushafPaged}
                       </button>
                       <button
                         type="button"
@@ -3317,7 +3430,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                             : 'text-ink-secondary hover:text-ink'
                         }`}
                       >
-                        Tüm Sayfalar ({totalPages})
+                        {dict.quran.mushafScroll} ({totalPages})
                       </button>
                     </div>
 
@@ -3329,16 +3442,16 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                             setMushafPageIdx((p) => Math.max(0, p - 1))
                           }
                           disabled={safePageIdx === 0}
-                          aria-label="Önceki Mushaf sayfası"
+                          aria-label={dict.quran.prevMushafAria}
                           className="inline-flex min-h-[34px] items-center gap-1 whitespace-nowrap rounded-lg border border-border-strong bg-surface px-2.5 font-medium text-ink transition-colors hover:bg-surface-hover disabled:opacity-40"
                         >
-                          <ChevronLeft className="h-3.5 w-3.5" />
-                          <span>Önceki</span>
+                          <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+                          <span>{dict.quran.prevPage}</span>
                         </button>
                         <span className="font-mono-tabular whitespace-nowrap px-2 text-ink-secondary">
                           {safePageIdx + 1} / {totalPages}
                           {activePageGroup?.pageNumber
-                            ? ` · S.${activePageGroup.pageNumber}`
+                            ? ` · ${dict.quran.pageWord} ${activePageGroup.pageNumber}`
                             : ''}
                         </span>
                         <button
@@ -3349,11 +3462,11 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                             )
                           }
                           disabled={safePageIdx >= totalPages - 1}
-                          aria-label="Sonraki Mushaf sayfası"
+                          aria-label={dict.quran.nextMushafAria}
                           className="inline-flex min-h-[34px] items-center gap-1 whitespace-nowrap rounded-lg border border-border-strong bg-surface px-2.5 font-medium text-ink transition-colors hover:bg-surface-hover disabled:opacity-40"
                         >
-                          <span>Sonraki</span>
-                          <ChevronRight className="h-3.5 w-3.5" />
+                          <span>{dict.quran.nextPage}</span>
+                          <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
                         </button>
                       </div>
                     )}
@@ -3364,10 +3477,10 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     <div className="rounded-xl border border-border-subtle bg-surface-alt px-4 py-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-accent-text">
-                          Seçili Ayet: {currentMeta.nameTr} {selectedSurah}:
-                          {activeMushafAyahObj.numberInSurah}
+                          {dict.quran.selectedAyah}: {currentMeta.nameTr}{' '}
+                          {selectedSurah}:{activeMushafAyahObj.numberInSurah}
                           {activeMushafAyahObj.page
-                            ? ` · Sayfa ${activeMushafAyahObj.page}`
+                            ? ` · ${dict.quran.pageWord} ${activeMushafAyahObj.page}`
                             : ''}
                         </span>
                         <div className="flex items-center gap-1.5">
@@ -3385,12 +3498,12 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                               activeMushafAyahObj.numberInSurah && !isPaused ? (
                               <>
                                 <Pause className="h-3.5 w-3.5" />
-                                <span>Duraklat</span>
+                                <span>{dict.quran.pause}</span>
                               </>
                             ) : (
                               <>
                                 <Volume2 className="h-3.5 w-3.5" />
-                                <span>Dinle</span>
+                                <span>{dict.quran.listenAyah}</span>
                               </>
                             )}
                           </button>
@@ -3404,7 +3517,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                             className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
                           >
                             <Bookmark className="h-3.5 w-3.5" />
-                            <span>Kaldığım Yer</span>
+                            <span>{dict.quran.bookmarkHere}</span>
                           </button>
                         </div>
                       </div>
@@ -3415,7 +3528,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                           </p>
                         )}
                       <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
-                        {getAyahMealText(activeMushafAyahObj, mealSource)}
+                        {resolvePrimaryMeal(activeMushafAyahObj)}
                       </p>
                     </div>
                   )}
@@ -3447,16 +3560,16 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                               >
                                 <span className="mushaf-gold-text">
                                   {group.juzNumber
-                                    ? `${group.juzNumber}. Cüz`
-                                    : `${currentMeta.ayahCount} Ayet`}
+                                    ? `${dict.quran.juzWord} ${group.juzNumber}`
+                                    : `${currentMeta.ayahCount} ${dict.quran.ayahWord}`}
                                 </span>
                                 <span className="text-ink-secondary">
-                                  {currentMeta.nameTr} Suresi
+                                  {currentMeta.nameTr} {dict.quran.surahWord}
                                 </span>
                                 <span className="mushaf-gold-text">
                                   {group.pageNumber
-                                    ? `Sayfa ${group.pageNumber}`
-                                    : `Bölüm ${actualIdx + 1}`}
+                                    ? `${dict.quran.pageWord} ${group.pageNumber}`
+                                    : `${dict.quran.sectionWord} ${actualIdx + 1}`}
                                 </span>
                               </div>
 
@@ -3510,12 +3623,14 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                                           !isPaused ? (
                                             <>
                                               <Pause className="h-3 w-3" />
-                                              <span>Duraklat</span>
+                                              <span>{dict.quran.pause}</span>
                                             </>
                                           ) : (
                                             <>
                                               <Volume2 className="h-3 w-3" />
-                                              <span>Besmele’den Dinle</span>
+                                              <span>
+                                                {dict.quran.listenFromBesmele}
+                                              </span>
                                             </>
                                           )}
                                         </button>
@@ -3525,8 +3640,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
 
                                   {selectedSurah === 9 && (
                                     <p className="mb-4 text-center text-xs text-ink-secondary">
-                                      Tevbe Suresi besmele ile başlamaz; tilavet
-                                      doğrudan 1. ayetten başlar.
+                                      {dict.quran.noBesmeleSurah9}
                                     </p>
                                   )}
                                 </>
@@ -3566,7 +3680,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                                       onDoubleClick={() =>
                                         playTarget(ayah.numberInSurah)
                                       }
-                                      title="Ayeti seçmek için tıklayın, dinlemek için çift tıklayın"
+                                      title={dict.quran.ayahDoubleClickHint}
                                       className={`cursor-pointer rounded-md px-1 transition-colors ${
                                         isPlaying
                                           ? 'mushaf-ayah-active'
@@ -3660,11 +3774,11 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                         disabled={safePageIdx === 0}
                         className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-strong bg-surface px-3.5 font-medium text-ink transition-colors hover:bg-surface-hover disabled:opacity-40"
                       >
-                        <ChevronLeft className="h-4 w-4" />
-                        <span>Önceki Sayfa</span>
+                        <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
+                        <span>{dict.quran.prevPageFull}</span>
                       </button>
                       <span className="font-mono-tabular text-ink-muted">
-                        Sayfa {safePageIdx + 1} / {totalPages}
+                        {dict.quran.pageWord} {safePageIdx + 1} / {totalPages}
                       </span>
                       <button
                         type="button"
@@ -3676,8 +3790,8 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                         disabled={safePageIdx >= totalPages - 1}
                         className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-strong bg-surface px-3.5 font-medium text-ink transition-colors hover:bg-surface-hover disabled:opacity-40"
                       >
-                        <span>Sonraki Sayfa</span>
-                        <ChevronRight className="h-4 w-4" />
+                        <span>{dict.quran.nextPageFull}</span>
+                        <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                       </button>
                     </div>
                   )}
@@ -3697,7 +3811,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 const isFavorite = favorites.some((f) => f.id === favId);
                 const noteText = ayahNotes[favId];
                 const tokenInfo = tokenizedAyahs.get(ayah.numberInSurah);
-                const primaryMeal = getAyahMealText(ayah, mealSource);
+                const primaryMeal = resolvePrimaryMeal(ayah);
                 const compareMeal =
                   compareMealSource !== 'none'
                     ? getAyahMealText(ayah, compareMealSource)
@@ -3728,20 +3842,24 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                         {ayah.juz && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span>{ayah.juz}. Cüz</span>
+                            <span>
+                              {dict.quran.juzWord} {ayah.juz}
+                            </span>
                           </>
                         )}
                         {ayah.page && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span>Sayfa {ayah.page}</span>
+                            <span>
+                              {dict.quran.pageWord} {ayah.page}
+                            </span>
                           </>
                         )}
                         {ayah.sajda && (
                           <>
                             <span aria-hidden="true">·</span>
                             <span className="font-semibold text-gold">
-                              Secde Ayeti
+                              {dict.quran.sajdaNote}
                             </span>
                           </>
                         )}
@@ -3755,8 +3873,10 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                               ? handleTogglePauseResume()
                               : playTarget(ayah.numberInSurah)
                           }
-                          aria-label={`${ayah.numberInSurah}. ayeti dinle`}
-                          title="Sesli dinle"
+                          aria-label={t('quran.listenAyahAria', {
+                            ayah: ayah.numberInSurah,
+                          })}
+                          title={dict.quran.listenTitle}
                           className={`inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg transition-colors ${
                             isPlaying
                               ? 'bg-accent/15 text-accent-text '
@@ -3773,8 +3893,10 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                         <button
                           type="button"
                           onClick={() => handleBookmarkAyah(ayah.numberInSurah)}
-                          aria-label={`${ayah.numberInSurah}. ayeti kaldığım yer yap`}
-                          title="Kaldığım yer olarak işaretle"
+                          aria-label={t('quran.bookmarkAyahAria', {
+                            ayah: ayah.numberInSurah,
+                          })}
+                          title={dict.quran.bookmarkTitle}
                           className={`inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg transition-colors ${
                             isBookmarked
                               ? 'text-accent-text bg-accent/12 '
@@ -3792,8 +3914,10 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                               primaryMeal
                             )
                           }
-                          aria-label={`${ayah.numberInSurah}. ayeti favorilere ekle`}
-                          title="Favorilere ekle"
+                          aria-label={t('quran.favAyahAria', {
+                            ayah: ayah.numberInSurah,
+                          })}
+                          title={dict.quran.favTitle}
                           className={`inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg transition-colors ${
                             isFavorite
                               ? 'text-danger bg-danger-soft '
@@ -3812,8 +3936,10 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                           onClick={() =>
                             handleOpenNoteEditor(ayah.numberInSurah)
                           }
-                          aria-label={`${ayah.numberInSurah}. ayete not ekle`}
-                          title="Tefekkür notu ekle"
+                          aria-label={t('quran.noteAyahAria', {
+                            ayah: ayah.numberInSurah,
+                          })}
+                          title={dict.quran.noteTitle}
                           className={`inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg transition-colors ${
                             noteText || editingNoteAyah === ayah.numberInSurah
                               ? 'text-gold bg-gold-soft '
@@ -3833,8 +3959,10 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                               ayah.transliteration
                             )
                           }
-                          aria-label={`${ayah.numberInSurah}. ayeti kopyala`}
-                          title="Ayeti ve mealini kopyala"
+                          aria-label={t('quran.copyAyahAria', {
+                            ayah: ayah.numberInSurah,
+                          })}
+                          title={dict.quran.copyTitle}
                           className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted "
                         >
                           {copiedAyah === ayah.numberInSurah ? (
@@ -3896,7 +4024,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     {noteText && editingNoteAyah !== ayah.numberInSurah && (
                       <div className="mt-3 rounded-xl border border-border-subtle bg-surface-alt px-3.5 py-2.5 text-xs text-ink-secondary ">
                         <span className="font-semibold text-gold">
-                          Notum:{' '}
+                          {dict.quran.myNoteLabel}{' '}
                         </span>
                         <span>{noteText}</span>
                       </div>
@@ -3908,7 +4036,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                           rows={2}
                           value={noteDraft}
                           onChange={(e) => setNoteDraft(e.target.value)}
-                          placeholder="Bu ayetle ilgili tefekkür veya hatırlatma notunuzu yazın..."
+                          placeholder={dict.quran.noteTextareaPlaceholder}
                           className="w-full rounded-lg border border-border-strong bg-surface p-2.5 text-xs text-ink focus:border-accent-text focus:outline-none "
                         />
                         <div className="flex items-center justify-end gap-2">
@@ -3917,14 +4045,14 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                             onClick={() => setEditingNoteAyah(null)}
                             className="min-h-[34px] rounded-lg px-3 text-xs font-medium text-ink-secondary hover:text-ink "
                           >
-                            Vazgeç
+                            {dict.app.cancel}
                           </button>
                           <button
                             type="button"
                             onClick={() => handleSaveNote(ayah.numberInSurah)}
                             className="min-h-[34px] rounded-lg bg-accent px-3.5 text-xs font-medium text-on-accent hover:bg-accent-hover "
                           >
-                            Notu Kaydet
+                            {dict.quran.saveNoteBtn}
                           </button>
                         </div>
                       </div>
@@ -3944,8 +4072,8 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 onClick={() => setSelectedSurah((s) => Math.max(1, s - 1))}
                 className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-border-strong px-3.5 text-xs font-medium disabled:opacity-40 hover:border-accent-text "
               >
-                <ChevronLeft className="h-4 w-4" />
-                <span>Önceki Sure</span>
+                <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
+                <span>{dict.quran.prevSurah}</span>
               </button>
 
               <button
@@ -3960,8 +4088,8 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 <CheckCircle2 className="h-4 w-4" />
                 <span>
                   {isSurahCompleted
-                    ? 'Okundu Olarak İşaretli'
-                    : 'Sureyi Okundu İşaretle'}
+                    ? dict.quran.markedCompletedFull
+                    : dict.quran.markCompletedFull}
                 </span>
               </button>
 
@@ -3971,8 +4099,8 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                 onClick={() => setSelectedSurah((s) => Math.min(114, s + 1))}
                 className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-border-strong px-3.5 text-xs font-medium disabled:opacity-40 hover:border-accent-text "
               >
-                <span>Sonraki Sure</span>
-                <ChevronRight className="h-4 w-4" />
+                <span>{dict.quran.nextSurah}</span>
+                <ChevronRight className="h-4 w-4 rtl:rotate-180" />
               </button>
             </div>
           )}
@@ -3986,11 +4114,13 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-xs font-semibold text-ink truncate">
                 <span>
-                  {currentMeta.nameTr} Suresi ·{' '}
+                  {currentMeta.nameTr} {dict.quran.surahWord} ·{' '}
                   {playingTarget === 'besmele'
-                    ? 'Besmele'
-                    : `${playingTarget}. Ayet`}
-                  {repeatMode !== 'off' ? ` · Tekrar ${repeatIteration}` : ''}
+                    ? dict.quran.besmeleWord
+                    : `${dict.quran.ayahWord} ${playingTarget}`}
+                  {repeatMode !== 'off'
+                    ? ` · ${t('quran.repeatCounter', { count: repeatIteration })}`
+                    : ''}
                 </span>
                 {isBuffering && (
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-text shrink-0" />
@@ -3999,9 +4129,9 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
               <div className="text-[11px] text-ink-muted truncate">
                 {activeReciter.nameTr}
                 {playbackSource === 'offline'
-                  ? ' · Cihazdan (İnternetsiz)'
+                  ? ` · ${dict.quran.offlineAudioSource}`
                   : playbackSource === 'online'
-                    ? ' · İnternetten'
+                    ? ` · ${dict.quran.onlineAudioSource}`
                     : ''}
               </div>
             </div>
@@ -4010,15 +4140,15 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
               <button
                 type="button"
                 onClick={() => handleStepAyah(-1)}
-                aria-label="Önceki ayet"
+                aria-label={dict.quran.prevAyahAria}
                 className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted "
               >
-                <SkipBack className="h-4 w-4" />
+                <SkipBack className="h-4 w-4 rtl:rotate-180" />
               </button>
               <button
                 type="button"
                 onClick={handleTogglePauseResume}
-                aria-label={isPaused ? 'Devam et' : 'Duraklat'}
+                aria-label={isPaused ? dict.quran.resume : dict.quran.pause}
                 className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg bg-accent text-on-accent hover:bg-accent-hover "
               >
                 {isPaused ? (
@@ -4030,10 +4160,10 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
               <button
                 type="button"
                 onClick={() => handleStepAyah(1)}
-                aria-label="Sonraki ayet"
+                aria-label={dict.quran.nextAyahAria}
                 className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted "
               >
-                <SkipForward className="h-4 w-4" />
+                <SkipForward className="h-4 w-4 rtl:rotate-180" />
               </button>
               <button
                 type="button"
@@ -4045,7 +4175,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
               <button
                 type="button"
                 onClick={stopAudio}
-                aria-label="Sesli okumayı kapat"
+                aria-label={dict.quran.closeAudioAria}
                 className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-ink-secondary hover:bg-danger-soft hover:text-danger "
               >
                 <Square className="h-3.5 w-3.5" />

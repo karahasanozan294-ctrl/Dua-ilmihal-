@@ -24,6 +24,7 @@ import {
   SahihHadithEntry,
   stripArabicDiacritics,
 } from '../data/sahihaynData';
+import { useLanguage } from '../i18n/LanguageContext';
 
 type DisplayMode = 'both' | 'turkish' | 'arabic';
 type ReaderTab = SahihBookCollectionId | 'muttefekun';
@@ -39,6 +40,7 @@ function getStorageKey(collection: SahihBookCollectionId, kind: 'book' | 'bookma
 }
 
 export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReaderProps) {
+  const { lang, dict, dir, bcp47 } = useLanguage();
   const [activeTab, setActiveTab] = useState<ReaderTab>(initialCollection);
   const activeCollection: SahihBookCollectionId =
     activeTab === 'muttefekun' ? 'bukhari' : activeTab;
@@ -133,9 +135,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
       })
       .catch((err) => {
         if ((err as Error).name !== 'AbortError') {
-          setLoadError(
-            `${SAHIHAYN_META[activeCollection].shortTitle} külliyatı yüklenirken bir hata oluştu.`
-          );
+          setLoadError(dict.library.errorLoad);
           setIsLoading(false);
         }
       });
@@ -326,7 +326,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
   };
 
   return (
-    <section className="space-y-6">
+    <section dir={dir} className="space-y-6">
       {/* Scholarly Header & Collection Switch */}
       <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 space-y-5">
         <div className="flex flex-col sm:flex-row items-start gap-6">
@@ -338,37 +338,40 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                 : activeMeta.shortTitle}
             </span>
             <span className="mt-1 text-[10px] text-ink-muted">
-              Sahîhayn Külliyatı
+              {dict.library.sahihaynTitle}
             </span>
           </div>
 
           <div className="flex-1 space-y-2.5 min-w-0">
             <div className="text-xs font-medium text-accent-text">
               {activeTab === 'muttefekun'
-                ? 'İmâm Buhârî & İmâm Müslim (Ortak Sahîh Rivayetler)'
+                ? 'İmâm Buhârî & İmâm Müslim'
                 : activeMeta.author}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink [text-wrap:balance]">
               {activeTab === 'muttefekun'
-                ? 'Müttefekun Aleyh — Buhârî ve Müslim’den Seçme Hadisler'
+                ? 'Müttefekun Aleyh'
                 : activeMeta.fullTitle}
             </h1>
             <p className="text-sm font-medium text-ink-secondary">
-              {activeTab === 'muttefekun'
-                ? 'Her İki Sahîh’te Birden Yer Alan En Temel Hadis-i Şerifler'
-                : activeMeta.subtitle}
+              {dict.library.sahihaynSubtitle}
             </p>
             <p className="text-xs leading-relaxed text-ink-muted">
               {activeTab === 'muttefekun'
-                ? 'Buhârî ve Müslim’de aynı sahâbîden ittifakla rivayet edilen seçkin hadisleri okuyabilir, tek tıkla ilgili kitabın içindeki yerine gidebilirsiniz.'
+                ? activeMeta.subtitle
                 : activeMeta.description}
             </p>
+            {lang !== 'tr' && (
+              <p className="text-xs text-accent-text">
+                {dict.libraryTabs.originalTurkishNote}
+              </p>
+            )}
 
             {/* Primary Collection Selector */}
             <div className="pt-2 flex flex-wrap items-center gap-3">
               <div
                 role="tablist"
-                aria-label="Sahîhayn Kitap Seçimi"
+                aria-label={dict.library.sahihaynTitle}
                 className="inline-flex flex-wrap rounded-lg bg-surface-muted p-1 "
               >
                 <button
@@ -383,7 +386,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                   }`}
                 >
                   <BookOpen className="h-3.5 w-3.5" />
-                  <span>Sahîh-i Buhârî (7.583 Hadis)</span>
+                  <span>Sahîh-i Buhârî ({(7583).toLocaleString(bcp47)})</span>
                 </button>
                 <button
                   type="button"
@@ -397,7 +400,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                   }`}
                 >
                   <BookOpen className="h-3.5 w-3.5" />
-                  <span>Sahîh-i Müslim (7.466 Hadis)</span>
+                  <span>Sahîh-i Müslim ({(7466).toLocaleString(bcp47)})</span>
                 </button>
                 <button
                   type="button"
@@ -411,7 +414,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                   }`}
                 >
                   <Library className="h-3.5 w-3.5" />
-                  <span>Seçme Müttefekun Aleyh</span>
+                  <span>Müttefekun Aleyh</span>
                 </button>
               </div>
             </div>
@@ -423,7 +426,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
           <div className="border-t border-divider pt-4 space-y-3">
             <div className="flex flex-col lg:flex-row gap-2.5">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
                 <input
                   type="search"
                   value={searchQuery}
@@ -431,29 +434,29 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                     setSearchQuery(e.target.value);
                     setCurrentPage(1);
                   }}
-                  placeholder={`${activeMeta.shortTitle} içinde Türkçe veya Arapça kelime ya da hadis no ara...`}
-                  className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt pl-9 pr-3 text-sm text-ink outline-none focus:border-accent-text "
+                  placeholder={dict.library.searchPlaceholder}
+                  className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt ps-9 pe-3 text-sm text-ink outline-none focus:border-accent-text "
                 />
               </div>
 
               <form onSubmit={handleHadithJumpSubmit} className="flex gap-2">
                 <div className="relative w-36">
-                  <Hash className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+                  <Hash className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
                   <input
                     type="number"
                     min={1}
                     max={activeMeta.totalHadiths}
                     value={hadithJumpInput}
                     onChange={(e) => setHadithJumpInput(e.target.value)}
-                    placeholder="Hadis No"
-                    className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt pl-8 pr-2.5 text-sm font-mono-tabular text-ink outline-none focus:border-accent-text "
+                    placeholder="#"
+                    className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt ps-8 pe-2.5 text-sm font-mono-tabular text-ink outline-none focus:border-accent-text "
                   />
                 </div>
                 <button
                   type="submit"
                   className="min-h-[44px] rounded-xl bg-accent px-4 text-xs font-medium text-on-accent hover:bg-accent-hover whitespace-nowrap shrink-0"
                 >
-                  Git
+                  {dict.quran.jumpBtn}
                 </button>
               </form>
 
@@ -466,7 +469,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border-strong px-3.5 text-xs font-medium text-accent-text hover:bg-surface-alt whitespace-nowrap shrink-0"
                 >
                   <Bookmark className="h-3.5 w-3.5" />
-                  <span>Kaldığın Yer ({bookmarkedHadith})</span>
+                  <span>{dict.quran.bookmarkHere} (#{bookmarkedHadith})</span>
                 </button>
               )}
             </div>
@@ -474,14 +477,14 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div
                 role="group"
-                aria-label="Hadis Metni Görünüm Modu"
+                aria-label={dict.library.sahihaynTitle}
                 className="inline-flex rounded-lg bg-surface-muted p-1 "
               >
                 {(
                   [
-                    { id: 'both', label: 'Arapça + Türkçe' },
-                    { id: 'turkish', label: 'Sadece Türkçe' },
-                    { id: 'arabic', label: 'Sadece Arapça' },
+                    { id: 'both', label: `${dict.library.arabicText} + TR` },
+                    { id: 'turkish', label: 'TR' },
+                    { id: 'arabic', label: dict.library.arabicText },
                   ] as const
                 ).map((mode) => (
                   <button
@@ -500,17 +503,15 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
               </div>
 
               <div className="text-xs text-ink-muted">
-                Çevrimdışı tam metin ·{' '}
                 <span className="font-mono-tabular">
                   {activeDataset ? activeDataset.books.length : activeMeta.totalBooks}
                 </span>{' '}
-                Kitâb ·{' '}
+                ·{' '}
                 <span className="font-mono-tabular">
                   {activeDataset
-                    ? activeDataset.hadiths.length.toLocaleString('tr-TR')
-                    : activeMeta.totalHadiths.toLocaleString('tr-TR')}
-                </span>{' '}
-                Hadis-i Şerif
+                    ? activeDataset.hadiths.length.toLocaleString(bcp47)
+                    : activeMeta.totalHadiths.toLocaleString(bcp47)}
+                </span>
               </div>
             </div>
           </div>
@@ -522,13 +523,13 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
         <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 space-y-5">
           <div className="border-b border-divider pb-4 ">
             <div className="text-xs font-medium text-gold">
-              İmâm Buhârî & İmâm Müslim İttifakı
+              İmâm Buhârî & İmâm Müslim
             </div>
             <h2 className="mt-1 font-display text-xl sm:text-2xl font-semibold text-ink">
-              Müttefekun Aleyh Seçme Hadis-i Şerifler
+              Müttefekun Aleyh
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              Hadis ilminde sıhhat bakımından en yüksek dereceyi temsil eden ortak rivayetler. Doğrudan Buhârî veya Müslim tam metnindeki yerine geçebilirsiniz.
+              {dict.library.sahihaynSubtitle}
             </p>
           </div>
 
@@ -548,14 +549,14 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                       onClick={() => handleJumpToHadith('bukhari', item.bukhariNo)}
                       className="min-h-[32px] rounded-lg border border-border-strong px-2.5 py-1 text-[11px] font-medium text-accent-text hover:bg-surface whitespace-nowrap"
                     >
-                      Buhârî #{item.bukhariNo}’da Aç
+                      Buhârî #{item.bukhariNo}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleJumpToHadith('muslim', item.muslimNo)}
                       className="min-h-[32px] rounded-lg border border-border-strong px-2.5 py-1 text-[11px] font-medium text-gold hover:bg-surface whitespace-nowrap"
                     >
-                      Müslim #{item.muslimNo}’da Aç
+                      Müslim #{item.muslimNo}
                     </button>
                     <button
                       type="button"
@@ -570,12 +571,12 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                       {copiedKey === item.id ? (
                         <>
                           <Check className="h-3 w-3 text-accent-text" />
-                          <span>Kopyalandı</span>
+                          <span>{dict.library.copied}</span>
                         </>
                       ) : (
                         <>
                           <Copy className="h-3 w-3" />
-                          <span>Kopyala</span>
+                          <span>{dict.library.copy}</span>
                         </>
                       )}
                     </button>
@@ -596,7 +597,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
 
                 <div className="rounded-lg border border-border-subtle bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-ink-secondary ">
                   <strong className="text-ink">
-                    Râvi: {item.narrator}
+                    {dict.library.sourceLabel}: {item.narrator}
                   </strong>{' '}
                   · {item.note}
                 </div>
@@ -614,7 +615,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
           <aside className="lg:col-span-4 theme-card rounded-2xl border border-border-subtle bg-surface p-4 space-y-3">
             <div className="flex items-center justify-between px-1">
               <span className="text-xs font-semibold text-ink-muted">
-                Kitâblar ({activeDataset ? activeDataset.books.length : activeMeta.totalBooks})
+                {dict.library.tocTitle} ({activeDataset ? activeDataset.books.length : activeMeta.totalBooks})
               </span>
               <span className="text-[11px] font-medium text-accent-text">
                 {activeMeta.shortTitle}
@@ -629,7 +630,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
               <span className="truncate">
                 {activeBook
                   ? `${activeBook.id}. ${activeBook.titleTr}`
-                  : 'Kitâb Seçin'}
+                  : dict.library.tocTitle}
               </span>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 transition-transform ${
@@ -644,17 +645,17 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
               } lg:block space-y-2.5`}
             >
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+                <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
                 <input
                   type="search"
                   value={bookFilterQuery}
                   onChange={(e) => setBookFilterQuery(e.target.value)}
-                  placeholder="Kitâb başlığı ara (ör. İman, Namaz, Zekât)..."
-                  className="w-full min-h-[38px] rounded-lg border border-border-strong bg-surface-alt pl-8 pr-2.5 text-xs text-ink outline-none focus:border-accent-text "
+                  placeholder={dict.library.searchPlaceholder}
+                  className="w-full min-h-[38px] rounded-lg border border-border-strong bg-surface-alt ps-8 pe-2.5 text-xs text-ink outline-none focus:border-accent-text "
                 />
               </div>
 
-              <div className="max-h-[540px] overflow-y-auto space-y-1 pr-1">
+              <div className="max-h-[540px] overflow-y-auto space-y-1 pe-1">
                 {visibleSidebarBooks.map((bk) => {
                   const isSelected = activeBook?.id === bk.id && !normalizedQuery;
                   return (
@@ -662,7 +663,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                       key={bk.id}
                       type="button"
                       onClick={() => handleSelectBook(bk.id)}
-                      className={`w-full min-h-[44px] rounded-xl px-3 py-2 text-left transition-colors ${
+                      className={`w-full min-h-[44px] rounded-xl px-3 py-2 text-start transition-colors ${
                         isSelected
                           ? 'bg-accent/12 text-accent-text '
                           : 'hover:bg-surface-alt text-ink '
@@ -699,11 +700,11 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
               <div className="flex min-h-[320px] flex-col items-center justify-center theme-card rounded-2xl border border-border-subtle bg-surface p-8 text-center ">
                 <Loader2 className="h-7 w-7 animate-spin text-accent-text" />
                 <p className="mt-3 text-sm font-medium text-ink">
-                  {activeMeta.shortTitle} tam metni yükleniyor...
+                  {dict.library.loading}
                 </p>
                 <p className="mt-1 text-xs text-ink-muted">
-                  {activeMeta.totalBooks} Kitâb ·{' '}
-                  {activeMeta.totalHadiths.toLocaleString('tr-TR')} Hadis-i Şerif hazırlanıyor
+                  {activeMeta.shortTitle} · {activeMeta.totalBooks} ·{' '}
+                  {activeMeta.totalHadiths.toLocaleString(bcp47)}
                 </p>
               </div>
             ) : loadError ? (
@@ -717,7 +718,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                   className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Tekrar Dene</span>
+                  <span>{dict.library.retry}</span>
                 </button>
               </div>
             ) : (
@@ -728,14 +729,13 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <div className="text-xs font-medium text-accent-text">
-                          {activeMeta.shortTitle} · Arama Sonuçları
+                          {activeMeta.shortTitle} · {dict.locationModal.searchResults}
                         </div>
                         <h2 className="mt-1 font-display text-xl font-semibold text-ink">
-                          “{searchQuery.trim()}” için{' '}
+                          “{searchQuery.trim()}” ·{' '}
                           <span className="font-mono-tabular">
-                            {filteredHadiths.length}
-                          </span>{' '}
-                          hadis bulundu
+                            {filteredHadiths.length.toLocaleString(bcp47)}
+                          </span>
                         </h2>
                       </div>
                       <button
@@ -743,7 +743,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                         onClick={() => setSearchQuery('')}
                         className="min-h-[36px] rounded-lg border border-border-strong px-3 text-xs font-medium text-ink-secondary hover:bg-surface-alt "
                       >
-                        Aramayı Temizle
+                        {dict.library.clearFilter}
                       </button>
                     </div>
                   ) : (
@@ -751,11 +751,11 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <div>
                           <div className="text-xs font-medium text-accent-text">
-                            {activeMeta.shortTitle} · {activeBook.id}. Kitâb · Hadis{' '}
+                            {activeMeta.shortTitle} · #{activeBook.id} ·{' '}
                             <span className="font-mono-tabular">
                               {activeBook.start}–{activeBook.end}
                             </span>{' '}
-                            ({activeBook.count} Hadis)
+                            ({activeBook.count})
                           </div>
                           <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
                             {activeBook.titleTr}
@@ -776,7 +776,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                 {/* Hadiths List */}
                 {pageHadiths.length === 0 ? (
                   <p className="py-10 text-center text-sm text-ink-muted">
-                    Aramanızla eşleşen hadis bulunamadı. Farklı bir kelime veya hadis numarası deneyin.
+                    {dict.library.noResults}
                   </p>
                 ) : (
                   <div className="space-y-4">
@@ -799,7 +799,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5 text-xs text-ink-muted ">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-mono-tabular font-semibold text-accent-text">
-                                {activeMeta.shortTitle} · Hadis {h.n}
+                                {activeMeta.shortTitle} · #{h.n}
                               </span>
                               {section && (
                                 <>
@@ -813,7 +813,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                               <button
                                 type="button"
                                 onClick={() => handleBookmark(h.n)}
-                                aria-label={`Hadis ${h.n} yer imi`}
+                                aria-label={`${dict.quran.bookmarkHere} #${h.n}`}
                                 className={`inline-flex min-h-[30px] items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                                   isBookmarked
                                     ? 'bg-accent/15 text-accent-text '
@@ -821,7 +821,7 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                                 }`}
                               >
                                 <Bookmark className="h-3 w-3" />
-                                <span>{isBookmarked ? 'İşaretli' : 'İşaretle'}</span>
+                                <span>{dict.quran.bookmarkHere}</span>
                               </button>
 
                               <button
@@ -843,12 +843,12 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                                 {copiedKey === copyKey ? (
                                   <>
                                     <Check className="h-3 w-3 text-accent-text" />
-                                    <span>Kopyalandı</span>
+                                    <span>{dict.library.copied}</span>
                                   </>
                                 ) : (
                                   <>
                                     <Copy className="h-3 w-3" />
-                                    <span>Kopyala</span>
+                                    <span>{dict.library.copy}</span>
                                   </>
                                 )}
                               </button>
@@ -887,13 +887,13 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                       onClick={() => handlePageChange(safePage - 1)}
                       className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border-strong px-3.5 py-2 text-xs font-medium text-ink disabled:opacity-40 hover:bg-surface-alt "
                     >
-                      <ChevronLeft className="h-4 w-4" />
-                      <span>Önceki Sayfa</span>
+                      <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
+                      <span>{dict.library.prevPage}</span>
                     </button>
 
                     <span className="font-mono-tabular text-xs text-ink-muted">
-                      Sayfa {safePage} / {totalPages} · Toplam{' '}
-                      {filteredHadiths.length.toLocaleString('tr-TR')} hadis
+                      {safePage} / {totalPages} ·{' '}
+                      {filteredHadiths.length.toLocaleString(bcp47)}
                     </span>
 
                     <button
@@ -902,8 +902,8 @@ export function SahihaynReader({ initialCollection = 'bukhari' }: SahihaynReader
                       onClick={() => handlePageChange(safePage + 1)}
                       className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border-strong px-3.5 py-2 text-xs font-medium text-ink disabled:opacity-40 hover:bg-surface-alt "
                     >
-                      <span>Sonraki Sayfa</span>
-                      <ChevronRight className="h-4 w-4" />
+                      <span>{dict.library.nextPage}</span>
+                      <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                     </button>
                   </div>
                 )}

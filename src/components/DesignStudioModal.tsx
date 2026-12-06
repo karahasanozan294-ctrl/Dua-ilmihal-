@@ -20,6 +20,7 @@ import {
   RADIUS_PRESETS,
   RadiusPresetId,
 } from '../data/themes';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface DesignStudioModalProps {
   isOpen: boolean;
@@ -36,6 +37,7 @@ export function DesignStudioModal({
   preferences,
   onChangePreferences,
 }: DesignStudioModalProps) {
+  const { dict } = useLanguage();
   const [modeFilter, setModeFilter] = useState<ModeFilter>('all');
 
   useEffect(() => {
@@ -97,19 +99,18 @@ export function DesignStudioModal({
                 id="design-studio-title"
                 className="font-display text-lg sm:text-xl font-semibold text-ink"
               >
-                Tasarım & Tema Stüdyosu
+                {dict.designModal.title}
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-ink-muted">
-              Seçtiğiniz tasarım tüm sayfaları, renkleri, yazı tiplerini, kart
-              formlarını ve zemin dokusunu anında değiştirir.
+              {dict.designModal.subtitle}
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tasarım stüdyosunu kapat"
+            aria-label={dict.app.close}
             className="theme-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-border-strong bg-surface text-ink-secondary hover:text-ink"
           >
             <X className="h-5 w-5" />
@@ -123,10 +124,10 @@ export function DesignStudioModal({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-ink">
-                  Hazır Tasarım Koleksiyonu
+                  {dict.designModal.galleryTitle}
                 </h3>
                 <p className="text-xs text-ink-muted">
-                  Etkin tasarım:{' '}
+                  {dict.designModal.activeDesign}:{' '}
                   <span className="font-semibold text-accent-text">
                     {activeTheme.name}
                   </span>{' '}
@@ -136,14 +137,17 @@ export function DesignStudioModal({
 
               <div
                 role="tablist"
-                aria-label="Tema aydınlık filtresi"
+                aria-label={dict.designModal.galleryTitle}
                 className="inline-flex rounded-lg bg-surface-muted p-1"
               >
                 {(
                   [
-                    { id: 'all', label: `Tümü (${DESIGN_THEMES.length})` },
-                    { id: 'light', label: 'Açık (4)' },
-                    { id: 'dark', label: 'Koyu (4)' },
+                    {
+                      id: 'all',
+                      label: `${dict.designModal.filterAll} (${DESIGN_THEMES.length})`,
+                    },
+                    { id: 'light', label: `${dict.designModal.filterLight} (4)` },
+                    { id: 'dark', label: `${dict.designModal.filterDark} (4)` },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -177,7 +181,7 @@ export function DesignStudioModal({
                     type="button"
                     onClick={() => handleSelectTheme(t.id)}
                     aria-pressed={isSelected}
-                    className={`theme-card-inner group flex flex-col overflow-hidden border text-left transition-all ${
+                    className={`theme-card-inner group flex flex-col overflow-hidden border text-start transition-all ${
                       isSelected
                         ? 'border-accent ring-2 ring-accent/25 bg-surface-alt'
                         : 'border-border-subtle bg-surface-alt hover:border-border-strong'
@@ -209,7 +213,7 @@ export function DesignStudioModal({
                             className="text-[10px] font-semibold truncate"
                             style={{ color: p.accentText }}
                           >
-                            İkindi · 15:42
+                            {dict.header.design}
                           </span>
                           <span
                             className="font-arabic text-xs leading-none"
@@ -221,6 +225,7 @@ export function DesignStudioModal({
                         </div>
 
                         <div
+                          dir="ltr"
                           className="mt-1.5 text-sm font-semibold leading-tight"
                           style={{
                             color: p.text,
@@ -252,7 +257,7 @@ export function DesignStudioModal({
 
                       {isSelected && (
                         <span
-                          className="absolute top-2 right-2 inline-flex h-5 w-5 items-center justify-center rounded-full shadow-xs"
+                          className="absolute top-2 end-2 inline-flex h-5 w-5 items-center justify-center rounded-full shadow-xs"
                           style={{
                             backgroundColor: p.accent,
                             color: p.onAccent,
@@ -271,7 +276,9 @@ export function DesignStudioModal({
                             {t.name}
                           </span>
                           <span className="text-[10px] text-ink-muted shrink-0">
-                            {t.mode === 'dark' ? 'Koyu' : 'Açık'}
+                            {t.mode === 'dark'
+                              ? dict.designModal.darkLabel
+                              : dict.designModal.lightLabel}
                           </span>
                         </div>
                         <p className="mt-0.5 text-[11px] leading-snug text-ink-muted line-clamp-2">
@@ -314,7 +321,7 @@ export function DesignStudioModal({
             <div className="flex items-center gap-2">
               <Type className="h-4 w-4 text-accent-text" aria-hidden="true" />
               <h3 className="text-sm font-semibold text-ink">
-                Yazı Tipi & Hat Stili
+                {dict.designModal.typographyTitle}
               </h3>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
@@ -323,13 +330,15 @@ export function DesignStudioModal({
                 onClick={() =>
                   onChangePreferences({ ...preferences, fontPreset: 'auto' })
                 }
-                className={`theme-btn flex flex-col justify-between border p-3 text-left transition-colors ${
+                className={`theme-btn flex flex-col justify-between border p-3 text-start transition-colors ${
                   preferences.fontPreset === 'auto'
                     ? 'border-accent bg-accent/10 text-ink'
                     : 'border-border-subtle bg-surface-alt text-ink-secondary hover:border-border-strong'
                 }`}
               >
-                <div className="text-xs font-semibold">Temaya Özel</div>
+                <div className="text-xs font-semibold">
+                  {dict.designModal.themeCustom}
+                </div>
                 <div className="mt-1 text-[11px] text-ink-muted">
                   {FONT_PRESETS[activeTheme.defaultFont].label}
                 </div>
@@ -348,7 +357,7 @@ export function DesignStudioModal({
                     onClick={() =>
                       onChangePreferences({ ...preferences, fontPreset: fp.id })
                     }
-                    className={`theme-btn flex flex-col justify-between border p-3 text-left transition-colors ${
+                    className={`theme-btn flex flex-col justify-between border p-3 text-start transition-colors ${
                       isSelected
                         ? 'border-accent bg-accent/10 text-ink'
                         : 'border-border-subtle bg-surface-alt text-ink-secondary hover:border-border-strong'
@@ -378,7 +387,7 @@ export function DesignStudioModal({
                   aria-hidden="true"
                 />
                 <h3 className="text-sm font-semibold text-ink">
-                  Köşe & Kart Formu
+                  {dict.designModal.radiusTitle}
                 </h3>
               </div>
 
@@ -387,7 +396,7 @@ export function DesignStudioModal({
                   [
                     {
                       id: 'auto' as RadiusPresetId,
-                      label: 'Temaya Özel',
+                      label: dict.designModal.themeCustom,
                       detail: RADIUS_PRESETS[activeTheme.defaultRadius].label,
                     },
                     ...Object.values(RADIUS_PRESETS).map((r) => ({
@@ -408,7 +417,7 @@ export function DesignStudioModal({
                           radiusPreset: item.id,
                         })
                       }
-                      className={`theme-btn flex flex-col justify-between border p-3 text-left transition-colors ${
+                      className={`theme-btn flex flex-col justify-between border p-3 text-start transition-colors ${
                         isSelected
                           ? 'border-accent bg-accent/10 text-ink'
                           : 'border-border-subtle bg-surface-alt text-ink-secondary hover:border-border-strong'
@@ -433,7 +442,7 @@ export function DesignStudioModal({
                   aria-hidden="true"
                 />
                 <h3 className="text-sm font-semibold text-ink">
-                  Zemin Dokusu & Çerçeve
+                  {dict.designModal.patternTitle}
                 </h3>
               </div>
 
@@ -442,7 +451,7 @@ export function DesignStudioModal({
                   [
                     {
                       id: 'auto' as PatternPresetId,
-                      label: 'Temaya Özel',
+                      label: dict.designModal.themeCustom,
                       detail: PATTERN_PRESETS[activeTheme.defaultPattern].label,
                     },
                     ...Object.values(PATTERN_PRESETS).map((p) => ({
@@ -463,7 +472,7 @@ export function DesignStudioModal({
                           patternPreset: item.id,
                         })
                       }
-                      className={`theme-btn flex flex-col justify-between border p-3 text-left transition-colors ${
+                      className={`theme-btn flex flex-col justify-between border p-3 text-start transition-colors ${
                         isSelected
                           ? 'border-accent bg-accent/10 text-ink'
                           : 'border-border-subtle bg-surface-alt text-ink-secondary hover:border-border-strong'
@@ -491,7 +500,7 @@ export function DesignStudioModal({
             className="theme-btn inline-flex min-h-[40px] items-center gap-2 border border-border-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink-secondary hover:text-ink"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Varsayılan Tasarıma Dön</span>
+            <span>{dict.designModal.resetDefault}</span>
           </button>
 
           <button
@@ -500,7 +509,7 @@ export function DesignStudioModal({
             className="theme-btn inline-flex min-h-[40px] items-center gap-2 bg-accent px-5 py-2 text-xs sm:text-sm font-semibold text-on-accent hover:bg-accent-hover"
           >
             <Check className="h-4 w-4" aria-hidden="true" />
-            <span>Tasarımı Uygula</span>
+            <span>{dict.designModal.applyDesign}</span>
           </button>
         </div>
       </div>

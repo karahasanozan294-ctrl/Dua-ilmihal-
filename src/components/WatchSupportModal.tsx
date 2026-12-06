@@ -8,6 +8,7 @@ import {
   Watch,
   X,
 } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   CalculationMethodId,
   DailyPrayerSchedule,
@@ -17,10 +18,7 @@ import {
   TemkinOffsets,
 } from '../types/prayer';
 import { ZikirState } from '../types/zikir';
-import {
-  dispatchWatchSummaryNotification,
-  isNativeAndroid,
-} from '../utils/notifications';
+import { dispatchWatchSummaryNotification } from '../utils/notifications';
 import { NextPrayerStatus } from '../utils/prayerCalculator';
 import { WatchModeView, WatchShape } from './WatchModeView';
 
@@ -69,11 +67,11 @@ export function WatchSupportModal({
   onUpdateNotifications,
   onOpenWatchFullscreen,
 }: WatchSupportModalProps) {
+  const { dict, dir } = useLanguage();
   const [watchShape, setWatchShape] = useState<WatchShape>('round');
   const [guideTab, setGuideTab] = useState<'wearos' | 'all'>('wearos');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const android = isNativeAndroid();
   const watchMirrorEnabled = notificationSettings.watchAlertsEnabled ?? true;
 
   useEffect(() => {
@@ -90,20 +88,17 @@ export function WatchSupportModal({
 
   const handleSendWatchTest = async () => {
     const title = `${nextStatus.nextPrayer.label} ${nextStatus.nextPrayer.formattedTime} · ${location.name}`;
-    const body = `Kalan süre: ${nextStatus.countdownFormatted} · ${schedule.prayers
+    const body = `${dict.prayer.remainingShort}: ${nextStatus.countdownFormatted} · ${schedule.prayers
       .slice(0, 6)
       .map((p) => `${p.label} ${p.formattedTime}`)
       .join(' · ')}`;
     await dispatchWatchSummaryNotification(title, body);
-    setStatusMessage(
-      android
-        ? "Akıllı saat özet bildirimi gönderildi. Saatinizle eşli uygulamada (Huawei Health, Zepp, Mi Fitness, Galaxy Wearable) Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması bildirimleri açıksa bileğinizde görünecektir."
-        : 'Saat uyumlu özet bildirimi test olarak gönderildi.'
-    );
+    setStatusMessage(dict.watch.testSentStatus);
   };
 
   return (
     <div
+      dir={dir}
       role="dialog"
       aria-modal="true"
       aria-labelledby="watch-modal-title"
@@ -114,30 +109,31 @@ export function WatchSupportModal({
     >
       <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto theme-card rounded-2xl border border-border-subtle bg-surface p-6 shadow-xl space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-divider pb-4 ">
+        <div className="flex items-start justify-between gap-4 border-b border-divider pb-4">
           <div>
             <div className="text-xs font-medium text-accent-text">
-              Wear OS & Tüm Android Saatler
+              {dict.watch.modalTitle}
             </div>
             <h2
               id="watch-modal-title"
               className="mt-1 font-display text-xl sm:text-2xl font-semibold text-ink"
             >
-              Android Akıllı Saat Desteği
+              {dict.modals.watchTitle}
             </h2>
+            <p className="mt-1 text-xs text-ink-muted">{dict.watch.modalSubtitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Saat penceresini kapat"
-            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted "
+            aria-label={dict.app.close}
+            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Interactive Watch Preview + Controls */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center rounded-xl border border-border-subtle bg-canvas p-4 ">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center rounded-xl border border-border-subtle bg-canvas p-4">
           <div className="md:col-span-6 flex flex-col items-center justify-center">
             <div className="h-3.5 w-20 rounded-t-lg bg-[#24312C]" />
             <WatchModeView
@@ -160,49 +156,49 @@ export function WatchSupportModal({
               shape={watchShape}
             />
             <div className="h-3.5 w-20 rounded-b-lg bg-[#24312C]" />
-            <p className="mt-2 text-[11px] text-ink-muted">
-              Canlı saat ekranı · Alt simgelerden Kıble, Zikir ve Fazilet / Temkin ayarlarını test edin
+            <p className="mt-2 text-center text-[11px] text-ink-muted">
+              {dict.watch.previewControlsHint}
             </p>
           </div>
 
           <div className="md:col-span-6 space-y-3">
             <div className="space-y-1.5">
               <div className="text-xs font-medium text-ink-secondary">
-                Kadran Şekli Önizleme
+                {dict.watch.dialShapeLabel}
               </div>
-              <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1 ">
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1">
                 <button
                   type="button"
                   onClick={() => setWatchShape('round')}
                   className={`min-h-[36px] rounded-md px-2.5 text-xs font-medium transition-colors ${
                     watchShape === 'round'
-                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      ? 'bg-surface-elevated text-ink shadow-xs'
                       : 'text-ink-secondary'
                   }`}
                 >
-                  Dairesel (Round)
+                  {dict.watch.dialRound}
                 </button>
                 <button
                   type="button"
                   onClick={() => setWatchShape('square')}
                   className={`min-h-[36px] rounded-md px-2.5 text-xs font-medium transition-colors ${
                     watchShape === 'square'
-                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      ? 'bg-surface-elevated text-ink shadow-xs'
                       : 'text-ink-secondary'
                   }`}
                 >
-                  Kare (Square)
+                  {dict.watch.dialSquare}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-3.5 py-3 ">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-3.5 py-3">
               <div>
                 <div className="text-xs font-semibold text-ink">
-                  Tüm Saatlere Vakit Özeti İlet
+                  {dict.watch.mirrorTitle}
                 </div>
                 <div className="mt-0.5 text-[11px] text-ink-muted">
-                  Huawei, Amazfit, Xiaomi, Haylou ve Wear OS saatlere uyumlu bildirim gönderir
+                  {dict.watch.mirrorSubtitle}
                 </div>
               </div>
               <button
@@ -223,7 +219,7 @@ export function WatchSupportModal({
               >
                 <span
                   className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
-                    watchMirrorEnabled ? 'translate-x-6' : 'translate-x-1'
+                    watchMirrorEnabled ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-1 rtl:-translate-x-1'
                   }`}
                 />
               </button>
@@ -233,19 +229,19 @@ export function WatchSupportModal({
               <button
                 type="button"
                 onClick={onOpenWatchFullscreen}
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover "
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
-                <span>Tam Ekran Saat Modunu Aç</span>
+                <span>{dict.watch.openFullscreenBtn}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleSendWatchTest}
-                className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2 text-xs font-medium text-ink hover:border-accent-text "
+                className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2 text-xs font-medium text-ink hover:border-accent-text"
               >
                 <Send className="h-3.5 w-3.5 text-accent-text" />
-                <span>Saatime Test Bildirimi Gönder</span>
+                <span>{dict.watch.sendTestWatch}</span>
               </button>
             </div>
           </div>
@@ -254,7 +250,7 @@ export function WatchSupportModal({
         {statusMessage && (
           <div
             role="status"
-            className="flex items-start gap-2 rounded-xl border border-accent-text/30 bg-accent/10 px-3.5 py-2.5 text-xs text-accent-text "
+            className="flex items-start gap-2 rounded-xl border border-accent-text/30 bg-accent/10 px-3.5 py-2.5 text-xs text-accent-text"
           >
             <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{statusMessage}</span>
@@ -263,72 +259,54 @@ export function WatchSupportModal({
 
         {/* Setup Guide Tabs for ALL Android Watch Ecosystems */}
         <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1 ">
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1">
             <button
               type="button"
               onClick={() => setGuideTab('wearos')}
               className={`min-h-[38px] rounded-md px-3 py-1.5 text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
                 guideTab === 'wearos'
-                  ? 'bg-surface-elevated text-ink shadow-xs '
+                  ? 'bg-surface-elevated text-ink shadow-xs'
                   : 'text-ink-secondary'
               }`}
             >
               <Watch className="h-3.5 w-3.5" />
-              <span>Wear OS (APK Doğrudan Çalışır)</span>
+              <span>{dict.watch.tabWearOs}</span>
             </button>
             <button
               type="button"
               onClick={() => setGuideTab('all')}
               className={`min-h-[38px] rounded-md px-3 py-1.5 text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
                 guideTab === 'all'
-                  ? 'bg-surface-elevated text-ink shadow-xs '
+                  ? 'bg-surface-elevated text-ink shadow-xs'
                   : 'text-ink-secondary'
               }`}
             >
               <BellRing className="h-3.5 w-3.5" />
-              <span>Huawei / Xiaomi / Amazfit</span>
+              <span>{dict.watch.tabOtherBrands}</span>
             </button>
           </div>
 
           {guideTab === 'wearos' ? (
             <div className="rounded-xl border border-divider bg-surface-alt p-4 text-xs text-ink-secondary space-y-2.5">
               <div className="font-semibold text-ink">
-                Samsung Galaxy Watch 4/5/6/7/8, Pixel Watch, Xiaomi Watch 2, TicWatch
+                {dict.watch.wearGuideTitle} · {dict.watch.wearBrandsList}
               </div>
-              <p className="leading-relaxed">
-                <strong>Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması</strong>’nın Android APK paketi Wear OS saatlerde <strong>Android WebView gerektirmeden</strong> doğrudan yerel (native) saat arayüzü ile açılır ve telefon yanınızda olmasa bile internetsiz çalışır.
-              </p>
-              <ol className="list-decimal pl-4 space-y-1.5 leading-relaxed">
-                <li>
-                  Saatte <strong>Ayarlar &gt; Saat Hakkında &gt; Yazılım Bilgileri</strong> bölümünden <em>Yapım Numarasına</em> 7 kez dokunup Geliştirici Seçeneklerini ve <strong>ADB / Kablosuz Hata Ayıklamayı</strong> açın.
-                </li>
-                <li>
-                  Telefonunuza <strong>Bugjaeger</strong> veya <strong>Wear Installer 2</strong> kurup saate bağlanın ve güncel APK dosyasını gönderin.
-                </li>
-                <li>
-                  Saat kadranında saat/ayar ikonuna veya şehir adına dokunarak 81 il, <strong>GPS ile Konum Bul</strong>, <strong>Fazilet Takvimi</strong>, <strong>Hanefi İkindi</strong> ve vakit başı <strong>± dakika Temkin</strong> ayarlarını yapabilirsiniz.
-                </li>
+              <ol className="list-decimal ps-4 space-y-1.5 leading-relaxed">
+                <li>{dict.watch.wearStep1}</li>
+                <li>{dict.watch.wearStep2}</li>
+                <li>{dict.watch.wearStep3}</li>
               </ol>
             </div>
           ) : (
             <div className="rounded-xl border border-divider bg-surface-alt p-4 text-xs text-ink-secondary space-y-2.5">
               <div className="flex items-center gap-2 font-semibold text-ink">
                 <Smartphone className="h-3.5 w-3.5 text-accent-text" />
-                <span>Huawei Watch GT/Fit, Amazfit (Zepp), Xiaomi Band/Watch, Haylou, Garmin</span>
+                <span>{dict.watch.brandsGuideTitle} · {dict.watch.otherBrandsList}</span>
               </div>
-              <p className="leading-relaxed">
-                Wear OS dışındaki Android uyumlu saatler kendi kapalı sistemini kullandığı için doğrudan APK kurulmaz; ancak telefonunuzdaki <strong>Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması</strong> tüm vakit geçişlerini ve sıradaki vakit özetini saatinize anlık bildirim olarak gönderir.
-              </p>
-              <ol className="list-decimal pl-4 space-y-1.5 leading-relaxed">
-                <li>
-                  Telefonunuzdaki saat uygulamasını açın (<strong>Huawei Health</strong>, <strong>Zepp</strong>, <strong>Mi Fitness</strong>, <strong>Galaxy Wearable</strong> vb.).
-                </li>
-                <li>
-                  <strong>Cihazlar &gt; Bildirimler / Uygulama Uyarıları</strong> menüsünden <strong>Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması</strong>’nı aktif edin.
-                </li>
-                <li>
-                  Yukarıdaki <strong>&ldquo;Tüm Saatlere Vakit Özeti İlet&rdquo;</strong> anahtarı açık kaldığında sesli alarmı kapattığınız vakitler bile sessiz özet olarak bileğinize düşer.
-                </li>
+              <ol className="list-decimal ps-4 space-y-1.5 leading-relaxed">
+                <li>{dict.watch.brandsStep1}</li>
+                <li>{dict.watch.brandsStep2}</li>
+                <li>{dict.watch.brandsStep3}</li>
               </ol>
             </div>
           )}

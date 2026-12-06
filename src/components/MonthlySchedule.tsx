@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, Download, FileText, Printer, Sparkles } from 'lucide-react';
 import {
   getHijriParts,
+  getLocalizedHijriMonthName,
   getRamadanInfoForHijriYear,
   getUpcomingOrCurrentRamadanHijriYear,
 } from '../data/islamicCalendar';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   CalculationMethodId,
   LocationInfo,
@@ -13,9 +15,9 @@ import {
 } from '../types/prayer';
 import { generateImsakiyePdf } from '../utils/imsakiyePdf';
 import {
-  CALCULATION_METHODS,
   calculateDailySchedule,
   generateMonthlySchedule,
+  getCalculationMethods,
   getZoneDateComponents,
 } from '../utils/prayerCalculator';
 
@@ -36,6 +38,7 @@ export function MonthlySchedule({
   madhabId,
   temkinOffsets,
 }: MonthlyScheduleProps) {
+  const { lang, bcp47, dict, t } = useLanguage();
   const refNow = now ?? new Date();
   const todayZone = getZoneDateComponents(refNow, location.timezone);
   const todayKey = `${todayZone.year}-${todayZone.month}-${todayZone.day}`;
@@ -85,8 +88,8 @@ export function MonthlySchedule({
   }, [startDateStr]);
 
   const ramadanInfo = useMemo(
-    () => getRamadanInfoForHijriYear(ramadanHijriYear),
-    [ramadanHijriYear]
+    () => getRamadanInfoForHijriYear(ramadanHijriYear, lang),
+    [ramadanHijriYear, lang]
   );
 
   const rows = useMemo(() => {
@@ -97,7 +100,8 @@ export function MonthlySchedule({
           d.date,
           methodId,
           madhabId,
-          temkinOffsets
+          temkinOffsets,
+          lang
         )
       );
     }
@@ -107,7 +111,8 @@ export function MonthlySchedule({
       30,
       methodId,
       madhabId,
-      temkinOffsets
+      temkinOffsets,
+      lang
     );
   }, [
     scheduleMode,
@@ -117,6 +122,7 @@ export function MonthlySchedule({
     methodId,
     madhabId,
     temkinOffsets,
+    lang,
   ]);
 
   const bayramSchedule = useMemo(() => {
@@ -126,12 +132,14 @@ export function MonthlySchedule({
       ramadanInfo.bayramFirstDay,
       methodId,
       madhabId,
-      temkinOffsets
+      temkinOffsets,
+      lang
     );
-  }, [scheduleMode, ramadanInfo, location, methodId, madhabId, temkinOffsets]);
+  }, [scheduleMode, ramadanInfo, location, methodId, madhabId, temkinOffsets, lang]);
 
+  const methods = useMemo(() => getCalculationMethods(lang), [lang]);
   const activeMethodLabel =
-    CALCULATION_METHODS.find((m) => m.id === methodId)?.label ?? 'Diyanet';
+    methods.find((m) => m.id === methodId)?.label ?? methods[0]?.label ?? 'Diyanet';
 
   const ramadanYearChoices = useMemo(
     () => [
@@ -150,11 +158,11 @@ export function MonthlySchedule({
     try {
       const isRamadan = scheduleMode === 'ramazan' && Boolean(ramadanInfo);
       const title = isRamadan
-        ? `${ramadanHijriYear} Hicri · Ramazan İmsakiyesi`
-        : '30 Günlük Namaz Vakitleri İmsakiyesi';
+        ? `${ramadanHijriYear} · ${dict.imsakiye.modeRamazan}`
+        : dict.imsakiye.title;
       const subtitle =
         isRamadan && ramadanInfo
-          ? `${ramadanInfo.gregorianSpanLabel} · ${ramadanInfo.days.length} Gün`
+          ? ramadanInfo.gregorianSpanLabel
           : `${rows[0]?.gregorianDate ?? ''} – ${
               rows[rows.length - 1]?.gregorianDate ?? ''
             }`;
@@ -171,9 +179,9 @@ export function MonthlySchedule({
         ramadanHijriYear: isRamadan ? ramadanHijriYear : undefined,
         bayramDate: isRamadan ? ramadanInfo?.bayramFirstDay ?? null : null,
       });
-      setExportNotice(`PDF indirildi: ${savedFileName}`);
+      setExportNotice(`${dict.imsakiye.pdfSuccess}: ${savedFileName}`);
     } catch {
-      setExportNotice('PDF oluşturulurken beklenmeyen bir sorun oluştu.');
+      setExportNotice(dict.imsakiye.pdfError);
     } finally {
       setIsExportingPdf(false);
     }
@@ -181,14 +189,14 @@ export function MonthlySchedule({
 
   const handleDownloadCsv = () => {
     const headers = [
-      'Miladi Tarih',
-      'Hicri Tarih',
-      'İmsak',
-      'Güneş',
-      'Öğle',
-      'İkindi',
-      'Akşam',
-      'Yatsı',
+      dict.imsakiye.colDate,
+      dict.imsakiye.colHijri,
+      dict.imsakiye.colImsak,
+      dict.imsakiye.colGunes,
+      dict.imsakiye.colOgle,
+      dict.imsakiye.colIkindi,
+      dict.imsakiye.colAksam,
+      dict.imsakiye.colYatsi,
     ];
     const lines = [
       headers.join(','),
@@ -217,6 +225,8 @@ export function MonthlySchedule({
     URL.revokeObjectURL(url);
   };
 
+  const shawwalName = getLocalizedHijriMonthName(10, lang);
+
   return (
     <section className="space-y-4">
       <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
@@ -224,8 +234,8 @@ export function MonthlySchedule({
           <div className="space-y-1">
             <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
               {scheduleMode === 'ramazan'
-                ? `${ramadanHijriYear} Ramazan İmsakiyesi`
-                : '30 Günlük İmsakiye'}
+                ? `${ramadanHijriYear} · ${dict.imsakiye.modeRamazan}`
+                : dict.imsakiye.title}
             </h1>
             <p className="text-xs sm:text-sm text-ink-secondary">
               {location.name} ({location.country}) · {activeMethodLabel}
@@ -239,7 +249,7 @@ export function MonthlySchedule({
             {/* Mode Switch */}
             <div
               role="tablist"
-              aria-label="İmsakiye Türü"
+              aria-label={dict.imsakiye.title}
               className="inline-flex rounded-lg bg-surface-muted p-1 "
             >
               <button
@@ -253,7 +263,7 @@ export function MonthlySchedule({
                     : 'text-ink-secondary hover:text-ink '
                 }`}
               >
-                Ramazan İmsakiyesi
+                {dict.imsakiye.modeRamazan}
               </button>
               <button
                 type="button"
@@ -266,35 +276,36 @@ export function MonthlySchedule({
                     : 'text-ink-secondary hover:text-ink '
                 }`}
               >
-                30 Günlük Özel
+                {dict.imsakiye.modeCustom}
               </button>
             </div>
 
             {scheduleMode === 'ramazan' ? (
               <select
-                aria-label="Ramazan Hicri Yılı"
+                aria-label={dict.imsakiye.hijriYearLabel}
                 value={ramadanHijriYear}
                 onChange={(e) => setRamadanHijriYear(Number(e.target.value))}
                 className="min-h-[40px] rounded-lg border border-border-strong bg-surface-alt px-3 font-mono-tabular text-xs font-medium text-ink focus:border-accent-text focus:outline-none "
               >
                 {ramadanYearChoices.map((yr) => (
                   <option key={yr} value={yr}>
-                    {yr} Hicri
+                    {yr} ({dict.imsakiye.hijriYearLabel})
                   </option>
                 ))}
               </select>
             ) : (
               <div className="relative flex items-center">
                 <Calendar
-                  className="pointer-events-none absolute left-3 h-4 w-4 text-ink-muted"
+                  className="pointer-events-none absolute start-3 h-4 w-4 text-ink-muted"
                   aria-hidden="true"
                 />
                 <input
                   type="date"
-                  aria-label="Başlangıç tarihi"
+                  dir="ltr"
+                  aria-label={dict.imsakiye.startDateLabel}
                   value={startDateStr}
                   onChange={(e) => setStartDateStr(e.target.value)}
-                  className="min-h-[40px] rounded-lg border border-border-strong bg-surface-alt pl-9 pr-3 text-xs font-medium text-ink focus:border-accent-text focus:outline-none "
+                  className="min-h-[40px] rounded-lg border border-border-strong bg-surface-alt ps-9 pe-3 text-xs font-medium text-ink focus:border-accent-text focus:outline-none "
                 />
               </div>
             )}
@@ -306,7 +317,11 @@ export function MonthlySchedule({
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60 whitespace-nowrap shrink-0"
             >
               <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isExportingPdf ? 'Hazırlanıyor...' : 'PDF İndir'}</span>
+              <span>
+                {isExportingPdf
+                  ? dict.imsakiye.exportingPdf
+                  : dict.imsakiye.downloadPdf}
+              </span>
             </button>
 
             <button
@@ -324,7 +339,7 @@ export function MonthlySchedule({
               className="hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border-strong bg-surface-alt px-3 py-2 text-xs font-medium text-ink hover:border-accent-text whitespace-nowrap shrink-0"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Yazdır</span>
+              <span>{dict.imsakiye.printBtn}</span>
             </button>
           </div>
         </div>
@@ -336,24 +351,24 @@ export function MonthlySchedule({
         )}
 
         <div className="mt-5 overflow-x-auto">
-          <table className="w-full min-w-[700px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[700px] border-collapse text-start text-sm">
             <thead>
               <tr className="border-b border-border-subtle text-xs font-medium text-ink-muted ">
                 {scheduleMode === 'ramazan' && (
-                  <th className="py-3 pr-3">Gün</th>
+                  <th className="py-3 pe-3 font-mono-tabular">#</th>
                 )}
-                <th className="py-3 pr-4">Miladi Tarih</th>
-                <th className="py-3 pr-4">Hicri Tarih</th>
-                <th className="py-3 px-3 text-right text-accent-text">
-                  İmsak (Sahur)
+                <th className="py-3 pe-4">{dict.imsakiye.colDate}</th>
+                <th className="py-3 pe-4">{dict.imsakiye.colHijri}</th>
+                <th className="py-3 px-3 text-end text-accent-text">
+                  {dict.imsakiye.colImsak}
                 </th>
-                <th className="py-3 px-3 text-right">Güneş</th>
-                <th className="py-3 px-3 text-right">Öğle</th>
-                <th className="py-3 px-3 text-right">İkindi</th>
-                <th className="py-3 px-3 text-right text-gold-text">
-                  Akşam (İftar)
+                <th className="py-3 px-3 text-end">{dict.imsakiye.colGunes}</th>
+                <th className="py-3 px-3 text-end">{dict.imsakiye.colOgle}</th>
+                <th className="py-3 px-3 text-end">{dict.imsakiye.colIkindi}</th>
+                <th className="py-3 px-3 text-end text-gold-text">
+                  {dict.imsakiye.colAksam}
                 </th>
-                <th className="py-3 pl-3 text-right">Yatsı</th>
+                <th className="py-3 ps-3 text-end">{dict.imsakiye.colYatsi}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-divider">
@@ -362,7 +377,7 @@ export function MonthlySchedule({
                   row.date.getMonth() + 1
                 }-${row.date.getDate()}`;
                 const isToday = rowKey === todayKey;
-                const hijri = getHijriParts(row.date);
+                const hijri = getHijriParts(row.date, lang);
                 const isKadirGecesi =
                   scheduleMode === 'ramazan' && hijri.day === 26;
 
@@ -378,27 +393,28 @@ export function MonthlySchedule({
                     }
                   >
                     {scheduleMode === 'ramazan' && (
-                      <td className="py-3 pr-3 font-mono-tabular text-xs whitespace-nowrap">
-                        {hijri.day}. Gün
+                      <td className="py-3 pe-3 font-mono-tabular text-xs whitespace-nowrap">
+                        {hijri.day}
                       </td>
                     )}
-                    <td className="py-3 pr-4 whitespace-nowrap">
+                    <td className="py-3 pe-4 whitespace-nowrap">
                       <span>{row.gregorianDate}</span>
-                      {isToday ? ' (Bugün)' : ''}
+                      {isToday ? ` (${dict.imsakiye.todayBadge})` : ''}
                       {isKadirGecesi && (
-                        <span className="ml-2 inline-flex items-center gap-1 text-xs font-semibold text-gold-text">
+                        <span className="ms-2 inline-flex items-center gap-1 text-xs font-semibold text-gold-text">
                           <Sparkles className="h-3 w-3" aria-hidden="true" />
-                          Kadir Gecesi (27 Ramazan Gecesi)
+                          {dict.imsakiye.laylatAlQadr}
                         </span>
                       )}
                     </td>
-                    <td className="py-3 pr-4 text-xs text-ink-muted whitespace-nowrap">
-                      {row.hijriDate.replace(' (Hicri)', '')}
+                    <td className="py-3 pe-4 text-xs text-ink-muted whitespace-nowrap">
+                      {row.hijriDate}
                     </td>
                     {row.prayers.map((p) => (
                       <td
                         key={p.key}
-                        className={`py-3 px-3 text-right font-mono-tabular whitespace-nowrap ${
+                        dir="ltr"
+                        className={`py-3 px-3 text-end font-mono-tabular whitespace-nowrap ${
                           p.key === 'imsak'
                             ? 'font-semibold text-accent-text'
                             : p.key === 'aksam'
@@ -422,9 +438,9 @@ export function MonthlySchedule({
             <div className="mt-5 rounded-xl border border-border-strong bg-surface-alt p-4 ">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
                 <div className="font-medium text-ink">
-                  Ramazan Bayramı 1. Günü (1 Şevval {ramadanHijriYear}):{' '}
+                  {dict.imsakiye.bayramInfo} (1 {shawwalName} {ramadanHijriYear}):{' '}
                   <span className="text-accent-text">
-                    {new Intl.DateTimeFormat('tr-TR', {
+                    {new Intl.DateTimeFormat(bcp47, {
                       day: 'numeric',
                       month: 'long',
                       year: 'numeric',
@@ -433,12 +449,12 @@ export function MonthlySchedule({
                   </span>
                 </div>
                 <div className="font-mono-tabular text-xs font-semibold text-ink">
-                  Takribi Bayram Namazı (İşrak): {bayramSchedule.extended.israk}
+                  {dict.prayer.israk}:{' '}
+                  <span dir="ltr">{bayramSchedule.extended.israk}</span>
                 </div>
               </div>
               <p className="mt-1 text-[11px] text-ink-muted">
-                Bayram namazı işrak vaktine göre gösterilmiştir; kesin cami
-                saatini müftülükten teyit edebilirsiniz.
+                {t('imsakiye.subtitle')}
               </p>
             </div>
           )}

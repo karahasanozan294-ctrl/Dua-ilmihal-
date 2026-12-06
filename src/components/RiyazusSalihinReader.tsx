@@ -22,12 +22,14 @@ import {
   RiyazFullDataset,
   RiyazFullHadith,
 } from '../data/riyazusSalihinData';
+import { useLanguage } from '../i18n/LanguageContext';
 
 type DisplayMode = 'both' | 'turkish' | 'arabic';
 
 const PAGE_SIZE = 25;
 
 export function RiyazusSalihinReader() {
+  const { lang, dict, dir, bcp47 } = useLanguage();
   const [dataset, setDataset] = useState<RiyazFullDataset | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -74,9 +76,7 @@ export function RiyazusSalihinReader() {
       })
       .catch((err) => {
         if ((err as Error).name !== 'AbortError') {
-          setLoadError(
-            'Riyâzu’s-Sâlihîn tam metin veritabanı yüklenirken bir sorun oluştu.'
-          );
+          setLoadError(dict.library.errorLoad);
           setIsLoading(false);
         }
       });
@@ -206,15 +206,15 @@ export function RiyazusSalihinReader() {
   };
 
   return (
-    <section className="space-y-6">
+    <section dir={dir} className="space-y-6">
       {/* Book Metadata Header (Darussalam Complete Edition) */}
-      <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
+      <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8">
         <div className="flex flex-col sm:flex-row items-start gap-6">
-          <div className="w-24 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-border-subtle bg-surface-alt ">
+          <div className="w-24 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-border-subtle bg-surface-alt">
             {!imageFailed ? (
               <img
                 src={RIYAZ_BOOK_META.coverImagePath}
-                alt="İmâm Nevevî Riyâzu’s-Sâlihîn Tercüme ve Açıklaması — Darussalam"
+                alt={dict.library.riyazTitle}
                 referrerPolicy="no-referrer"
                 onError={() => setImageFailed(true)}
                 className="h-36 w-full object-cover"
@@ -223,7 +223,7 @@ export function RiyazusSalihinReader() {
               <div className="flex h-36 w-full flex-col items-center justify-center p-2 text-center">
                 <BookOpen className="h-6 w-6 text-accent-text" />
                 <span className="mt-1.5 text-[10px] font-medium text-ink-secondary">
-                  Riyâzu’s-Sâlihîn
+                  {dict.libraryTabs.riyaz}
                 </span>
               </div>
             )}
@@ -234,19 +234,22 @@ export function RiyazusSalihinReader() {
               {RIYAZ_BOOK_META.author} · {RIYAZ_BOOK_META.publisher}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
-              {RIYAZ_BOOK_META.title} — Tam Kitap (1.900 Hadis)
+              {dict.library.riyazTitle}
             </h1>
             <p className="text-sm font-medium text-ink-secondary">
-              {RIYAZ_BOOK_META.subtitle}
+              {dict.library.riyazSubtitle}
             </p>
             <p className="text-xs text-ink-muted">
-              Hazırlayanlar: {RIYAZ_BOOK_META.preparedBy} · Çeviren:{' '}
-              {RIYAZ_BOOK_META.translators} · 20 Kitâb ·{' '}
+              20 ·{' '}
               <span className="font-mono-tabular">
-                {dataset ? dataset.hadiths.length : RIYAZ_BOOK_META.totalHadiths}
-              </span>{' '}
-              Hadis-i Şerif
+                {(dataset ? dataset.hadiths.length : RIYAZ_BOOK_META.totalHadiths).toLocaleString(bcp47)}
+              </span>
             </p>
+            {lang !== 'tr' && (
+              <p className="inline-block rounded-lg border border-border-subtle bg-surface-alt px-2.5 py-1 text-[11px] text-ink-muted">
+                {dict.libraryTabs.originalTurkishNote}
+              </p>
+            )}
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               {bookmarkedHadith && (
@@ -256,10 +259,7 @@ export function RiyazusSalihinReader() {
                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-accent-text/30 bg-accent/10 px-3.5 py-2 text-xs font-medium text-accent-text hover:bg-accent/15 whitespace-nowrap shrink-0"
                 >
                   <Bookmark className="h-3.5 w-3.5" />
-                  <span>
-                    Kaldığım Hadis: No{' '}
-                    <span className="font-mono-tabular">{bookmarkedHadith}</span>
-                  </span>
+                  <span className="font-mono-tabular">#{bookmarkedHadith}</span>
                 </button>
               )}
 
@@ -268,23 +268,23 @@ export function RiyazusSalihinReader() {
                 className="inline-flex items-center gap-1.5"
               >
                 <div className="relative">
-                  <Hash className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+                  <Hash className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
                   <input
                     type="number"
                     min={1}
                     max={dataset?.hadiths.length ?? 1900}
                     value={hadithJumpInput}
                     onChange={(e) => setHadithJumpInput(e.target.value)}
-                    placeholder="Hadis No (1–1900)"
-                    aria-label="Hadis numarasına git"
-                    className="w-36 min-h-[40px] rounded-lg border border-border-strong bg-surface-alt pl-8 pr-2.5 text-xs font-mono-tabular focus:border-accent-text focus:outline-none "
+                    placeholder="1–1900"
+                    aria-label="Hadith #"
+                    className="w-32 min-h-[40px] rounded-lg border border-border-strong bg-surface-alt ps-8 pe-2.5 text-xs font-mono-tabular focus:border-accent-text focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
                   className="min-h-[40px] rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover whitespace-nowrap shrink-0"
                 >
-                  Git
+                  {dict.library.nextPage}
                 </button>
               </form>
             </div>
@@ -297,7 +297,7 @@ export function RiyazusSalihinReader() {
         {/* Left Sidebar: Full-Book Search + 20 Books Directory */}
         <aside className="lg:col-span-4 theme-card rounded-2xl border border-border-subtle bg-surface p-4 space-y-4">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
               type="text"
               value={searchQuery}
@@ -305,8 +305,8 @@ export function RiyazusSalihinReader() {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="1.900 hadis içinde ara (örn. namaz, sabır, 626)..."
-              className="w-full min-h-[42px] rounded-xl border border-border-strong bg-surface-alt pl-9 pr-3 text-xs focus:border-accent-text focus:outline-none "
+              placeholder={dict.library.searchPlaceholder}
+              className="w-full min-h-[42px] rounded-xl border border-border-strong bg-surface-alt ps-9 pe-3 text-xs focus:border-accent-text focus:outline-none"
             />
           </div>
 
@@ -315,12 +315,12 @@ export function RiyazusSalihinReader() {
             <button
               type="button"
               onClick={() => setMobileBooksOpen((v) => !v)}
-              className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium "
+              className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium"
             >
               <span className="truncate">
                 {activeBook
                   ? `${activeBook.id + 1}. ${activeBook.titleTr}`
-                  : 'Kitâb Seçin (20 Kitâb)'}
+                  : dict.library.tocTitle}
               </span>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 transition-transform ${
@@ -333,10 +333,10 @@ export function RiyazusSalihinReader() {
           <div
             className={`${
               mobileBooksOpen ? 'block' : 'hidden'
-            } lg:block space-y-1 max-h-[480px] lg:max-h-[640px] overflow-y-auto pr-1`}
+            } lg:block space-y-1 max-h-[480px] lg:max-h-[640px] overflow-y-auto pe-1`}
           >
             <h2 className="px-2 pb-1 text-xs font-semibold text-ink-muted">
-              Kitâblar Dizini (20 Kitâb · 1.900 Hadis)
+              {dict.library.tocTitle} (20)
             </h2>
 
             {dataset?.books.map((bk) => {
@@ -347,9 +347,9 @@ export function RiyazusSalihinReader() {
                   key={bk.id}
                   type="button"
                   onClick={() => handleSelectBook(bk.id)}
-                  className={`flex w-full min-h-[48px] items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition-colors ${
+                  className={`flex w-full min-h-[48px] items-center justify-between gap-2 rounded-xl px-3 py-2 text-start text-xs transition-colors ${
                     isActive
-                      ? 'bg-accent/10 font-medium text-accent-text '
+                      ? 'bg-accent/10 font-medium text-accent-text'
                       : 'hover:bg-surface-alt'
                   }`}
                 >
@@ -358,7 +358,7 @@ export function RiyazusSalihinReader() {
                       {bk.id + 1}. {bk.titleTr}
                     </div>
                     <div className="mt-0.5 text-[11px] text-ink-muted font-mono-tabular">
-                      Hadis {bk.start}–{bk.end}
+                      #{bk.start}–{bk.end}
                     </div>
                   </div>
                   <span className="font-mono-tabular text-xs text-ink-muted shrink-0">
@@ -378,37 +378,31 @@ export function RiyazusSalihinReader() {
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-16 text-sm text-ink-muted">
               <Loader2 className="h-6 w-6 animate-spin text-accent-text" />
-              <p className="mt-3">
-                Riyâzu’s-Sâlihîn tam metni (1.900 hadis) hazırlanıyor...
-              </p>
+              <p className="mt-3">{dict.library.loading}</p>
             </div>
           ) : loadError ? (
             <div className="flex flex-col items-center justify-center py-12 text-center space-y-3">
-              <p className="text-sm text-gold-text ">
-                {loadError}
-              </p>
+              <p className="text-sm text-gold-text">{loadError}</p>
               <button
                 type="button"
                 onClick={() => setReloadNonce((n) => n + 1)}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover "
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover"
               >
                 <RotateCcw className="h-4 w-4" />
-                <span>Tekrar Dene</span>
+                <span>{dict.library.retry}</span>
               </button>
             </div>
           ) : (
             <>
               {/* Active Book / Search Header + Display Toggle */}
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-divider pb-4 ">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-divider pb-4">
                 <div>
                   {normalizedQuery ? (
                     <>
                       <div className="text-xs font-medium text-accent-text">
-                        Tam Kitap Arama Sonuçları ·{' '}
                         <span className="font-mono-tabular">
                           {filteredHadiths.length}
-                        </span>{' '}
-                        hadis
+                        </span>
                       </div>
                       <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
                         “{searchQuery}”
@@ -418,15 +412,14 @@ export function RiyazusSalihinReader() {
                     activeBook && (
                       <>
                         <div className="text-xs font-medium text-accent-text">
-                          {activeBook.id + 1}. Kitâb · Hadis{' '}
+                          {activeBook.id + 1} ·{' '}
                           <span className="font-mono-tabular">
-                            {activeBook.start}–{activeBook.end}
+                            #{activeBook.start}–{activeBook.end}
                           </span>{' '}
                           ·{' '}
                           <span className="font-mono-tabular">
                             {activeBook.end - activeBook.start + 1}
-                          </span>{' '}
-                          Hadis
+                          </span>
                         </div>
                         <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
                           {activeBook.titleTr}
@@ -449,17 +442,17 @@ export function RiyazusSalihinReader() {
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-medium text-accent-text hover:bg-accent/10 "
+                      className="min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-medium text-accent-text hover:bg-accent/10"
                     >
-                      Aramayı Temizle
+                      {dict.library.clearFilter}
                     </button>
                   )}
-                  <div className="inline-flex rounded-lg bg-surface-muted p-1 ">
+                  <div className="inline-flex rounded-lg bg-surface-muted p-1">
                     {(
                       [
-                        ['both', 'Arapça + Türkçe'],
-                        ['turkish', 'Yalnız Türkçe'],
-                        ['arabic', 'Yalnız Arapça'],
+                        ['both', `${dict.library.arabicText} + TR`],
+                        ['turkish', 'TR'],
+                        ['arabic', dict.library.arabicText],
                       ] as [DisplayMode, string][]
                     ).map(([mode, label]) => (
                       <button
@@ -468,8 +461,8 @@ export function RiyazusSalihinReader() {
                         onClick={() => setDisplayMode(mode)}
                         className={`min-h-[34px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                           displayMode === mode
-                            ? 'bg-surface-elevated text-ink shadow-xs '
-                            : 'text-ink-secondary hover:text-ink '
+                            ? 'bg-surface-elevated text-ink shadow-xs'
+                            : 'text-ink-secondary hover:text-ink'
                         }`}
                       >
                         {label}
@@ -481,9 +474,9 @@ export function RiyazusSalihinReader() {
 
               {/* Mukaddimat Topic Milestones when viewing Book 0 */}
               {!normalizedQuery && selectedBookId === 0 && (
-                <div className="space-y-2 border-b border-divider pb-4 ">
+                <div className="space-y-2 border-b border-divider pb-4">
                   <div className="text-xs font-medium text-ink-muted">
-                    Başlangıç Bâblarına Hızlı Geçiş:
+                    {dict.library.tocTitle}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {MUKADDIMAT_MILESTONES.map((m) => (
@@ -507,13 +500,15 @@ export function RiyazusSalihinReader() {
                   totalPages={totalPages}
                   totalItems={filteredHadiths.length}
                   onPageChange={handlePageChange}
+                  prevLabel={dict.library.prevPage}
+                  nextLabel={dict.library.nextPage}
                 />
               )}
 
               {/* Hadith List */}
               {pageHadiths.length === 0 ? (
                 <p className="py-12 text-center text-sm text-ink-muted">
-                  “{searchQuery}” ile eşleşen hadis-i şerif bulunamadı.
+                  {dict.library.noResults}
                 </p>
               ) : (
                 <div className="divide-y divide-divider">
@@ -530,14 +525,14 @@ export function RiyazusSalihinReader() {
                         id={`riyaz-hadith-${h.n}`}
                         className={`py-6 space-y-4 first:pt-2 transition-colors ${
                           isHighlighted
-                            ? 'bg-accent/8 -mx-3 px-3 rounded-xl '
+                            ? 'bg-accent/8 -mx-3 px-3 rounded-xl'
                             : ''
                         }`}
                       >
                         <div className="flex items-center justify-between gap-3">
                           <div className="text-xs text-ink-muted">
                             <span className="font-mono-tabular font-semibold text-accent-text">
-                              Hadis No {h.n}
+                              #{h.n}
                             </span>
                             {bookMeta && (
                               <>
@@ -551,21 +546,21 @@ export function RiyazusSalihinReader() {
                             <button
                               type="button"
                               onClick={() => handleBookmark(h.n)}
-                              aria-label={`Hadis ${h.n} yer imine ekle`}
+                              aria-label={`${dict.library.favorites} #${h.n}`}
                               className={`inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg transition-colors ${
                                 isBookmarked
-                                  ? 'text-gold bg-gold-soft '
-                                  : 'text-ink-secondary hover:bg-surface-muted '
+                                  ? 'text-gold bg-gold-soft'
+                                  : 'text-ink-secondary hover:bg-surface-muted'
                               }`}
                             >
-                              <Bookmark className="h-4 w-4" />
+                              <Bookmark className="h-4 w-4" fill={isBookmarked ? 'currentColor' : 'none'} />
                             </button>
 
                             <button
                               type="button"
                               onClick={() => handleCopyHadith(h)}
-                              aria-label={`Hadis ${h.n} kopyala`}
-                              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted "
+                              aria-label={`${dict.library.copy} #${h.n}`}
+                              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted"
                             >
                               {copiedNo === h.n ? (
                                 <Check className="h-4 w-4 text-accent-text" />
@@ -612,7 +607,7 @@ export function RiyazusSalihinReader() {
                         )}
 
                         {commentary && (
-                          <p className="rounded-xl bg-surface-alt p-4 text-xs sm:text-sm leading-relaxed text-ink-secondary ">
+                          <p className="rounded-xl bg-surface-alt p-4 text-xs sm:text-sm leading-relaxed text-ink-secondary">
                             {commentary}
                           </p>
                         )}
@@ -624,12 +619,14 @@ export function RiyazusSalihinReader() {
 
               {/* Pagination Bottom */}
               {filteredHadiths.length > PAGE_SIZE && (
-                <div className="border-t border-divider pt-4 ">
+                <div className="border-t border-divider pt-4">
                   <PaginationControls
                     safePage={safePage}
                     totalPages={totalPages}
                     totalItems={filteredHadiths.length}
                     onPageChange={handlePageChange}
+                    prevLabel={dict.library.prevPage}
+                    nextLabel={dict.library.nextPage}
                   />
                 </div>
               )}
@@ -646,6 +643,8 @@ interface PaginationControlsProps {
   totalPages: number;
   totalItems: number;
   onPageChange: (page: number) => void;
+  prevLabel: string;
+  nextLabel: string;
 }
 
 function PaginationControls({
@@ -653,6 +652,8 @@ function PaginationControls({
   totalPages,
   totalItems,
   onPageChange,
+  prevLabel,
+  nextLabel,
 }: PaginationControlsProps) {
   const startItem = (safePage - 1) * PAGE_SIZE + 1;
   const endItem = Math.min(safePage * PAGE_SIZE, totalItems);
@@ -660,7 +661,7 @@ function PaginationControls({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
       <span className="text-ink-muted font-mono-tabular">
-        {startItem}–{endItem} / {totalItems} hadis · Sayfa {safePage}/{totalPages}
+        {startItem}–{endItem} / {totalItems} · {safePage}/{totalPages}
       </span>
       <div className="flex items-center gap-1.5">
         <button
@@ -669,8 +670,8 @@ function PaginationControls({
           disabled={safePage <= 1}
           className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-border-strong px-3 py-1.5 font-medium text-ink-secondary hover:bg-surface-alt disabled:opacity-40 whitespace-nowrap shrink-0"
         >
-          <ChevronLeft className="h-4 w-4" />
-          <span>Önceki</span>
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
+          <span>{prevLabel}</span>
         </button>
         <button
           type="button"
@@ -678,8 +679,8 @@ function PaginationControls({
           disabled={safePage >= totalPages}
           className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-border-strong px-3 py-1.5 font-medium text-ink-secondary hover:bg-surface-alt disabled:opacity-40 whitespace-nowrap shrink-0"
         >
-          <span>Sonraki</span>
-          <ChevronRight className="h-4 w-4" />
+          <span>{nextLabel}</span>
+          <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </button>
       </div>
     </div>

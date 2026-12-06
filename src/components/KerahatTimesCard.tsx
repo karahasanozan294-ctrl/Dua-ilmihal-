@@ -1,4 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 import { DailyPrayerSchedule } from '../types/prayer';
 import { getActiveKerahatStatus } from '../utils/prayerCalculator';
 
@@ -8,12 +9,13 @@ interface KerahatTimesCardProps {
 }
 
 export function KerahatTimesCard({ schedule, now }: KerahatTimesCardProps) {
+  const { dict, t } = useLanguage();
   const kerahatStatus = getActiveKerahatStatus(schedule, now);
   const nowMs = now.getTime();
 
   return (
     <article
-      aria-label="Günlük Kerâhat Vakitleri"
+      aria-label={dict.prayer.kerahatCardTitle}
       className="flex h-full flex-col justify-between theme-card rounded-2xl border border-border-subtle bg-surface p-6 "
     >
       <div className="space-y-4">
@@ -24,15 +26,20 @@ export function KerahatTimesCard({ schedule, now }: KerahatTimesCardProps) {
               aria-hidden="true"
             />
             <h2 className="font-display text-lg font-semibold text-ink">
-              Kerâhat Vakitleri
+              {dict.prayer.kerahatCardTitle}
             </h2>
           </div>
           <span className="text-xs text-ink-muted">
             {kerahatStatus.activeWindow
-              ? `Şu an içinde (${kerahatStatus.remainingMinutes} dk kaldı)`
+              ? t('prayer.kerahatInside', {
+                  min: kerahatStatus.remainingMinutes,
+                })
               : kerahatStatus.nextWindow
-                ? `Sıradaki: ${kerahatStatus.nextWindow.label} (${kerahatStatus.nextWindow.startFormatted})`
-                : 'Bugünkü kerâhat vakitleri tamamlandı'}
+                ? t('prayer.kerahatNext', {
+                    label: kerahatStatus.nextWindow.label,
+                    time: kerahatStatus.nextWindow.startFormatted,
+                  })
+                : dict.prayer.kerahatDone}
           </span>
         </div>
 
@@ -54,7 +61,7 @@ export function KerahatTimesCard({ schedule, now }: KerahatTimesCardProps) {
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       <span className="text-sm font-semibold text-ink">
                         {w.label}
@@ -68,8 +75,11 @@ export function KerahatTimesCard({ schedule, now }: KerahatTimesCardProps) {
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 flex-col items-end text-right">
-                    <span className="font-mono-tabular text-base font-semibold text-gold-text">
+                  <div className="flex shrink-0 flex-col items-end text-end">
+                    <span
+                      dir="ltr"
+                      className="font-mono-tabular text-base font-semibold text-gold-text inline-block"
+                    >
                       {w.startFormatted} – {w.endFormatted}
                     </span>
                     <span
@@ -82,10 +92,10 @@ export function KerahatTimesCard({ schedule, now }: KerahatTimesCardProps) {
                       }`}
                     >
                       {isActive
-                        ? 'Şu an Kerâhat'
+                        ? dict.prayer.kerahatNowBadge
                         : isPassed
-                          ? 'Geçti'
-                          : 'Yaklaşıyor'}
+                          ? dict.prayer.kerahatPassedBadge
+                          : dict.prayer.kerahatUpcomingBadge}
                     </span>
                   </div>
                 </div>
@@ -96,9 +106,7 @@ export function KerahatTimesCard({ schedule, now }: KerahatTimesCardProps) {
       </div>
 
       <p className="mt-4 border-t border-divider pt-3 text-[11px] leading-relaxed text-ink-muted ">
-        Bilgi: İmsak vaktinden güneş doğana kadar (sabah namazı hariç) ve ikindi
-        farzından akşam kerâhatine kadar yalnızca nafile namaz kılmak
-        mekruhtur; kaza namazı kılınabilir.
+        {dict.prayer.kerahatFootnote}
       </p>
     </article>
   );

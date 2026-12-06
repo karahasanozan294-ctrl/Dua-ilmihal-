@@ -16,6 +16,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { BUILTIN_PDF_BOOKS, BuiltInPdfBook } from '../data/pdfBooksData';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   deleteStoredPdf,
   formatFileSize,
@@ -59,6 +60,7 @@ export function PdfBookReader({
   embeddedBook = BUILTIN_PDF_BOOKS[0],
   initialPage,
 }: PdfBookReaderProps) {
+  const { lang, dict, dir } = useLanguage();
   const [customBooks, setCustomBooks] = useState<StoredPdfBook[]>([]);
   const [selectedBookId, setSelectedBookId] = useState<string>(
     embeddedBook.id
@@ -185,9 +187,7 @@ export function PdfBookReader({
         }
         const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
         setPdfDoc(null);
-        setLoadError(
-          `PDF dosyası yüklenemedi. Lütfen bağlantınızı veya dosya bütünlüğünü kontrol edin.${detail}`
-        );
+        setLoadError(`${dict.library.errorLoad}${detail}`);
         setIsLoadingDoc(false);
       }
     };
@@ -320,7 +320,7 @@ export function PdfBookReader({
       file.type !== 'application/pdf' &&
       !file.name.toLowerCase().endsWith('.pdf')
     ) {
-      setUploadError('Lütfen yalnızca .pdf uzantılı bir dosya seçin.');
+      setUploadError(`${dict.library.errorLoad} (.pdf)`);
       return;
     }
 
@@ -339,9 +339,7 @@ export function PdfBookReader({
       setCustomBooks((prev) => [newBook, ...prev]);
       setSelectedBookId(newBook.id);
     } catch {
-      setUploadError(
-        'PDF tarayıcı hafızasına kaydedilemedi. Dosya çok büyük veya depolama alanı dolu olabilir.'
-      );
+      setUploadError(dict.library.errorLoad);
     }
   };
 
@@ -380,23 +378,26 @@ export function PdfBookReader({
     activeDescriptor.kind === 'builtin' ? activeDescriptor.book.chapters : [];
 
   return (
-    <section className="space-y-6">
+    <section dir={dir} className="space-y-6">
       {/* Header Card in Library Mode */}
       {mode === 'library' && (
-        <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8 ">
+        <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="text-xs font-medium text-accent-text">
-                Çevrimdışı PDF Kitap Okuyucu
+                {dict.library.pdfTitle}
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
-                PDF Kitaplık
+                {dict.libraryTabs.pdf}
               </h1>
               <p className="text-sm text-ink-secondary">
-                Fazilet Neşriyat Resimli Muhtasar İlmihal (240 sayfa) dahili
-                olarak yüklüdür. İsterseniz cihazınızdan yeni PDF kitaplar da
-                ekleyebilirsiniz.
+                {dict.library.pdfSubtitle}
               </p>
+              {lang !== 'tr' && (
+                <p className="inline-block rounded-lg border border-border-subtle bg-surface-alt px-2.5 py-1 text-[11px] text-ink-muted">
+                  {dict.libraryTabs.originalTurkishNote}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -410,10 +411,10 @@ export function PdfBookReader({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover transition-colors whitespace-nowrap "
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover transition-colors whitespace-nowrap"
               >
                 <FolderPlus className="h-4 w-4" />
-                <span>Cihazdan PDF Ekle</span>
+                <span>{dict.library.pdfAddBtn}</span>
               </button>
             </div>
           </div>
@@ -433,7 +434,7 @@ export function PdfBookReader({
           {mode === 'library' && (
             <div className="space-y-2">
               <h2 className="px-1 text-xs font-semibold text-ink-muted">
-                Kayıtlı PDF Kitaplar ({BUILTIN_PDF_BOOKS.length + customBooks.length})
+                {dict.library.pdfTitle} ({BUILTIN_PDF_BOOKS.length + customBooks.length})
               </h2>
 
               <div className="space-y-1.5">
@@ -444,9 +445,9 @@ export function PdfBookReader({
                       key={book.id}
                       type="button"
                       onClick={() => setSelectedBookId(book.id)}
-                      className={`flex w-full min-h-[52px] items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                      className={`flex w-full min-h-[52px] items-start gap-3 rounded-xl px-3 py-2.5 text-start transition-colors ${
                         isActive
-                          ? 'bg-accent/10 text-accent-text '
+                          ? 'bg-accent/10 text-accent-text'
                           : 'hover:bg-surface-alt'
                       }`}
                     >
@@ -458,7 +459,7 @@ export function PdfBookReader({
                         <div className="mt-0.5 text-[11px] text-ink-muted">
                           {book.authorOrPublisher} ·{' '}
                           <span className="font-mono-tabular">
-                            {book.pageCount} sayfa
+                            {book.pageCount}
                           </span>{' '}
                           · {book.sizeLabel}
                         </div>
@@ -474,14 +475,14 @@ export function PdfBookReader({
                       key={book.id}
                       className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 transition-colors ${
                         isActive
-                          ? 'bg-accent/10 text-accent-text '
+                          ? 'bg-accent/10 text-accent-text'
                           : 'hover:bg-surface-alt'
                       }`}
                     >
                       <button
                         type="button"
                         onClick={() => setSelectedBookId(book.id)}
-                        className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                        className="flex min-w-0 flex-1 items-start gap-3 text-start"
                       >
                         <FileText className="mt-0.5 h-4 w-4 shrink-0" />
                         <div className="min-w-0 flex-1">
@@ -489,7 +490,7 @@ export function PdfBookReader({
                             {book.title}
                           </div>
                           <div className="mt-0.5 text-[11px] text-ink-muted">
-                            Eklenen PDF · {formatFileSize(book.sizeBytes)}
+                            PDF · {formatFileSize(book.sizeBytes)}
                           </div>
                         </div>
                       </button>
@@ -497,7 +498,7 @@ export function PdfBookReader({
                       <button
                         type="button"
                         onClick={() => handleDeleteCustom(book.id)}
-                        aria-label={`${book.title} sil`}
+                        aria-label={`${book.title} ${dict.library.pdfDelete}`}
                         className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-ink-muted hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -515,7 +516,7 @@ export function PdfBookReader({
               htmlFor={`pdf-page-jump-${mode}`}
               className="block px-1 text-xs font-semibold text-ink-muted"
             >
-              Sayfaya Git (1 – {numPages})
+              1 – {numPages}
             </label>
             <div className="flex items-center gap-2">
               <input
@@ -525,13 +526,13 @@ export function PdfBookReader({
                 max={numPages || 1}
                 value={pageInput}
                 onChange={(e) => setPageInput(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-border-strong bg-surface-alt px-3 text-sm font-mono-tabular focus:border-accent-text focus:outline-none "
+                className="w-full min-h-[42px] rounded-xl border border-border-strong bg-surface-alt px-3 text-sm font-mono-tabular focus:border-accent-text focus:outline-none"
               />
               <button
                 type="submit"
-                className="min-h-[42px] rounded-xl border border-border-strong bg-surface-alt px-4 text-xs font-medium hover:border-accent-text hover:text-accent-text transition-colors whitespace-nowrap "
+                className="min-h-[42px] rounded-xl border border-border-strong bg-surface-alt px-4 text-xs font-medium hover:border-accent-text hover:text-accent-text transition-colors whitespace-nowrap"
               >
-                Git
+                {dict.library.pdfOpenFile}
               </button>
             </div>
           </form>
@@ -543,9 +544,9 @@ export function PdfBookReader({
                 <button
                   type="button"
                   onClick={() => setMobileTocOpen((v) => !v)}
-                  className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium "
+                  className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-border-strong bg-surface-alt px-3.5 py-2 text-xs font-medium"
                 >
-                  <span>İçindekiler ve Bölüm Geçişleri</span>
+                  <span>{dict.library.tocTitle}</span>
                   <ChevronDown
                     className={`h-4 w-4 transition-transform ${
                       mobileTocOpen ? 'rotate-180' : ''
@@ -557,10 +558,10 @@ export function PdfBookReader({
               <div
                 className={`${
                   mobileTocOpen ? 'block' : 'hidden'
-                } lg:block space-y-1 max-h-[440px] overflow-y-auto pr-1`}
+                } lg:block space-y-1 max-h-[440px] overflow-y-auto pe-1`}
               >
                 <h3 className="px-1 pb-1 text-xs font-semibold text-ink-muted">
-                  Hızlı Bölüm Geçişi
+                  {dict.library.tocTitle}
                 </h3>
                 {chapters.map((ch, idx) => {
                   const nextChPage = chapters[idx + 1]?.page ?? numPages + 1;
@@ -571,15 +572,15 @@ export function PdfBookReader({
                       key={`${ch.page}-${ch.label}`}
                       type="button"
                       onClick={() => goToPage(ch.page)}
-                      className={`flex w-full min-h-[40px] items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+                      className={`flex w-full min-h-[40px] items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-start text-xs transition-colors ${
                         isCurrentChapter
-                          ? 'bg-accent/10 font-medium text-accent-text '
-                          : 'text-ink-secondary hover:bg-surface-alt '
+                          ? 'bg-accent/10 font-medium text-accent-text'
+                          : 'text-ink-secondary hover:bg-surface-alt'
                       }`}
                     >
                       <span className="truncate">{ch.label}</span>
                       <span className="font-mono-tabular text-[11px] text-ink-muted shrink-0">
-                        s. {ch.page}
+                        {ch.page}
                       </span>
                     </button>
                   );
@@ -592,19 +593,19 @@ export function PdfBookReader({
         {/* Right Canvas Reading Surface */}
         <div className="lg:col-span-8 theme-card rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6 space-y-4">
           {/* Reader Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-4 ">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-4">
             <div className="min-w-0">
               <div className="text-sm font-semibold text-ink truncate">
                 {activeTitle}
               </div>
               <div className="flex items-center gap-2 text-xs text-ink-muted">
                 <span className="font-mono-tabular">
-                  Sayfa {currentPage} / {numPages}
+                  {currentPage} / {numPages}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1">
                   <Bookmark className="h-3 w-3 text-gold" />
-                  Otomatik kaydedilir
+                  {dict.library.pdfReadingNow}
                 </span>
               </div>
             </div>
@@ -616,8 +617,8 @@ export function PdfBookReader({
                   setFitToWidth(false);
                   setZoomScale((s) => Math.max(0.6, Number((s - 0.15).toFixed(2))));
                 }}
-                aria-label="Küçült"
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-strong bg-surface-alt text-ink hover:border-accent-text "
+                aria-label="-"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-strong bg-surface-alt text-ink hover:border-accent-text"
               >
                 <ZoomOut className="h-4 w-4" />
               </button>
@@ -627,11 +628,11 @@ export function PdfBookReader({
                 onClick={() => setFitToWidth((v) => !v)}
                 className={`min-h-[40px] rounded-lg border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
                   fitToWidth
-                    ? 'border-accent-text bg-accent/10 text-accent-text '
-                    : 'border-border-strong bg-surface-alt text-ink '
+                    ? 'border-accent-text bg-accent/10 text-accent-text'
+                    : 'border-border-strong bg-surface-alt text-ink'
                 }`}
               >
-                {fitToWidth ? 'Genişliğe Sığdır' : `%${Math.round(zoomScale * 100)}`}
+                {fitToWidth ? 'Fit' : `${Math.round(zoomScale * 100)}%`}
               </button>
 
               <button
@@ -640,8 +641,8 @@ export function PdfBookReader({
                   setFitToWidth(false);
                   setZoomScale((s) => Math.min(2.4, Number((s + 0.15).toFixed(2))));
                 }}
-                aria-label="Büyüt"
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-strong bg-surface-alt text-ink hover:border-accent-text "
+                aria-label="+"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-strong bg-surface-alt text-ink hover:border-accent-text"
               >
                 <ZoomIn className="h-4 w-4" />
               </button>
@@ -649,11 +650,11 @@ export function PdfBookReader({
               <button
                 type="button"
                 onClick={handleDownloadActive}
-                aria-label="PDF İndir"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border-strong bg-surface-alt px-3 text-xs font-medium text-ink hover:border-accent-text hover:text-accent-text whitespace-nowrap "
+                aria-label={dict.library.pdfDownload}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border-strong bg-surface-alt px-3 text-xs font-medium text-ink hover:border-accent-text hover:text-accent-text whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>İndir</span>
+                <span>{dict.library.pdfDownload}</span>
               </button>
             </div>
           </div>
@@ -661,12 +662,12 @@ export function PdfBookReader({
           {/* PDF Canvas Stage */}
           <div
             ref={viewportWrapRef}
-            className="relative flex min-h-[460px] flex-col items-center justify-start overflow-x-auto rounded-xl border border-divider bg-surface-muted p-2 sm:p-4 "
+            className="relative flex min-h-[460px] flex-col items-center justify-start overflow-x-auto rounded-xl border border-divider bg-surface-muted p-2 sm:p-4"
           >
             {isLoadingDoc && (
               <div className="flex flex-col items-center justify-center py-24 text-sm text-ink-secondary">
                 <Loader2 className="h-6 w-6 animate-spin text-accent-text" />
-                <span className="mt-3">PDF sayfaları hazırlanıyor...</span>
+                <span className="mt-3">{dict.library.loading}</span>
               </div>
             )}
 
@@ -683,8 +684,8 @@ export function PdfBookReader({
                   className="rounded-lg bg-white shadow-sm"
                 />
                 {isRenderingPage && (
-                  <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/60 px-2 py-1 text-[11px] text-white">
-                    Yükleniyor...
+                  <div className="pointer-events-none absolute end-2 top-2 rounded-md bg-black/60 px-2 py-1 text-[11px] text-white">
+                    {dict.library.loading}
                   </div>
                 )}
               </div>
@@ -697,10 +698,10 @@ export function PdfBookReader({
               type="button"
               disabled={currentPage <= 1 || isLoadingDoc}
               onClick={() => goToPage(currentPage - 1)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border-strong bg-surface-alt px-4 py-2 text-xs font-medium text-ink hover:border-accent-text disabled:opacity-40 "
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border-strong bg-surface-alt px-4 py-2 text-xs font-medium text-ink hover:border-accent-text disabled:opacity-40"
             >
-              <ChevronLeft className="h-4 w-4" />
-              <span>Önceki Sayfa</span>
+              <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
+              <span>{dict.library.prevPage}</span>
             </button>
 
             <div className="text-xs font-mono-tabular text-ink-secondary">
@@ -711,10 +712,10 @@ export function PdfBookReader({
               type="button"
               disabled={currentPage >= numPages || isLoadingDoc}
               onClick={() => goToPage(currentPage + 1)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover disabled:opacity-40 "
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover disabled:opacity-40"
             >
-              <span>Sonraki Sayfa</span>
-              <ChevronRight className="h-4 w-4" />
+              <span>{dict.library.nextPage}</span>
+              <ChevronRight className="h-4 w-4 rtl:rotate-180" />
             </button>
           </div>
         </div>

@@ -1,4 +1,6 @@
 import { useId } from 'react';
+import { getRevelationLabel } from '../data/quranCatalog';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const ARABIC_INDIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const;
 
@@ -90,9 +92,15 @@ export function MushafSurahSerlevha({
   ayahCount,
   surahNumber,
 }: MushafSurahSerlevhaProps) {
+  const { lang, dict } = useLanguage();
   const gradId = useId();
   const wingLeftId = useId();
   const wingRightId = useId();
+  const revLabel = getRevelationLabel(revelation, lang);
+  const displayTitle =
+    lang === 'ar' || lang === 'ur'
+      ? `${nameAr}`
+      : `${nameTr} ${dict.quran.surahWord}`;
 
   return (
     <div className="mb-5 sm:mb-6">
@@ -182,7 +190,8 @@ export function MushafSurahSerlevha({
                 <polygon points="90,1 94,5 90,9 86,5" fill="var(--mushaf-gold)" />
               </svg>
               <div className="mt-1 text-[11px] sm:text-xs font-medium text-ink-secondary">
-                {surahNumber}. {nameTr} Suresi · {revelation} · {ayahCount} Ayet
+                {surahNumber}. {displayTitle} · {revLabel} · {ayahCount}{' '}
+                {dict.quran.ayahWord}
               </div>
             </div>
           </div>
@@ -233,6 +242,7 @@ export function MushafAyahMedallion({
   isPlaying,
   isSelected,
 }: MushafAyahMedallionProps) {
+  const { dict } = useLanguage();
   const gradId = useId();
   const label = toArabicIndic(ayahNumber);
   const digits = String(ayahNumber).length;
@@ -240,7 +250,7 @@ export function MushafAyahMedallion({
   return (
     <span
       dir="ltr"
-      title={`${ayahNumber}. Ayet`}
+      title={`${dict.quran.ayahWord} ${ayahNumber}`}
       className={`relative mx-1 inline-flex items-center justify-center align-middle select-none transition-transform ${
         isPlaying ? 'scale-110' : isSelected ? 'scale-105' : ''
       }`}
@@ -302,6 +312,7 @@ export function MushafPageFooter({
   ayahCount,
   hasSajda,
 }: MushafPageFooterProps) {
+  const { dict } = useLanguage();
   const gradId = useId();
   const displayPage = pageNumber ? toArabicIndic(pageNumber) : toArabicIndic(ayahCount);
 
@@ -353,13 +364,21 @@ export function MushafPageFooter({
       </div>
 
       <div className="mt-1.5 flex items-center justify-between px-2 text-[11px] font-medium text-ink-muted">
-        <span>{juzNumber ? `${juzNumber}. Cüz` : `${ayahCount} Ayet`}</span>
+        <span>
+          {juzNumber
+            ? `${dict.quran.juzWord} ${juzNumber}`
+            : `${ayahCount} ${dict.quran.ayahWord}`}
+        </span>
         {hasSajda && (
           <span className="font-semibold mushaf-gold-text">
-            Tilavet Secdesi Ayeti (سجدة)
+            {dict.quran.sajdaNote}
           </span>
         )}
-        <span>{pageNumber ? `Sayfa ${pageNumber}` : 'Mushaf Görünümü'}</span>
+        <span>
+          {pageNumber
+            ? `${dict.quran.pageWord} ${pageNumber}`
+            : dict.quran.mushafTitleNote}
+        </span>
       </div>
     </div>
   );

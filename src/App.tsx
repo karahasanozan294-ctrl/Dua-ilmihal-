@@ -6,7 +6,6 @@ import {
   AppSection,
   Header,
   LibrarySubView,
-  SECTION_TITLES,
 } from './components/Header';
 import { HistoryTodayCard } from './components/HistoryTodayCard';
 import { IslamicDaysCalendar } from './components/IslamicDaysCalendar';
@@ -44,6 +43,7 @@ import {
   DesignThemeId,
   getDesignThemeById,
 } from './data/themes';
+import { useLanguage } from './i18n/LanguageContext';
 import {
   CalculationMethodId,
   InAppNotification,
@@ -193,6 +193,7 @@ const DEFAULT_ZIKIR_STATE: ZikirState = {
 };
 
 export default function App() {
+  const { lang, bcp47, dict, t } = useLanguage();
   const [activeSection, setActiveSection] = useState<AppSection>('vakitler');
   const [librarySubView, setLibrarySubView] =
     useState<LibrarySubView>('mushaf');
@@ -396,8 +397,15 @@ export default function App() {
 
   const schedule = useMemo(
     () =>
-      calculateDailySchedule(location, now, methodId, madhabId, temkinOffsets),
-    [location, todayKey, methodId, madhabId, temkinOffsets]
+      calculateDailySchedule(
+        location,
+        now,
+        methodId,
+        madhabId,
+        temkinOffsets,
+        lang
+      ),
+    [location, todayKey, methodId, madhabId, temkinOffsets, lang]
   );
 
   const weeklySchedules = useMemo(() => {
@@ -417,19 +425,37 @@ export default function App() {
           target,
           methodId,
           madhabId,
-          temkinOffsets
+          temkinOffsets,
+          lang
         )
       );
     }
     return list;
-  }, [schedule, location, todayKey, methodId, madhabId, temkinOffsets]);
+  }, [schedule, location, todayKey, methodId, madhabId, temkinOffsets, lang]);
 
   const tomorrowSchedule = weeklySchedules[1];
 
   const nextStatus = useMemo(
-    () => getNextPrayerStatus(location, now, methodId, madhabId, temkinOffsets),
-    [location, now, methodId, madhabId, temkinOffsets]
+    () =>
+      getNextPrayerStatus(location, now, methodId, madhabId, temkinOffsets, lang),
+    [location, now, methodId, madhabId, temkinOffsets, lang]
   );
+
+  const localizedZikirState = useMemo<ZikirState>(() => {
+    const presets = dict.zikir.presets as Record<
+      string,
+      { title: string; meaning: string } | undefined
+    >;
+    return {
+      ...zikirState,
+      items: zikirState.items.map((item) => {
+        if (item.isCustom) return item;
+        const p = presets[item.id];
+        if (!p) return item;
+        return { ...item, title: p.title, meaning: p.meaning };
+      }),
+    };
+  }, [zikirState, dict.zikir.presets]);
 
   // Sync native Android notification permission & check Wear OS watch hardware on startup
   useEffect(() => {
@@ -472,9 +498,9 @@ export default function App() {
       0,
       0
     );
-    const hijri = getHijriParts(refDate);
-    const hijriLabel = `${hijri.day} ${hijri.monthNameTr} ${hijri.year}`;
-    const dateLabel = new Intl.DateTimeFormat('tr-TR', {
+    const hijri = getHijriParts(refDate, lang);
+    const hijriLabel = `${hijri.day} ${hijri.monthName} ${hijri.year}`;
+    const dateLabel = new Intl.DateTimeFormat(bcp47, {
       day: 'numeric',
       month: 'short',
     }).format(refDate);
@@ -492,21 +518,23 @@ export default function App() {
     notificationSettings,
     permissionState,
     todayKey,
+    lang,
+    bcp47,
   ]);
 
   // Reflect next prayer countdown & active Kerahat status in browser tab title and Windows tray tooltip
   useEffect(() => {
     const kStatus = getActiveKerahatStatus(schedule, now);
     const kerahatSuffix = kStatus.activeWindow
-      ? ` · Kerâhat (${kStatus.remainingMinutes} dk)`
+      ? ` · ${dict.prayer.kerahatTimesLabel} (${kStatus.remainingMinutes} ${dict.prayer.kerahatMinutesShort})`
       : '';
-    const appTitle = "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması";
+    const appTitle = dict.app.name;
     const label = `${nextStatus.nextPrayer.label} ${nextStatus.nextPrayer.formattedTime} (${nextStatus.countdownFormatted})${kerahatSuffix} · ${appTitle}`;
     document.title = label;
     updateWindowsTraySummary(
       `${appTitle} · ${location.name} · ${nextStatus.nextPrayer.label} ${nextStatus.nextPrayer.formattedTime} (${nextStatus.countdownFormatted})${kerahatSuffix}`
     );
-  }, [nextStatus, schedule, now, location.name]);
+  }, [nextStatus, schedule, now, location.name, dict]);
 
   // Check and dispatch scheduled prayer notifications
   useEffect(() => {
@@ -528,10 +556,17 @@ export default function App() {
 
         const title =
           notificationSettings.leadMinutes > 0
-            ? `${prayer.label} vaktine ${notificationSettings.leadMinutes} dakika kaldı`
-            : `${prayer.label} Vakti Girdi`;
+            ? t('notifications.alertBeforeTitle', {
+                prayer: prayer.label,
+                min: notificationSettings.leadMinutes,
+              })
+            : t('notifications.alertExactTitle', { prayer: prayer.label });
 
-        const body = `${location.name} için ${prayer.label} ezanı: ${prayer.formattedTime}`;
+        const body = t('notifications.alertBody', {
+          location: location.name,
+          prayer: prayer.label,
+          time: prayer.formattedTime,
+        });
 
         dispatchBrowserNotification(title, body, {
           tag: `mihrab-${prayer.key}`,
@@ -550,7 +585,7 @@ export default function App() {
         });
       }
     }
-  }, [now, schedule, location, notificationSettings]);
+  }, [now, schedule, location, notificationSettings, t]);
 
   const handleSelectLocation = (nextLoc: LocationInfo) => {
     setLocation(nextLoc);
@@ -566,8 +601,8 @@ export default function App() {
     if (result === 'granted') {
       if (!isNativeMobile()) {
         dispatchBrowserNotification(
-          "Namaz Vakitleri Ve Kuran'ı Kerim Bildirimleri Etkin",
-          `${location.name} için seçili namaz vakitlerinde bildirim alacaksınız.`,
+          dict.notifications.permBrowserGranted,
+          `${location.name} · ${dict.notifications.enableAlertsSub}`,
           { tag: 'mihrab-welcome' }
         );
       }
@@ -581,8 +616,15 @@ export default function App() {
       setPermissionState(currentPerm);
     }
 
-    const title = `Test Bildirimi · ${nextStatus.nextPrayer.label}`;
-    const body = `${location.name}: Sıradaki vakit ${nextStatus.nextPrayer.label} (${nextStatus.nextPrayer.formattedTime}) · Kalan süre ${nextStatus.countdownFormatted}`;
+    const title = t('notifications.testTitle', {
+      prayer: nextStatus.nextPrayer.label,
+    });
+    const body = t('notifications.testBody', {
+      location: location.name,
+      prayer: nextStatus.nextPrayer.label,
+      time: nextStatus.nextPrayer.formattedTime,
+      countdown: nextStatus.countdownFormatted,
+    });
 
     dispatchBrowserNotification(title, body, { tag: 'mihrab-test' });
     if (notificationSettings.soundEnabled) {
@@ -621,15 +663,15 @@ export default function App() {
         0,
         0
       );
-      const hijri = getHijriParts(refDate);
+      const hijri = getHijriParts(refDate, lang);
       await syncNativeAndroidPrayerBar({
         settings: nextSettings,
         locationName: location.name,
-        dateLabel: new Intl.DateTimeFormat('tr-TR', {
+        dateLabel: new Intl.DateTimeFormat(bcp47, {
           day: 'numeric',
           month: 'short',
         }).format(refDate),
-        hijriLabel: `${hijri.day} ${hijri.monthNameTr} ${hijri.year}`,
+        hijriLabel: `${hijri.day} ${hijri.monthName} ${hijri.year}`,
         schedules: weeklySchedules,
       });
     }
@@ -638,8 +680,11 @@ export default function App() {
       .map((p) => `${p.label} ${p.formattedTime}`)
       .join(' · ');
 
-    const title = `${location.name} Namaz Vakitleri`;
-    const body = `Sıradaki: ${nextStatus.nextPrayer.label} (${nextStatus.countdownFormatted}) — ${summaryLine}`;
+    const title = t('notifications.summaryTitle', { location: location.name });
+    const body = `${t('notifications.summaryBody', {
+      prayer: nextStatus.nextPrayer.label,
+      countdown: nextStatus.countdownFormatted,
+    })} — ${summaryLine}`;
 
     if (isNativeIos()) {
       dispatchBrowserNotification(title, body, {
@@ -655,11 +700,7 @@ export default function App() {
 
     setActiveToast({
       id: `summary-${Date.now()}`,
-      title: isNativeAndroid()
-        ? `${location.name} Vakitleri Bildirim Çubuğuna Sabitlendi`
-        : isNativeIos()
-        ? `${location.name} Vakitleri iPhone Bildirim Merkezine Gönderildi`
-        : title,
+      title,
       body,
       timestamp: nextStatus.nextPrayer.formattedTime,
     });
@@ -801,7 +842,7 @@ export default function App() {
         id,
         title,
         arabic,
-        meaning: 'Esmâü’l-Hüsnâ Zikri',
+        meaning: dict.libraryTabs.esma,
         target,
         count: 0,
         rounds: 0,
@@ -854,7 +895,7 @@ export default function App() {
           now={now}
           schedule={schedule}
           nextStatus={nextStatus}
-          zikirState={zikirState}
+          zikirState={localizedZikirState}
           onZikirIncrement={handleZikirIncrement}
           onZikirDecrement={handleZikirDecrement}
           onZikirResetCurrent={handleZikirResetCurrent}
@@ -924,14 +965,16 @@ export default function App() {
                 {location.name}:
               </span>
               <span>
-                Sıradaki vakit{' '}
+                {dict.prayer.nextPrayerShort}{' '}
                 <strong className="font-semibold text-accent-text">
-                  {nextStatus.nextPrayer.label} ({nextStatus.nextPrayer.formattedTime})
+                  {nextStatus.nextPrayer.label} (
+                  <span dir="ltr">{nextStatus.nextPrayer.formattedTime}</span>)
                 </strong>
               </span>
               <span aria-hidden="true">·</span>
               <span className="font-mono-tabular">
-                Kalan {nextStatus.countdownFormatted}
+                {dict.prayer.remainingShort}{' '}
+                <span dir="ltr">{nextStatus.countdownFormatted}</span>
               </span>
               {(() => {
                 const kStatus = getActiveKerahatStatus(schedule, now);
@@ -940,9 +983,13 @@ export default function App() {
                     <>
                       <span aria-hidden="true">·</span>
                       <span className="font-semibold text-gold-text">
-                        Kerâhat: {kStatus.activeWindow.startFormatted}–
-                        {kStatus.activeWindow.endFormatted} (
-                        {kStatus.remainingMinutes} dk)
+                        {dict.prayer.kerahatTimesLabel}:{' '}
+                        <span dir="ltr">
+                          {kStatus.activeWindow.startFormatted}–
+                          {kStatus.activeWindow.endFormatted}
+                        </span>{' '}
+                        ({kStatus.remainingMinutes}{' '}
+                        {dict.prayer.kerahatMinutesShort})
                       </span>
                     </>
                   );
@@ -952,8 +999,11 @@ export default function App() {
                     <>
                       <span aria-hidden="true">·</span>
                       <span className="text-gold-text">
-                        Kerâhat {kStatus.nextWindow.startFormatted}–
-                        {kStatus.nextWindow.endFormatted}
+                        {dict.prayer.kerahatTimesLabel}{' '}
+                        <span dir="ltr">
+                          {kStatus.nextWindow.startFormatted}–
+                          {kStatus.nextWindow.endFormatted}
+                        </span>
                       </span>
                     </>
                   );
@@ -972,7 +1022,7 @@ export default function App() {
                       : ''
                   }
                 >
-                  {p.label} {p.formattedTime}
+                  {p.label} <span dir="ltr">{p.formattedTime}</span>
                 </span>
               ))}
             </div>
@@ -988,18 +1038,14 @@ export default function App() {
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent-text/30 bg-surface px-4 py-3 text-xs ">
               <div className="flex items-center gap-2.5 text-ink-secondary">
                 <Bell className="h-4 w-4 shrink-0 text-accent-text" />
-                <span>
-                  {isNativeIos()
-                    ? 'Namaz vakti uyarılarını kilit ekranı ve bildirim merkezinde almak için bildirim izni verin.'
-                    : 'Telefonun bildirim çubuğunda günlük vakitleri sabitlemek için bildirim izni verin.'}
-                </span>
+                <span>{dict.notifications.permBannerText}</span>
               </div>
               <button
                 type="button"
                 onClick={handleRequestPermission}
                 className="min-h-[38px] rounded-lg bg-accent px-3.5 py-1.5 text-xs font-medium text-on-accent hover:bg-accent-hover whitespace-nowrap"
               >
-                Bildirim İzni Ver
+                {dict.notifications.permBannerBtn}
               </button>
             </div>
           )}
@@ -1024,7 +1070,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveToast(null)}
-              aria-label="Bildirimi kapat"
+              aria-label={dict.app.close}
               className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-muted "
             >
               <X className="h-4 w-4" />
@@ -1039,11 +1085,14 @@ export default function App() {
               onClick={() => setActiveSection('vakitler')}
               className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-border-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:border-accent-text hover:text-accent-text "
             >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Namaz Vakitlerine Dön</span>
+              <ArrowLeft
+                className="h-4 w-4 rtl:rotate-180"
+                aria-hidden="true"
+              />
+              <span>{dict.app.backToPrayers}</span>
             </button>
             <h1 className="font-display text-lg font-semibold text-ink">
-              {SECTION_TITLES[activeSection]}
+              {dict.sections[activeSection]}
             </h1>
           </div>
         )}
@@ -1102,7 +1151,7 @@ export default function App() {
 
         {activeSection === 'zikirmatik' && (
           <Zikirmatik
-            state={zikirState}
+            state={localizedZikirState}
             onIncrement={handleZikirIncrement}
             onDecrement={handleZikirDecrement}
             onResetCurrent={handleZikirResetCurrent}
@@ -1136,7 +1185,7 @@ export default function App() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div
                 role="tablist"
-                aria-label="İslami Kitaplık Bölümleri"
+                aria-label={dict.sections.kuran}
                 className="inline-flex flex-wrap rounded-lg bg-surface-muted p-1 "
               >
                 <button
@@ -1150,7 +1199,7 @@ export default function App() {
                       : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
-                  Kur’an-ı Kerim
+                  {dict.libraryTabs.mushaf}
                 </button>
                 <button
                   type="button"
@@ -1163,7 +1212,7 @@ export default function App() {
                       : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
-                  Hak Dini Kur’an Dili (Tefsir)
+                  {dict.libraryTabs.tefsir}
                 </button>
                 <button
                   type="button"
@@ -1176,7 +1225,7 @@ export default function App() {
                       : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
-                  Riyâzu’s-Sâlihîn
+                  {dict.libraryTabs.riyaz}
                 </button>
                 <button
                   type="button"
@@ -1189,7 +1238,7 @@ export default function App() {
                       : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
-                  Râmûzü’l-Ehâdîs
+                  {dict.libraryTabs.ramuz}
                 </button>
                 <button
                   type="button"
@@ -1202,7 +1251,7 @@ export default function App() {
                       : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
-                  Buhârî & Müslim
+                  {dict.libraryTabs.sahihayn}
                 </button>
                 <button
                   type="button"
@@ -1215,7 +1264,7 @@ export default function App() {
                       : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
-                  Muhtasar İlmihal
+                  {dict.libraryTabs.ilmihal}
                 </button>
                 <button
                   type="button"
@@ -1228,7 +1277,7 @@ export default function App() {
                       : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
-                  Esmâü’l-Hüsnâ (99 İsim)
+                  {dict.libraryTabs.esma}
                 </button>
                 <button
                   type="button"
@@ -1241,7 +1290,7 @@ export default function App() {
                       : 'text-ink-secondary hover:text-ink '
                   }`}
                 >
-                  PDF Kitaplık
+                  {dict.libraryTabs.pdf}
                 </button>
               </div>
             </div>
@@ -1307,21 +1356,21 @@ export default function App() {
       {/* Clean Quiet Footer */}
       <footer className="border-t border-border-subtle bg-canvas py-5 text-xs text-ink-muted ">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <span>Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması</span>
+          <span>{dict.app.name}</span>
           <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => setIsDesignStudioOpen(true)}
               className="font-medium text-accent-text hover:underline"
             >
-              Tasarımı Değiştir ({activeDesignTheme.name})
+              {dict.app.changeDesign} ({activeDesignTheme.name})
             </button>
             <button
               type="button"
               onClick={() => setMenuOpenTrigger((c) => c + 1)}
               className="font-medium text-accent-text hover:underline "
             >
-              Tüm Özellikler (Menü)
+              {dict.app.allFeaturesMenu}
             </button>
           </div>
         </div>
@@ -1374,7 +1423,7 @@ export default function App() {
         now={now}
         schedule={schedule}
         nextStatus={nextStatus}
-        zikirState={zikirState}
+        zikirState={localizedZikirState}
         onZikirIncrement={handleZikirIncrement}
         onZikirDecrement={handleZikirDecrement}
         onZikirResetCurrent={handleZikirResetCurrent}

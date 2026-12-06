@@ -13,6 +13,7 @@ import {
   searchGlobalCities,
   searchPresetCities,
 } from '../data/cities';
+import { useLanguage } from '../i18n/LanguageContext';
 import { LocationInfo } from '../types/prayer';
 
 interface LocationModalProps {
@@ -56,6 +57,7 @@ export function LocationModal({
   recentLocations,
   onSelectLocation,
 }: LocationModalProps) {
+  const { dict, t } = useLanguage();
   const [tab, setTab] = useState<'search' | 'manual'>('search');
   const [query, setQuery] = useState('');
   const [globalResults, setGlobalResults] = useState<LocationInfo[]>([]);
@@ -117,9 +119,7 @@ export function LocationModal({
         setGlobalResults(results);
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
-          setSearchError(
-            'Çevrimiçi küresel arama şu an kullanılamıyor; yerel şehir listesi gösteriliyor.'
-          );
+          setSearchError(dict.locationModal.offlineGlobalWarn);
         }
       } finally {
         setIsSearchingGlobal(false);
@@ -130,7 +130,7 @@ export function LocationModal({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, dict.locationModal.offlineGlobalWarn]);
 
   if (!isOpen) return null;
 
@@ -155,7 +155,7 @@ export function LocationModal({
 
   const handleUseGps = () => {
     if (!('geolocation' in navigator)) {
-      setGpsError('Tarayıcınız konum servislerini desteklemiyor.');
+      setGpsError(dict.locationModal.gpsUnsupported);
       return;
     }
 
@@ -172,7 +172,7 @@ export function LocationModal({
           onSelectLocation(resolved);
           onClose();
         } catch {
-          setGpsError('Konum bilgisi çözümlenemedi. Lütfen tekrar deneyin.');
+          setGpsError(dict.locationModal.gpsFailed);
         } finally {
           setIsLocatingGps(false);
         }
@@ -180,17 +180,11 @@ export function LocationModal({
       (err) => {
         setIsLocatingGps(false);
         if (err.code === err.PERMISSION_DENIED) {
-          setGpsError(
-            'Konum izni reddedildi. Tarayıcı ayarlarından konum izni verebilir veya aşağıdan şehir seçebilirsiniz.'
-          );
+          setGpsError(dict.locationModal.gpsDenied);
         } else if (err.code === err.TIMEOUT) {
-          setGpsError(
-            'Konum tespiti zaman aşımına uğradı. Lütfen şehir arayarak seçin.'
-          );
+          setGpsError(dict.locationModal.gpsTimeout);
         } else {
-          setGpsError(
-            'GPS konumu alınamadı. Şehir arayarak veya koordinat girerek devam edebilirsiniz.'
-          );
+          setGpsError(dict.locationModal.gpsUnavailable);
         }
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
@@ -203,11 +197,11 @@ export function LocationModal({
     const lon = Number(manualLon.replace(',', '.'));
 
     if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
-      setManualError('Enlem değeri -90 ile 90 arasında geçerli bir sayı olmalıdır.');
+      setManualError(dict.locationModal.latError);
       return;
     }
     if (!Number.isFinite(lon) || lon < -180 || lon > 180) {
-      setManualError('Boylam değeri -180 ile 180 arasında geçerli bir sayı olmalıdır.');
+      setManualError(dict.locationModal.lonError);
       return;
     }
 
@@ -215,7 +209,7 @@ export function LocationModal({
     onSelectLocation({
       id: `manual-${lat.toFixed(4)}-${lon.toFixed(4)}`,
       name: manualName.trim() || `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`,
-      country: 'Özel Koordinat',
+      country: dict.locationModal.customCoordCountry,
       latitude: Number(lat.toFixed(4)),
       longitude: Number(lon.toFixed(4)),
       timezone: manualTz,
@@ -244,16 +238,16 @@ export function LocationModal({
               id="location-modal-title"
               className="font-display text-lg font-semibold"
             >
-              Konum Seçimi
+              {dict.locationModal.title}
             </h2>
             <p className="text-xs text-ink-muted mt-0.5">
-              Dünyanın her noktası için ezan saatleri ve kıble açısı hesaplanır
+              {dict.locationModal.subtitle}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Kapat"
+            aria-label={dict.app.close}
             className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted "
           >
             <X className="h-5 w-5" />
@@ -276,8 +270,8 @@ export function LocationModal({
               )}
               <span>
                 {isLocatingGps
-                  ? 'Konumunuz belirleniyor...'
-                  : 'GPS ile Mevcut Konumumu Kullan'}
+                  ? dict.locationModal.locatingGps
+                  : dict.locationModal.useGps}
               </span>
             </button>
             {gpsError && (
@@ -298,7 +292,7 @@ export function LocationModal({
                   : 'text-ink-secondary hover:text-ink '
               }`}
             >
-              Şehir veya İlçe Ara
+              {dict.locationModal.searchTab}
             </button>
             <button
               type="button"
@@ -309,7 +303,7 @@ export function LocationModal({
                   : 'text-ink-secondary hover:text-ink '
               }`}
             >
-              Enlem / Boylam Gir
+              {dict.locationModal.manualTab}
             </button>
           </div>
 
@@ -318,7 +312,7 @@ export function LocationModal({
               {/* Search Box */}
               <div className="relative">
                 <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                  className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
                   aria-hidden="true"
                 />
                 <input
@@ -326,15 +320,15 @@ export function LocationModal({
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="İl, ilçe veya dünya şehri yazın (örn. Konya, Londra, Tokyo)..."
-                  className="w-full min-h-[46px] rounded-xl border border-border-strong bg-surface-alt pl-10 pr-10 text-sm text-ink placeholder:text-ink-muted focus:border-accent-text focus:outline-none dark:placeholder:text-ink-muted "
+                  placeholder={dict.locationModal.searchPlaceholder}
+                  className="w-full min-h-[46px] rounded-xl border border-border-strong bg-surface-alt ps-10 pe-10 text-sm text-ink placeholder:text-ink-muted focus:border-accent-text focus:outline-none dark:placeholder:text-ink-muted "
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => setQuery('')}
-                    aria-label="Aramayı temizle"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-ink-muted hover:text-ink "
+                    aria-label={dict.locationModal.clearSearch}
+                    className="absolute end-2 top-1/2 -translate-y-1/2 p-2 text-ink-muted hover:text-ink "
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -351,17 +345,17 @@ export function LocationModal({
               {query.trim().length > 0 ? (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs text-ink-muted">
-                    <span>Arama Sonuçları</span>
+                    <span>{dict.locationModal.searchResults}</span>
                     {isSearchingGlobal && (
                       <span className="inline-flex items-center gap-1.5">
                         <Loader2 className="h-3 w-3 animate-spin" />
-                        Küresel konumlar taranıyor
+                        {dict.locationModal.searchingGlobal}
                       </span>
                     )}
                   </div>
                   {mergedResults.length === 0 && !isSearchingGlobal ? (
                     <div className="rounded-xl border border-border-subtle p-6 text-center text-sm text-ink-muted ">
-                      “{query}” için eşleşen konum bulunamadı. Farklı bir şehir adı deneyin veya “Enlem / Boylam Gir” sekmesini kullanın.
+                      {t('locationModal.noResults', { query })}
                     </div>
                   ) : (
                     <div className="divide-y divide-divider rounded-xl border border-border-subtle ">
@@ -377,7 +371,7 @@ export function LocationModal({
                               onSelectLocation(city);
                               onClose();
                             }}
-                            className={`flex w-full min-h-[54px] items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-canvas ${
+                            className={`flex w-full min-h-[54px] items-center justify-between gap-3 px-4 py-2.5 text-start transition-colors hover:bg-canvas ${
                               isSelected
                                 ? 'bg-accent/8'
                                 : ''
@@ -393,7 +387,10 @@ export function LocationModal({
                                   .join(' · ')}
                               </div>
                             </div>
-                            <span className="font-mono-tabular text-xs text-ink-muted shrink-0">
+                            <span
+                              dir="ltr"
+                              className="font-mono-tabular text-xs text-ink-muted shrink-0"
+                            >
                               {city.latitude.toFixed(2)}°, {city.longitude.toFixed(2)}°
                             </span>
                           </button>
@@ -407,7 +404,7 @@ export function LocationModal({
                   {recentLocations.length > 0 && (
                     <div className="space-y-2">
                       <h3 className="text-xs font-medium text-ink-muted">
-                        Son Kullanılan Konumlar
+                        {dict.locationModal.recentLocations}
                       </h3>
                       <div className="grid grid-cols-2 gap-2">
                         {recentLocations.slice(0, 4).map((city) => (
@@ -418,7 +415,7 @@ export function LocationModal({
                               onSelectLocation(city);
                               onClose();
                             }}
-                            className="flex min-h-[48px] items-center gap-2.5 rounded-xl border border-border-subtle px-3 py-2 text-left transition-colors hover:border-accent-text hover:bg-canvas "
+                            className="flex min-h-[48px] items-center gap-2.5 rounded-xl border border-border-subtle px-3 py-2 text-start transition-colors hover:border-accent-text hover:bg-canvas "
                           >
                             <MapPin className="h-4 w-4 shrink-0 text-accent-text" />
                             <div className="min-w-0">
@@ -437,7 +434,7 @@ export function LocationModal({
 
                   <div className="space-y-2">
                     <h3 className="text-xs font-medium text-ink-muted">
-                      Sık Seçilen Şehirler (81 İl & Dünya)
+                      {dict.locationModal.popularCities}
                     </h3>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {popularCities.map((city) => {
@@ -450,7 +447,7 @@ export function LocationModal({
                               onSelectLocation(city);
                               onClose();
                             }}
-                            className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-sm transition-colors ${
+                            className={`min-h-[44px] rounded-xl border px-3 py-2 text-start text-sm transition-colors ${
                               isActive
                                 ? 'border-accent-text bg-accent/10 font-medium text-accent-text '
                                 : 'border-border-subtle hover:border-border-strong hover:bg-canvas '
@@ -475,14 +472,14 @@ export function LocationModal({
                   htmlFor="manual-name"
                   className="block text-xs font-medium text-ink-secondary mb-1.5"
                 >
-                  Konum Adı (İsteğe Bağlı)
+                  {dict.locationModal.manualNameLabel}
                 </label>
                 <input
                   id="manual-name"
                   type="text"
                   value={manualName}
                   onChange={(e) => setManualName(e.target.value)}
-                  placeholder="Örn. Yayla, Köy veya Şehir Adı"
+                  placeholder={dict.locationModal.manualNamePlaceholder}
                   className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-alt px-3.5 text-sm focus:border-accent-text focus:outline-none "
                 />
               </div>
@@ -493,12 +490,13 @@ export function LocationModal({
                     htmlFor="manual-lat"
                     className="block text-xs font-medium text-ink-secondary mb-1.5"
                   >
-                    Enlem (Latitude)
+                    {dict.locationModal.latitudeLabel}
                   </label>
                   <input
                     id="manual-lat"
                     type="text"
                     inputMode="decimal"
+                    dir="ltr"
                     value={manualLat}
                     onChange={(e) => setManualLat(e.target.value)}
                     placeholder="41.0082"
@@ -510,12 +508,13 @@ export function LocationModal({
                     htmlFor="manual-lon"
                     className="block text-xs font-medium text-ink-secondary mb-1.5"
                   >
-                    Boylam (Longitude)
+                    {dict.locationModal.longitudeLabel}
                   </label>
                   <input
                     id="manual-lon"
                     type="text"
                     inputMode="decimal"
+                    dir="ltr"
                     value={manualLon}
                     onChange={(e) => setManualLon(e.target.value)}
                     placeholder="28.9784"
@@ -529,7 +528,7 @@ export function LocationModal({
                   htmlFor="manual-tz"
                   className="block text-xs font-medium text-ink-secondary mb-1.5"
                 >
-                  Saat Dilimi
+                  {dict.locationModal.timezoneLabel}
                 </label>
                 <select
                   id="manual-tz"
@@ -559,7 +558,7 @@ export function LocationModal({
                 className="flex w-full min-h-[46px] items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover "
               >
                 <Compass className="h-4 w-4" />
-                <span>Bu Koordinatlarla Hesapla</span>
+                <span>{dict.locationModal.manualSubmit}</span>
               </button>
             </form>
           )}

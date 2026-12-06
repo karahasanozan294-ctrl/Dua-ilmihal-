@@ -1622,11 +1622,119 @@ export function getHistoryEventsForDate(date: Date): HistoricalEventItem[] {
 
 export function getHijriHistoricalNote(
   hijriMonth: number,
-  hijriDay: number
+  hijriDay: number,
+  lang: 'tr' | 'en' | 'ar' | 'ru' | string = 'tr'
 ): HijriHistoricalNote | null {
-  return (
+  const found =
     HIJRI_HISTORY_EVENTS.find(
       (item) => item.hijriMonth === hijriMonth && item.hijriDay === hijriDay
-    ) ?? null
-  );
+    ) ?? null;
+  if (!found || lang === 'tr') return found;
+
+  const key = `${hijriMonth}-${hijriDay}`;
+  const bucket: 'en' | 'ar' | 'ru' =
+    lang === 'ar' || lang === 'ur' ? 'ar' : lang === 'ru' ? 'ru' : 'en';
+  const map: Record<
+    string,
+    Record<'en' | 'ar' | 'ru', { title: string; description: string }>
+  > = {
+    '1-1': {
+      en: { title: 'Beginning of the Hijri Calendar (1 Muharram)', description: 'Caliph Umar (r.a.) established the year of Prophet Muhammad’s Hijrah to Madinah as Year 1 of the Hijri calendar.' },
+      ar: { title: 'بداية التقويم الهجري (1 محرم)', description: 'اعتماد عام هجرة النبي صلى الله عليه وسلم إلى المدينة بدايةً للتقويم الهجري في عهد الخليفة عمر بن الخطاب رضي الله عنه.' },
+      ru: { title: 'Начало календаря Хиджры (1 Мухаррама)', description: 'В правление халифа Умара год переселения Пророка Мухаммада (мир ему) в Медину был принят за начало исламского летоисчисления.' },
+    },
+    '1-10': {
+      en: { title: 'Day of Ashura & Karbala (10 Muharram)', description: 'Historic day of deliverance for many prophets and anniversary of the martyrdom of Imam Husayn at Karbala (61 AH).' },
+      ar: { title: 'يوم عاشوراء وذكرى كربلاء (10 محرم)', description: 'يوم نجاة الله لكثير من أنبيائه وذكرى استشهاد الإمام الحسين بن علي رضي الله عنه في كربلاء.' },
+      ru: { title: 'День Ашура и Кербела (10 Мухаррама)', description: 'День спасения пророков и годовщина мученической гибели Имама Хусейна при Кербеле.' },
+    },
+    '3-12': {
+      en: { title: 'Mawlid al-Nabi (12 Rabi al-Awwal)', description: 'Commemoration of the birth of Prophet Muhammad (peace be upon him) and his arrival at Quba in Madinah.' },
+      ar: { title: 'المولد النبوي الشريف (12 ربيع الأول)', description: 'ذكرى مولد رحمة الله للعالمين سيدنا محمد صلى الله عليه وسلم ووصوله إلى قباء.' },
+      ru: { title: 'Мавлид ан-Наби (12 Раби аль-Авваль)', description: 'Память о рождении Пророка Мухаммада (мир ему) и его прибытии в Кубу под Мединой.' },
+    },
+    '5-20': {
+      en: { title: 'Conquest of Istanbul (20 Jumada al-Ula 857 AH)', description: 'Sultan Mehmed the Conqueror’s Ottoman forces entered Constantinople on May 29, 1453.' },
+      ar: { title: 'فتح القسطنطينية (20 جمادى الأولى 857 هـ)', description: 'فتح السلطان محمد الفاتح مدينة القسطنطينية في 29 مايو 1453م.' },
+      ru: { title: 'Взятие Константинополя (20 Джумада аль-Уля 857 г.х.)', description: 'Османское войско султана Мехмеда Фатиха вступило в Константинополь 29 мая 1453 года.' },
+    },
+    '7-27': {
+      en: { title: 'Isra and Miraj (27 Rajab)', description: 'The Night Journey from Makkah to Jerusalem and Ascension, when the five daily prayers were enjoined.' },
+      ar: { title: 'ليلة الإسراء والمعراج (27 رجب)', description: 'رحلة النبي صلى الله عليه وسلم من المسجد الحرام إلى المسجد الأقصى ثم السماء وفرض الصلوات الخمس.' },
+      ru: { title: 'Исра и Мирадж (27 Раджаба)', description: 'Чудесное ночное путешествие и вознесение Пророка (мир ему), когда были предписаны пять намазов.' },
+    },
+    '8-15': {
+      en: { title: 'Change of the Qiblah & Laylat al-Baraat (15 Shaban)', description: 'Commemorating the shift of the Qiblah toward the Kaaba in Makkah and the blessed Night of Baraat.' },
+      ar: { title: 'تحويل القبلة وليلة النصف من شعبان (15 شعبان)', description: 'تحويل القبلة من المسجد الأقصى إلى الكعبة المشرفة وليلة المغفرة في شعبان.' },
+      ru: { title: 'Поворот киблы и ночь Бараат (15 Шабана)', description: 'Событие обращения киблы к Каабе и благословенная ночь середины Шабана.' },
+    },
+    '9-17': {
+      en: { title: 'Battle of Badr (17 Ramadan 2 AH / 624)', description: 'The first decisive victory of the early Muslim community at Badr.' },
+      ar: { title: 'غزوة بدر الكبرى (17 رمضان 2 هـ)', description: 'يوم الفرقان وأول نصر حاسم للمسلمين في غزوة بدر الكبرى.' },
+      ru: { title: 'Битва при Бадре (17 Рамадана 2 г.х. / 624)', description: 'Первая крупная победа мусульман в битве при Бадре.' },
+    },
+    '9-20': {
+      en: { title: 'Conquest of Makkah (20 Ramadan 8 AH / 630)', description: 'Prophet Muhammad (pbuh) entered Makkah peacefully, purified the Kaaba, and declared general amnesty.' },
+      ar: { title: 'فتح مكة المكرمة (20 رمضان 8 هـ)', description: 'دخول النبي صلى الله عليه وسلم مكة سلمياً وتطهير الكعبة وإعلان العفو العام.' },
+      ru: { title: 'Освобождение Мекки (20 Рамадана 8 г.х. / 630)', description: 'Пророк Мухаммад (мир ему) мирно вошёл в Мекку, очистил Каабу и объявил всеобщее прощение.' },
+    },
+    '12-9': {
+      en: { title: 'Farewell Sermon & Arafah (9 Dhul Hijjah 10 AH / 632)', description: 'Prophet Muhammad (pbuh) delivered his Farewell Sermon on Mount Arafat on human rights and brotherhood.' },
+      ar: { title: 'خطبة الوداع ويوم عرفة (9 ذو الحجة 10 هـ)', description: 'ألقى النبي صلى الله عليه وسلم خطبة الوداع في عرفات مؤكداً على كرامة الإنسان والأخوة.' },
+      ru: { title: 'Прощальная проповедь и День Арафа (9 Зуль-Хиджи 10 г.х.)', description: 'Пророк Мухаммад (мир ему) произнёс на горе Арафат Прощальную проповедь о достоинстве человека и братстве.' },
+    },
+  };
+
+  const tr = map[key]?.[bucket] ?? map[key]?.en;
+  if (!tr) return found;
+  return {
+    ...found,
+    title: tr.title,
+    description: tr.description,
+  };
+}
+
+const wikiOnThisDayCache = new Map<string, HistoricalEventItem[]>();
+
+export async function fetchWikiOnThisDay(
+  date: Date,
+  wikiLang: string,
+  signal?: AbortSignal
+): Promise<HistoricalEventItem[]> {
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  const cacheKey = `${wikiLang}:${mm}-${dd}`;
+  const cached = wikiOnThisDayCache.get(cacheKey);
+  if (cached) return cached;
+
+  const url = `https://${wikiLang}.wikipedia.org/api/rest_v1/feed/onthisday/events/${mm}/${dd}`;
+  const res = await fetch(url, {
+    signal,
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) {
+    throw new Error('Wiki onthisday unavailable');
+  }
+  const data = (await res.json()) as {
+    events?: { year?: number; text?: string; pages?: { titles?: { normalized?: string } }[] }[];
+  };
+  const items: HistoricalEventItem[] = (data.events ?? [])
+    .filter((ev) => ev.text && ev.year !== undefined)
+    .slice(0, 4)
+    .map((ev) => {
+      const pageTitle = ev.pages?.[0]?.titles?.normalized;
+      const text = (ev.text ?? '').trim();
+      const title = pageTitle || text.split(/[.,;–—]/)[0].slice(0, 70);
+      return {
+        year: ev.year ?? '',
+        title,
+        description: text,
+        category: 'dunya' as HistoryCategory,
+      };
+    });
+
+  if (items.length > 0) {
+    wikiOnThisDayCache.set(cacheKey, items);
+  }
+  return items;
 }

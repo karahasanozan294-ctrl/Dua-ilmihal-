@@ -9,8 +9,11 @@ import {
 import {
   AYET_COLLECTION,
   getDayOfYearIndex,
+  getLocalizedAyet,
+  getLocalizedHadis,
   HADIS_COLLECTION,
 } from '../data/versesAndHadiths';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface DailyWisdomSectionProps {
   now?: Date;
@@ -31,6 +34,7 @@ export function DailyWisdomSection({
   onOpenRamuz,
   onOpenSahihayn,
 }: DailyWisdomSectionProps) {
+  const { lang, dict } = useLanguage();
   const refDate = now ?? new Date();
   const dayKey = `${refDate.getFullYear()}-${refDate.getMonth()}-${refDate.getDate()}`;
   const dayIdx = getDayOfYearIndex(refDate);
@@ -48,14 +52,16 @@ export function DailyWisdomSection({
 
   const [copiedType, setCopiedType] = useState<'ayet' | 'hadis' | null>(null);
 
-  const ayet = AYET_COLLECTION[ayetIdx];
-  const hadis = HADIS_COLLECTION[hadisIdx];
+  const rawAyet = AYET_COLLECTION[ayetIdx];
+  const rawHadis = HADIS_COLLECTION[hadisIdx];
+  const ayet = getLocalizedAyet(rawAyet, lang);
+  const hadis = getLocalizedHadis(rawHadis, lang);
 
   const handleCopy = async (type: 'ayet' | 'hadis') => {
     const text =
       type === 'ayet'
-        ? `${ayet.arabic}\n\n"${ayet.turkish}"\n— ${ayet.reference}`
-        : `"${hadis.textTr}"\n— Hz. Muhammed (s.a.v.) (${hadis.source})`;
+        ? `${ayet.arabic}\n\n"${ayet.translation}"\n— ${ayet.reference}`
+        : `"${hadis.text}"\n— ${dict.wisdom.prophetName} (${hadis.source})`;
     try {
       await navigator.clipboard.writeText(text);
       setCopiedType(type);
@@ -71,10 +77,10 @@ export function DailyWisdomSection({
         <div className="flex items-center justify-between gap-2 border-b border-divider pb-3.5 ">
           <div>
             <h2 className="font-display text-lg font-semibold text-ink">
-              Günün Hadis-i Şerifi
+              {dict.wisdom.dailyHadith}
             </h2>
             <p className="text-xs text-ink-muted">
-              Konu · {hadis.topic}
+              {dict.wisdom.topic} · {hadis.topic}
             </p>
           </div>
           <div className="flex items-center gap-1">
@@ -85,17 +91,17 @@ export function DailyWisdomSection({
                   (i) => (i - 1 + HADIS_COLLECTION.length) % HADIS_COLLECTION.length
                 )
               }
-              aria-label="Önceki hadis"
+              aria-label={dict.wisdom.prevHadith}
               className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-surface-hover"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
             </button>
             <button
               type="button"
               onClick={() =>
                 setHadisIdx(Math.floor(Math.random() * HADIS_COLLECTION.length))
               }
-              aria-label="Rastgele hadis"
+              aria-label={dict.wisdom.randomHadith}
               className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-surface-hover"
             >
               <Shuffle className="h-3.5 w-3.5" />
@@ -105,27 +111,23 @@ export function DailyWisdomSection({
               onClick={() =>
                 setHadisIdx((i) => (i + 1) % HADIS_COLLECTION.length)
               }
-              aria-label="Sonraki hadis"
+              aria-label={dict.wisdom.nextHadith}
               className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-surface-hover"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4 rtl:rotate-180" />
             </button>
           </div>
         </div>
 
         <p className="font-display text-lg sm:text-xl leading-relaxed text-ink">
-          “{hadis.textTr}”
+          “{hadis.text}”
         </p>
 
-        <p className="text-xs text-ink-muted">
-          Hz. Muhammed Mustafa (s.a.v.)
-        </p>
+        <p className="text-xs text-ink-muted">{dict.wisdom.prophetName}</p>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-4 text-xs ">
-        <span className="font-medium text-gold">
-          {hadis.source}
-        </span>
+        <span className="font-medium text-gold">{hadis.source}</span>
 
         <div className="flex flex-wrap items-center gap-2">
           {onOpenRiyaz && (
@@ -134,7 +136,7 @@ export function DailyWisdomSection({
               onClick={onOpenRiyaz}
               className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-accent-text hover:bg-accent/10 whitespace-nowrap shrink-0"
             >
-              Riyâzu’s-Sâlihîn
+              {dict.libraryTabs.riyaz}
             </button>
           )}
           {onOpenRamuz && (
@@ -143,7 +145,7 @@ export function DailyWisdomSection({
               onClick={onOpenRamuz}
               className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink whitespace-nowrap shrink-0"
             >
-              Râmûzü’l-Ehâdîs
+              {dict.libraryTabs.ramuz}
             </button>
           )}
           {onOpenSahihayn && (
@@ -152,7 +154,7 @@ export function DailyWisdomSection({
               onClick={onOpenSahihayn}
               className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink whitespace-nowrap shrink-0"
             >
-              Buhârî & Müslim
+              {dict.libraryTabs.sahihayn}
             </button>
           )}
           <button
@@ -163,12 +165,12 @@ export function DailyWisdomSection({
             {copiedType === 'hadis' ? (
               <>
                 <Check className="h-3.5 w-3.5 text-accent-text" />
-                <span>Kopyalandı</span>
+                <span>{dict.app.copied}</span>
               </>
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5" />
-                <span>Kopyala</span>
+                <span>{dict.app.copy}</span>
               </>
             )}
           </button>
@@ -188,7 +190,7 @@ export function DailyWisdomSection({
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
             <span>
-              Günün Ayet-i Kerimesi · {ayet.topic}
+              {dict.wisdom.dailyAyah} · {ayet.topic}
             </span>
             <div className="flex items-center gap-1">
               <button
@@ -198,17 +200,17 @@ export function DailyWisdomSection({
                     (i) => (i - 1 + AYET_COLLECTION.length) % AYET_COLLECTION.length
                   )
                 }
-                aria-label="Önceki ayet"
+                aria-label={dict.wisdom.prevAyah}
                 className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-surface-hover"
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
               </button>
               <button
                 type="button"
                 onClick={() =>
                   setAyetIdx(Math.floor(Math.random() * AYET_COLLECTION.length))
                 }
-                aria-label="Rastgele ayet"
+                aria-label={dict.wisdom.randomAyah}
                 className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-surface-hover"
               >
                 <Shuffle className="h-3.5 w-3.5" />
@@ -218,10 +220,10 @@ export function DailyWisdomSection({
                 onClick={() =>
                   setAyetIdx((i) => (i + 1) % AYET_COLLECTION.length)
                 }
-                aria-label="Sonraki ayet"
+                aria-label={dict.wisdom.nextAyah}
                 className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-surface-hover"
               >
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4 rtl:rotate-180" />
               </button>
             </div>
           </div>
@@ -235,14 +237,12 @@ export function DailyWisdomSection({
           </p>
 
           <p className="text-sm sm:text-base leading-relaxed text-ink-secondary">
-            “{ayet.turkish}”
+            “{ayet.translation}”
           </p>
         </div>
 
         <div className="mt-5 flex items-center justify-between gap-3 border-t border-divider pt-4 text-xs ">
-          <span className="font-medium text-accent-text">
-            {ayet.reference}
-          </span>
+          <span className="font-medium text-accent-text">{ayet.reference}</span>
 
           <div className="flex flex-wrap items-center gap-2">
             {onOpenTefsir && (
@@ -251,7 +251,7 @@ export function DailyWisdomSection({
                 onClick={onOpenTefsir}
                 className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-accent-text hover:bg-accent/10 whitespace-nowrap shrink-0"
               >
-                Elmalılı Tefsiri
+                {dict.wisdom.openTefsir}
               </button>
             )}
             {onOpenQuran && (
@@ -260,7 +260,7 @@ export function DailyWisdomSection({
                 onClick={onOpenQuran}
                 className="min-h-[36px] rounded-lg px-2.5 py-1 font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink whitespace-nowrap shrink-0"
               >
-                Kur’an’ı Aç
+                {dict.wisdom.openQuran}
               </button>
             )}
             <button
@@ -271,12 +271,12 @@ export function DailyWisdomSection({
               {copiedType === 'ayet' ? (
                 <>
                   <Check className="h-3.5 w-3.5 text-accent-text" />
-                  <span>Kopyalandı</span>
+                  <span>{dict.app.copied}</span>
                 </>
               ) : (
                 <>
                   <Copy className="h-3.5 w-3.5" />
-                  <span>Kopyala</span>
+                  <span>{dict.app.copy}</span>
                 </>
               )}
             </button>

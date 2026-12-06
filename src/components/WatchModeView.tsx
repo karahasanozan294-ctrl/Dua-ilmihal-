@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   CalculationMethodId,
   DailyPrayerSchedule,
@@ -96,6 +97,7 @@ export function WatchModeView({
   shape: controlledShape,
   onToggleShape,
 }: WatchModeViewProps) {
+  const { dict, dir, bcp47, t } = useLanguage();
   const [activeTab, setActiveTab] = useState<WatchTab>('vakit');
   const [internalShape, setInternalShape] = useState<WatchShape>('round');
   const [heading, setHeading] = useState<number | null>(null);
@@ -122,7 +124,6 @@ export function WatchModeView({
     onChangeTemkinOffsets({ ...DEFAULT_TEMKIN });
   };
 
-  // Compact wrist compass listener when Kıble tab is active
   useEffect(() => {
     if (activeTab !== 'kible' || typeof window === 'undefined') return;
 
@@ -164,10 +165,10 @@ export function WatchModeView({
 
   const activeZikir = zikirState.items[activeZikirIndex] ?? zikirState.items[0];
 
-  const cycleZikir = (dir: -1 | 1) => {
+  const cycleZikir = (stepDir: -1 | 1) => {
     if (!zikirState.items.length) return;
     const nextIdx =
-      (activeZikirIndex + dir + zikirState.items.length) %
+      (activeZikirIndex + stepDir + zikirState.items.length) %
       zikirState.items.length;
     onZikirSelect(zikirState.items[nextIdx].id);
   };
@@ -177,19 +178,16 @@ export function WatchModeView({
     [now, location.timezone]
   );
 
-  // SVG Ring math (circumference for r=92 is 2*PI*92 ≈ 578.05)
   const radius = 92;
   const circumference = 2 * Math.PI * radius;
   const progress = Math.min(100, Math.max(0, nextStatus.progressPercent));
   const dashOffset = circumference * (1 - progress / 100);
 
-  // Compass bearing math
   const qiblaBearing = schedule.qiblaAngle;
   const compassDelta =
     heading !== null ? shortestSignedAngle(qiblaBearing, heading) : qiblaBearing;
   const isQiblaAligned = heading !== null && Math.abs(compassDelta) <= 6;
 
-  // Detect true tiny watch viewport vs phone/desktop frame
   const isTinyPhysicalWatch =
     !embedded &&
     typeof window !== 'undefined' &&
@@ -203,8 +201,7 @@ export function WatchModeView({
       } ${shape === 'round' ? 'rounded-full px-6 py-5' : 'rounded-[44px] px-5 py-4'}`;
 
   const dialContent = (
-    <div className={dialClassName}>
-      {/* Background Ambient Countdown Ring on Main Dial */}
+    <div dir={dir} className={dialClassName}>
       {activeTab === 'vakit' && (
         <svg
           viewBox="0 0 200 200"
@@ -240,7 +237,7 @@ export function WatchModeView({
             type="button"
             onClick={onOpenLocationModal}
             className="inline-flex max-w-[104px] items-center gap-1 truncate hover:text-[#34D399]"
-            title="Konumu değiştir"
+            title={dict.header.changeLocationAria}
           >
             <MapPin className="h-3 w-3 shrink-0 text-[#34D399]" />
             <span className="truncate">{location.name}</span>
@@ -255,7 +252,7 @@ export function WatchModeView({
         <button
           type="button"
           onClick={() => setActiveTab('ayar')}
-          title="Takvim ve temkin ayarları"
+          title={dict.watch.navSettings}
           className="inline-flex items-center gap-1 font-mono-tabular font-semibold text-[#EDF2F0] hover:text-[#34D399]"
         >
           {methodId === 'Fazilet' && (
@@ -270,8 +267,8 @@ export function WatchModeView({
         {activeTab === 'vakit' && (
           <div className="flex flex-col items-center text-center">
             <span className="text-[11px] font-medium text-[#34D399]">
-              Sıradaki · {nextStatus.nextPrayer.formattedTime}
-              {methodId === 'Fazilet' ? ' · Fazilet' : ''}
+              {dict.watch.nextShort} · {nextStatus.nextPrayer.formattedTime}
+              {methodId === 'Fazilet' ? ` · ${dict.watch.faziletShort}` : ''}
             </span>
             <div className="mt-0.5 font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
               {nextStatus.nextPrayer.label}
@@ -282,10 +279,10 @@ export function WatchModeView({
             <div className="mt-1.5 text-[10px] text-[#8EA39B]">
               {kerahatStatus.activeWindow ? (
                 <span className="font-semibold text-[#FBBF24]">
-                  Kerâhat Vakti · {kerahatStatus.remainingMinutes} dk kaldı
+                  {dict.watch.kerahatActive} · {t(dict.prayer.minutesLeft, { min: kerahatStatus.remainingMinutes })}
                 </span>
               ) : nextStatus.currentPrayer ? (
-                `Şu an: ${nextStatus.currentPrayer.label} (${nextStatus.currentPrayer.formattedTime})`
+                `${dict.watch.currentLabel} ${nextStatus.currentPrayer.label} (${nextStatus.currentPrayer.formattedTime})`
               ) : (
                 schedule.hijriDate
               )}
@@ -297,8 +294,8 @@ export function WatchModeView({
           <div className="w-full max-w-[215px] flex-1 overflow-y-auto px-1 py-1 space-y-1">
             {methodId === 'Fazilet' && (
               <div className="flex items-center justify-between px-1.5 pb-0.5 text-[9px] font-semibold text-[#34D399]">
-                <span>Fazilet Takvimi (Temkinli)</span>
-                {hasAnyTemkin && <span>±dk</span>}
+                <span>{dict.watch.faziletShort}</span>
+                {hasAnyTemkin && <span>±{dict.prayer.kerahatMinutesShort}</span>}
               </div>
             )}
             {schedule.prayers.map((p) => {
@@ -319,8 +316,8 @@ export function WatchModeView({
                   <span className="truncate">
                     {p.label}
                     {offset !== 0 && (
-                      <span className="ml-1 text-[9px] text-[#34D399]">
-                        ({offset > 0 ? `+${offset}` : offset}d)
+                      <span className="ms-1 text-[9px] text-[#34D399]">
+                        ({offset > 0 ? `+${offset}` : offset}m)
                       </span>
                     )}
                   </span>
@@ -329,12 +326,12 @@ export function WatchModeView({
               );
             })}
             <div className="flex items-center justify-between px-2 pt-1 text-[10px] text-[#7D9189]">
-              <span>Sabah {schedule.extended.sabah}</span>
-              <span>Teheccüd {schedule.sunnah.lastThirdOfTheNight}</span>
+              <span>{dict.prayer.sabah} {schedule.extended.sabah}</span>
+              <span>{dict.prayer.tahajjud} {schedule.sunnah.lastThirdOfTheNight}</span>
             </div>
             <div className="rounded-xl border border-[#2B2414] bg-[#14110A] px-2.5 py-1.5 text-[10px]">
               <div className="font-semibold text-[#FBBF24]">
-                Kerâhat Vakitleri
+                {dict.prayer.kerahatTimesLabel}
               </div>
               <div className="mt-0.5 space-y-0.5 text-[#CBD5E1]">
                 {schedule.kerahatWindows.map((w) => (
@@ -344,10 +341,10 @@ export function WatchModeView({
                   >
                     <span className="font-sans text-[#9DB0A8]">
                       {w.id === 'israk'
-                        ? 'İşrak'
+                        ? dict.prayer.israkLabel
                         : w.id === 'istiva'
-                          ? 'İstivâ'
-                          : 'İsfirâr'}
+                          ? dict.prayer.istivaLabel
+                          : dict.prayer.isfirarLabel}
                     </span>
                     <span>
                       {w.startFormatted}–{w.endFormatted}
@@ -362,7 +359,7 @@ export function WatchModeView({
               className="mt-1 flex w-full items-center justify-center gap-1 rounded-xl border border-[#1E332B] bg-[#0B1511] px-2 py-1.5 text-[10px] font-semibold text-[#34D399] hover:border-[#34D399]/60"
             >
               <SlidersHorizontal className="h-3 w-3" />
-              <span>Takvim, Temkin & Konum</span>
+              <span>{dict.watch.navSettings}</span>
             </button>
           </div>
         )}
@@ -392,7 +389,7 @@ export function WatchModeView({
                   textAnchor="middle"
                   className="fill-[#6E827A] text-[9px] font-bold"
                 >
-                  K
+                  Q
                 </text>
                 <g transform={`rotate(${compassDelta} 60 60)`}>
                   <polygon
@@ -416,10 +413,12 @@ export function WatchModeView({
             </div>
             <div className="text-[10px] text-[#8EA39B]">
               {isQiblaAligned
-                ? 'Kıble yönü hizalandı'
+                ? dict.watch.qiblaAligned
                 : heading !== null
-                ? 'Oku yukarı (12 yönüne) çevirin'
-                : `Kâbe · ${schedule.distanceToMeccaKm.toLocaleString('tr-TR')} km`}
+                ? dict.watch.qiblaArrowHint
+                : t(dict.watch.kaabaDistance, {
+                    km: schedule.distanceToMeccaKm.toLocaleString(bcp47),
+                  })}
             </div>
           </div>
         )}
@@ -430,10 +429,10 @@ export function WatchModeView({
               <button
                 type="button"
                 onClick={() => cycleZikir(-1)}
-                aria-label="Önceki zikir"
+                aria-label={dict.watch.navZikir}
                 className="flex h-7 w-7 items-center justify-center rounded-full bg-[#101C18] text-[#9DB0A8] hover:text-white"
               >
-                <ChevronLeft className="h-3.5 w-3.5" />
+                <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" />
               </button>
               <span className="truncate text-[11px] font-semibold text-[#EDF2F0]">
                 {activeZikir.title}
@@ -441,10 +440,10 @@ export function WatchModeView({
               <button
                 type="button"
                 onClick={() => cycleZikir(1)}
-                aria-label="Sonraki zikir"
+                aria-label={dict.watch.navZikir}
                 className="flex h-7 w-7 items-center justify-center rounded-full bg-[#101C18] text-[#9DB0A8] hover:text-white"
               >
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
               </button>
             </div>
 
@@ -457,7 +456,7 @@ export function WatchModeView({
                 {activeZikir.count}
               </span>
               <span className="mt-1 font-mono-tabular text-[10px] text-[#A7BDB4]">
-                / {activeZikir.target} · Tur {activeZikir.rounds}
+                / {activeZikir.target} · {dict.watch.roundPrefix} {activeZikir.rounds}
               </span>
             </button>
 
@@ -465,7 +464,7 @@ export function WatchModeView({
               <button
                 type="button"
                 onClick={onZikirDecrement}
-                aria-label="Bir azalt"
+                aria-label="-1"
                 className="inline-flex h-6 items-center gap-1 rounded-md bg-[#111D18] px-2 text-[10px] text-[#9DB0A8] hover:text-white"
               >
                 <Minus className="h-3 w-3" />
@@ -474,11 +473,11 @@ export function WatchModeView({
               <button
                 type="button"
                 onClick={onZikirResetCurrent}
-                aria-label="Sayacı sıfırla"
+                aria-label={dict.app.reset}
                 className="inline-flex h-6 items-center gap-1 rounded-md bg-[#111D18] px-2 text-[10px] text-[#9DB0A8] hover:text-white"
               >
                 <RotateCcw className="h-3 w-3" />
-                <span>Sıfırla</span>
+                <span>{dict.app.reset}</span>
               </button>
             </div>
           </div>
@@ -486,10 +485,9 @@ export function WatchModeView({
 
         {activeTab === 'ayar' && (
           <div className="w-full max-w-[214px] flex-1 overflow-y-auto px-1 py-1 space-y-2 text-[11px]">
-            {/* Takvim Seçimi */}
             <div className="space-y-1">
               <div className="text-[10px] font-semibold text-[#8EA39B]">
-                Hesaplama Takvimi
+                {dict.watch.calcMethodLabel}
               </div>
               <div className="grid grid-cols-2 gap-1">
                 <button
@@ -501,7 +499,7 @@ export function WatchModeView({
                       : 'bg-[#101C18] text-[#9DB0A8] hover:text-white'
                   }`}
                 >
-                  Diyanet
+                  {dict.watch.methodDiyanet}
                 </button>
                 <button
                   type="button"
@@ -512,20 +510,14 @@ export function WatchModeView({
                       : 'bg-[#101C18] text-[#9DB0A8] hover:text-white'
                   }`}
                 >
-                  Fazilet (Temkin)
+                  {dict.watch.faziletShort}
                 </button>
               </div>
-              {methodId === 'Fazilet' && (
-                <div className="text-[9px] text-[#34D399]">
-                  İmsak -19°, Yatsı -17° ve geleneksel temkinler etkin
-                </div>
-              )}
             </div>
 
-            {/* İkindi Mezhebi */}
             <div className="space-y-1">
               <div className="text-[10px] font-semibold text-[#8EA39B]">
-                İkindi Vakti
+                {dict.watch.asrMethodLabel}
               </div>
               <div className="grid grid-cols-2 gap-1">
                 <button
@@ -537,7 +529,7 @@ export function WatchModeView({
                       : 'bg-[#101C18] text-[#9DB0A8] hover:text-white'
                   }`}
                 >
-                  Standart
+                  {dict.watch.methodStandard}
                 </button>
                 <button
                   type="button"
@@ -548,16 +540,15 @@ export function WatchModeView({
                       : 'bg-[#101C18] text-[#9DB0A8] hover:text-white'
                   }`}
                 >
-                  Hanefi
+                  {dict.watch.asrHanafi}
                 </button>
               </div>
             </div>
 
-            {/* Temkin (± Dakika) Ayarlama */}
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-semibold text-[#8EA39B]">
-                  Temkin Ayarı (± dk)
+                  {dict.watch.temkinTitle}
                 </span>
                 {hasAnyTemkin && (
                   <button
@@ -565,7 +556,7 @@ export function WatchModeView({
                     onClick={resetAllTemkin}
                     className="text-[9px] font-semibold text-[#34D399] hover:underline"
                   >
-                    Sıfırla
+                    {dict.app.reset}
                   </button>
                 )}
               </div>
@@ -573,8 +564,6 @@ export function WatchModeView({
               <div className="space-y-1">
                 {schedule.prayers.map((p) => {
                   const offset = normalizedTemkin[p.key];
-                  const shortLabel =
-                    p.key === 'ikindi' ? 'İkindi' : p.label;
                   return (
                     <div
                       key={p.key}
@@ -582,9 +571,9 @@ export function WatchModeView({
                     >
                       <div className="min-w-0">
                         <span className="text-[10px] font-medium text-[#EDF2F0]">
-                          {shortLabel}
+                          {p.label}
                         </span>
-                        <span className="ml-1.5 font-mono-tabular text-[10px] text-[#34D399]">
+                        <span className="ms-1.5 font-mono-tabular text-[10px] text-[#34D399]">
                           {p.formattedTime}
                         </span>
                       </div>
@@ -592,7 +581,7 @@ export function WatchModeView({
                         <button
                           type="button"
                           onClick={() => adjustTemkin(p.key, -1)}
-                          aria-label={`${shortLabel} temkin azalt`}
+                          aria-label={`${p.label} -1`}
                           className="flex h-5 w-5 items-center justify-center rounded bg-[#13221C] text-[#CBD5E1] hover:bg-[#1B332A]"
                         >
                           <Minus className="h-2.5 w-2.5" />
@@ -602,12 +591,12 @@ export function WatchModeView({
                             offset !== 0 ? 'text-[#34D399]' : 'text-[#8EA39B]'
                           }`}
                         >
-                          {offset > 0 ? `+${offset}` : offset}d
+                          {offset > 0 ? `+${offset}` : offset}
                         </span>
                         <button
                           type="button"
                           onClick={() => adjustTemkin(p.key, 1)}
-                          aria-label={`${shortLabel} temkin artır`}
+                          aria-label={`${p.label} +1`}
                           className="flex h-5 w-5 items-center justify-center rounded bg-[#13221C] text-[#CBD5E1] hover:bg-[#1B332A]"
                         >
                           <Plus className="h-2.5 w-2.5" />
@@ -626,7 +615,7 @@ export function WatchModeView({
                 className="flex w-full items-center justify-center gap-1 rounded-lg border border-[#1E332B] bg-[#0B1511] py-1.5 text-[10px] font-semibold text-[#CBD5E1] hover:border-[#34D399]"
               >
                 <MapPin className="h-3 w-3 text-[#34D399]" />
-                <span className="truncate">Konum: {location.name}</span>
+                <span className="truncate">{location.name}</span>
               </button>
             )}
           </div>
@@ -635,16 +624,16 @@ export function WatchModeView({
 
       {/* Bottom Compact Watch Navigation Bar */}
       <nav
-        aria-label="Saat sekmeleri"
+        aria-label={dict.watch.modalTitle}
         className="relative z-10 flex items-center justify-center gap-1 pb-0.5"
       >
         {(
           [
-            { id: 'vakit', label: 'Vakit', icon: Clock },
-            { id: 'liste', label: 'Liste', icon: List },
-            { id: 'kible', label: 'Kıble', icon: Compass },
-            { id: 'zikir', label: 'Zikir', icon: Sparkles },
-            { id: 'ayar', label: 'Takvim ve Temkin', icon: SlidersHorizontal },
+            { id: 'vakit', label: dict.watch.navPrayers, icon: Clock },
+            { id: 'liste', label: dict.watch.navSchedule, icon: List },
+            { id: 'kible', label: dict.watch.navQibla, icon: Compass },
+            { id: 'zikir', label: dict.watch.navZikir, icon: Sparkles },
+            { id: 'ayar', label: dict.watch.navSettings, icon: SlidersHorizontal },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -675,7 +664,7 @@ export function WatchModeView({
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#060908] px-4 py-6 text-[#EDF2F0]">
+    <div dir={dir} className="min-h-screen w-full flex flex-col items-center justify-center bg-[#060908] px-4 py-6 text-[#EDF2F0]">
       <div className="mb-4 flex flex-wrap items-center justify-center gap-2 text-xs">
         <button
           type="button"
@@ -689,7 +678,7 @@ export function WatchModeView({
           className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#24322D] bg-[#0E1613] px-3 py-1.5 font-medium text-[#CBD5E1] hover:border-[#34D399]"
         >
           <span>
-            {shape === 'round' ? 'Kare Kadran Görünümü' : 'Dairesel Kadran Görünümü'}
+            {shape === 'round' ? dict.watch.dialSquare : dict.watch.dialRound}
           </span>
         </button>
 
@@ -700,7 +689,7 @@ export function WatchModeView({
             className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#10B981] px-3.5 py-1.5 font-medium text-[#05120D] hover:bg-[#34D399]"
           >
             <Maximize2 className="h-3.5 w-3.5" />
-            <span>Tam Görünüme Dön</span>
+            <span>{dict.watch.backToFullApp}</span>
           </button>
         )}
       </div>
@@ -713,7 +702,7 @@ export function WatchModeView({
       </div>
 
       <p className="mt-5 max-w-xs text-center text-[11px] text-[#8EA39B]">
-        Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması · Wear OS ve kompakt saat tarayıcılarında otomatik etkinleşir.
+        {dict.app.name} · {dict.watch.modalSubtitle}
       </p>
     </div>
   );
