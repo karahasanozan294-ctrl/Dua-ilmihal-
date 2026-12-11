@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Award,
   BookOpen,
+  Bot,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -12,6 +14,7 @@ import {
   EyeOff,
   Pause,
   Play,
+  Repeat,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -36,6 +39,7 @@ import {
 import { getAyahAudioUrl, getBesmeleAudioUrl } from '../data/quranCatalog';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getAudioTrackFromDb } from '../utils/quranOfflineDb';
+import { NamazAiPanel } from './NamazAiPanel';
 import { NamazPostureSvg } from './NamazPostureSvg';
 
 type GuideTab = 'simulator' | 'wudu' | 'duas' | 'rules';
@@ -58,6 +62,10 @@ export function NamazOgretici() {
   const [gender, setGender] = useState<GuideGender>('male');
   const [stepIdx, setStepIdx] = useState<number>(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(false);
+  const [loopSteps, setLoopSteps] = useState<boolean>(true);
+  const [autoVoiceOnStep, setAutoVoiceOnStep] = useState<boolean>(false);
+  const [speakTrigger, setSpeakTrigger] = useState<number>(0);
+  const [focusTutorTrigger, setFocusTutorTrigger] = useState<number>(0);
   const [playPace, setPlayPace] = useState<PlayPace>('normal');
   const [showTimeline, setShowTimeline] = useState<boolean>(false);
 
@@ -140,12 +148,15 @@ export function NamazOgretici() {
     setStepIdx(0);
   };
 
-  // Auto-play timer for walkthrough
+  // Auto-play timer for walkthrough (with optional seamless loop)
   useEffect(() => {
     if (!isAutoPlaying || activeTab !== 'simulator') return;
     const timer = window.setInterval(() => {
       setStepIdx((prev) => {
         if (prev >= steps.length - 1) {
+          if (loopSteps) {
+            return 0;
+          }
           setIsAutoPlaying(false);
           return prev;
         }
@@ -153,7 +164,7 @@ export function NamazOgretici() {
       });
     }, PACE_MS[playPace]);
     return () => window.clearInterval(timer);
-  }, [isAutoPlaying, playPace, steps.length, activeTab]);
+  }, [isAutoPlaying, playPace, steps.length, activeTab, loopSteps]);
 
   // Play real Quran audio sequence for Fatiha / Zammi Sure / Ayatul Kursi
   const playQuranAudioSequence = async (itemId: string, spec: AudioSpec) => {
@@ -511,21 +522,33 @@ export function NamazOgretici() {
                   posture={currentStep.posture}
                   gender={gender}
                   qiblaLabel={g.qiblaArrowLabel}
+                  isAutoPlaying={isAutoPlaying}
+                  pace={playPace}
+                  stepKey={currentStep.id}
                 />
-                <div className="mt-2 text-center">
-                  <div className="font-display text-lg sm:text-xl font-semibold text-ink">
-                    {pickLoc(currentStep.title, lang)}
-                  </div>
-                  <div className="mt-1 flex items-center justify-center gap-3 text-xs text-ink-muted">
-                    {renderRulingLabel(currentStep.ruling)}
-                    {currentStep.repeatHint && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>{pickLoc(currentStep.repeatHint, lang)}</span>
-                      </>
-                    )}
-                  </div>
-                </div>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={currentStep.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2 }}
+                    className="mt-2 text-center"
+                  >
+                    <div className="font-display text-lg sm:text-xl font-semibold text-ink">
+                      {pickLoc(currentStep.title, lang)}
+                    </div>
+                    <div className="mt-1 flex items-center justify-center gap-3 text-xs text-ink-muted">
+                      {renderRulingLabel(currentStep.ruling)}
+                      {currentStep.repeatHint && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{pickLoc(currentStep.repeatHint, lang)}</span>
+                        </>
+                      )}
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
               </div>
 
               {/* Bottom Playback Controls */}
@@ -613,6 +636,21 @@ export function NamazOgretici() {
 
                     <button
                       type="button"
+                      onClick={() => setLoopSteps((v) => !v)}
+                      title={g.aiLoopLabel}
+                      aria-pressed={loopSteps}
+                      className={`inline-flex min-h-[38px] items-center gap-1 rounded-xl border px-2.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
+                        loopSteps
+                          ? 'border-accent bg-accent/12 text-accent-text'
+                          : 'border-border-subtle bg-surface-alt text-ink-secondary hover:text-ink'
+                      }`}
+                    >
+                      <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{g.aiLoopLabel}</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => {
                         setIsAutoPlaying(false);
                         setStepIdx(0);
@@ -622,6 +660,32 @@ export function NamazOgretici() {
                       className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-border-subtle bg-surface-alt text-ink-secondary hover:text-ink"
                     >
                       <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Quick AI Assistant Bar Right on the Stage */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface-alt/90 px-3.5 py-2.5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-accent-text">
+                    <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{g.aiCoachTitle}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSpeakTrigger((n) => n + 1)}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-accent/12 px-3 py-1 text-xs font-semibold text-accent-text transition-colors hover:bg-accent hover:text-on-accent whitespace-nowrap"
+                    >
+                      <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{g.aiVoiceBtn}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFocusTutorTrigger((n) => n + 1)}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1 text-xs font-semibold text-ink transition-colors hover:border-accent-text hover:text-accent-text whitespace-nowrap"
+                    >
+                      <Bot className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+                      <span>{g.aiTutorAskBtn}</span>
                     </button>
                   </div>
                 </div>
@@ -774,6 +838,24 @@ export function NamazOgretici() {
               </div>
             </div>
           </div>
+
+          {/* AI Posture Coach, Neural Voice Guide & AI Prayer Teacher Q&A */}
+          <NamazAiPanel
+            prayerName={pickLoc(selectedPrayer.name, lang)}
+            unitLabel={pickLoc(selectedUnit.label, lang)}
+            currentStep={currentStep}
+            gender={gender}
+            actionText={pickLoc(
+              gender === 'male'
+                ? currentStep.actionMale
+                : currentStep.actionFemale,
+              lang
+            )}
+            autoVoiceOnStep={autoVoiceOnStep}
+            onToggleAutoVoice={setAutoVoiceOnStep}
+            speakTrigger={speakTrigger}
+            focusTutorTrigger={focusTutorTrigger}
+          />
 
           {/* Collapsible Full Step Timeline for Quick Jumping */}
           {showTimeline && (
