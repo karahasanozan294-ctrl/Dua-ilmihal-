@@ -97,6 +97,10 @@ export const ur: TranslationDict = mergeBase(en, {
         title: 'ہجری کیلنڈر اور مقدس ایام',
         subtitle: 'ہجری مہینے، مبارک راتیں اور عیدین',
       },
+      namazogretici: {
+        title: 'مکمل رہنمائے نماز',
+        subtitle: 'نماز کا طریقہ، وضو، سورتیں اور احکام',
+      },
       kuran: {
         title: 'قرآن مجید',
         subtitle: 'سنہری مصحف، ترجمہ، تلاوت اور لفظ بہ لفظ رہنما',
@@ -114,6 +118,9 @@ export const ur: TranslationDict = mergeBase(en, {
       darkSwitchToLight: 'روشن ڈیزائن پر جائیں',
       darkSwitchToDark: 'تاریک ڈیزائن پر جائیں',
     },
+  },
+  sections: {
+    namazogretici: 'مکمل رہنمائے نماز',
   },
   prayer: {
     localTime: 'مقامی وقت',
@@ -217,6 +224,10 @@ export const az: TranslationDict = mergeBase(tr, {
         title: 'Hicri Təqvim & Dini Günlər',
         subtitle: 'Hicri aylar, mübarək gecələr və bayramlar',
       },
+      namazogretici: {
+        title: 'Tam Namaz Bələdçisi',
+        subtitle: 'Namaz qaydası, dəstəmaz, surələr və hökmlər',
+      },
       kuran: {
         title: 'Qurani-Kərim',
         subtitle: 'Qızılı Mushaf səhifəsi, tərcümə, səsli dinləmə və ox izləmə',
@@ -232,6 +243,9 @@ export const az: TranslationDict = mergeBase(tr, {
         subtitleSuffix: 'Rəng, şrift və toxuma',
       },
     },
+  },
+  sections: {
+    namazogretici: 'Tam Namaz Bələdçisi',
   },
   prayer: {
     localTime: 'Yerli Vaxt',
@@ -334,6 +348,10 @@ export const bs: TranslationDict = mergeBase(en, {
         title: 'Takvim & Mubarek dani',
         subtitle: 'Hidžretski kalendar, mubarek noći i bajrami',
       },
+      namazogretici: {
+        title: 'Potpuni Vodič za Namaz',
+        subtitle: 'Kako klanjati, abdest, sure i propisi',
+      },
       kuran: {
         title: 'Časni Kur’an',
         subtitle: 'Pozlaćeni Mushaf, prijevod, audio i praćenje riječi',
@@ -349,6 +367,9 @@ export const bs: TranslationDict = mergeBase(en, {
         subtitleSuffix: 'Boje, fontovi i pozadina',
       },
     },
+  },
+  sections: {
+    namazogretici: 'Potpuni Vodič za Namaz',
   },
   prayer: {
     localTime: 'Lokalno vrijeme',
@@ -451,6 +472,10 @@ export const uz: TranslationDict = mergeBase(tr, {
         title: 'Hijriy Taqvim & Muborak Kunlar',
         subtitle: 'Hijriy oylar, muborak kechalar va hayitlar',
       },
+      namazogretici: {
+        title: 'To‘liq Namoz Qo‘llanmasi',
+        subtitle: 'Namoz o‘qish tartibi, tahorat, suralar va qoidalar',
+      },
       kuran: {
         title: 'Qur’oni Karim',
         subtitle: 'Zarhal Mushaf sahifasi, tarjima, audio va so‘z ko‘rsatkichi',
@@ -466,6 +491,9 @@ export const uz: TranslationDict = mergeBase(tr, {
         subtitleSuffix: 'Ranglar, shrift va fon',
       },
     },
+  },
+  sections: {
+    namazogretici: 'To‘liq Namoz Qo‘llanmasi',
   },
   prayer: {
     localTime: 'Mahalliy vaqt',

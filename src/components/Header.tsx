@@ -12,6 +12,7 @@ import {
   Compass,
   FileText,
   Globe,
+  GraduationCap,
   HandHeart,
   LayoutGrid,
   MapPin,
@@ -36,7 +37,8 @@ export type AppSection =
   | 'takvim'
   | 'bildirimler'
   | 'zikirmatik'
-  | 'imsakiye';
+  | 'imsakiye'
+  | 'namazogretici';
 
 export type LibrarySubView =
   | 'mushaf'
@@ -74,6 +76,7 @@ export const SECTION_TITLES: Record<AppSection, string> = {
   bildirimler: 'Bildirimler & Ezan Uyarıları',
   zikirmatik: 'Zikirmatik',
   imsakiye: '30 Günlük İmsakiye',
+  namazogretici: 'Tam Kapsamlı Namaz Öğretici',
 };
 
 const QUICK_LANG_CODES: AppLanguage[] = ['tr', 'en', 'ar', 'ru'];
@@ -424,6 +427,13 @@ export function Header({
                     subtitle={nav.takvim.subtitle}
                     isActive={activeSection === 'takvim'}
                     onClick={() => navigateToSection('takvim')}
+                  />
+                  <MenuRowButton
+                    icon={GraduationCap}
+                    title={nav.namazogretici.title}
+                    subtitle={nav.namazogretici.subtitle}
+                    isActive={activeSection === 'namazogretici'}
+                    onClick={() => navigateToSection('namazogretici')}
                   />
                 </div>
               </div>

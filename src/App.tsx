@@ -12,6 +12,7 @@ import { IslamicDaysCalendar } from './components/IslamicDaysCalendar';
 import { KerahatTimesCard } from './components/KerahatTimesCard';
 import { LocationModal } from './components/LocationModal';
 import { MonthlySchedule } from './components/MonthlySchedule';
+import { NamazOgretici } from './components/NamazOgretici';
 import { NotificationManager } from './components/NotificationManager';
 import { PrayerOverview } from './components/PrayerOverview';
 import {
@@ -1351,6 +1352,8 @@ export default function App() {
             onOpenWatchModal={() => setIsWatchModalOpen(true)}
           />
         )}
+
+        {activeSection === 'namazogretici' && <NamazOgretici />}
       </main>
 
       {/* Clean Quiet Footer */}

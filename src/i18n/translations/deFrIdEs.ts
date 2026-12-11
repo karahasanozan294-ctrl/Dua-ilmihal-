@@ -96,6 +96,10 @@ export const de: TranslationDict = mergeLang({
         title: 'Islamischer Kalender',
         subtitle: 'Hijri-Monate, gesegnete Nächte & Festtage',
       },
+      namazogretici: {
+        title: 'Vollständiger Gebetsführer',
+        subtitle: 'Wie man betet, Wudu, Suren & Fiqa-Regeln',
+      },
       kuran: {
         title: 'Heiliger Koran',
         subtitle: 'Vergoldeter Mushaf, Übersetzung, Audio & Wortverfolgung',
@@ -144,6 +148,7 @@ export const de: TranslationDict = mergeLang({
     bildirimler: 'Benachrichtigungen',
     zikirmatik: 'Tasbih & Dhikr',
     imsakiye: '30-Tage-Plan',
+    namazogretici: 'Vollständiger Gebetsführer',
   },
   libraryTabs: {
     mushaf: 'Heiliger Koran',
@@ -310,6 +315,10 @@ export const fr: TranslationDict = mergeLang({
         title: 'Calendrier Hégirien',
         subtitle: 'Mois hégiriens, nuits bénies & fêtes',
       },
+      namazogretici: {
+        title: 'Guide Complet de la Prière',
+        subtitle: 'Comment prier, ablutions, sourates & règles',
+      },
       kuran: {
         title: 'Saint Coran',
         subtitle: 'Mushaf doré, traduction, audio & suivi mot à mot',
@@ -358,6 +367,7 @@ export const fr: TranslationDict = mergeLang({
     bildirimler: 'Notifications',
     zikirmatik: 'Tasbih & Dhikr',
     imsakiye: 'Calendrier 30 jours',
+    namazogretici: 'Guide Complet de la Prière',
   },
   prayer: {
     localTime: 'Heure locale',
@@ -470,6 +480,10 @@ export const idLang: TranslationDict = mergeLang({
         title: 'Kalender Hijriah & Hari Besar',
         subtitle: 'Bulan Hijriah, malam mulia & hari raya',
       },
+      namazogretici: {
+        title: 'Panduan Lengkap Sholat',
+        subtitle: 'Tata cara sholat, wudhu, surah & fiqih',
+      },
       kuran: {
         title: 'Al-Qur’an Al-Karim',
         subtitle: 'Mushaf berhias emas, terjemahan, audio & penanda kata',
@@ -485,6 +499,9 @@ export const idLang: TranslationDict = mergeLang({
         subtitleSuffix: 'Warna, huruf & pola',
       },
     },
+  },
+  sections: {
+    namazogretici: 'Panduan Lengkap Sholat',
   },
   prayer: {
     localTime: 'Waktu Lokal',
@@ -587,6 +604,10 @@ export const es: TranslationDict = mergeLang({
         title: 'Calendario Hégira y festividades',
         subtitle: 'Meses hégira, noches benditas y días de Eid',
       },
+      namazogretici: {
+        title: 'Guía Completa de Oración',
+        subtitle: 'Cómo rezar, ablución, suras y reglas',
+      },
       kuran: {
         title: 'Sagrado Corán',
         subtitle: 'Mushaf dorado, traducción, audio y seguimiento por palabra',
@@ -602,6 +623,9 @@ export const es: TranslationDict = mergeLang({
         subtitleSuffix: 'Colores, fuentes y textura',
       },
     },
+  },
+  sections: {
+    namazogretici: 'Guía Completa de Oración',
   },
   prayer: {
     localTime: 'Hora local',
