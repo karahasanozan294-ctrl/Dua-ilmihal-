@@ -19,6 +19,13 @@ import {
   RULING_LABELS,
 } from '../data/namazGuideData';
 import { useLanguage } from '../i18n/LanguageContext';
+import { pickMaleSpeechVoice } from '../utils/elifbaAudio';
+import {
+  getSharedPrayerAudio,
+  registerAudioStopCallback,
+  stopSharedPrayerAudio,
+  unlockSharedPrayerAudio,
+} from '../utils/unlockedAudio';
 
 type LearnerLevel = 'beginner' | 'intermediate' | 'children';
 
@@ -54,6 +61,8 @@ interface NamazAiPanelProps {
   onToggleAutoVoice: (val: boolean) => void;
   speakTrigger?: number;
   focusTutorTrigger?: number;
+  onVoiceStatusChange?: (active: boolean) => void;
+  onStepVoiceEnded?: () => void;
 }
 
 export function NamazAiPanel({
@@ -66,6 +75,8 @@ export function NamazAiPanel({
   onToggleAutoVoice,
   speakTrigger = 0,
   focusTutorTrigger = 0,
+  onVoiceStatusChange,
+  onStepVoiceEnded,
 }: NamazAiPanelProps) {
   const { lang, dict } = useLanguage();
   const g = dict.namazGuide;
@@ -89,7 +100,7 @@ export function NamazAiPanel({
   const [ttsLoadingId, setTtsLoadingId] = useState<string | null>(null);
   const [ttsPlayingId, setTtsPlayingId] = useState<string | null>(null);
   const [ttsError, setTtsError] = useState<string | null>(null);
-  const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
+  const ttsReqIdRef = useRef<number>(0);
   const tutorInputRef = useRef<HTMLInputElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
@@ -112,13 +123,11 @@ export function NamazAiPanel({
   }, [coachKey]);
 
   const stopTts = () => {
-    if (ttsAudioRef.current) {
-      ttsAudioRef.current.pause();
-      ttsAudioRef.current.onended = null;
-      ttsAudioRef.current.onerror = null;
-      ttsAudioRef.current = null;
-    }
+    ttsReqIdRef.current += 1;
+    stopSharedPrayerAudio();
+    setTtsLoadingId(null);
     setTtsPlayingId(null);
+    onVoiceStatusChange?.(false);
   };
 
   useEffect(() => {
@@ -127,24 +136,93 @@ export function NamazAiPanel({
       ttsCacheRef.current.forEach((url) => URL.revokeObjectURL(url));
       ttsCacheRef.current.clear();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const speakWithGeminiTts = async (speakId: string, textToSpeak: string) => {
+  const speakWithBrowserFallback = (
+    speakId: string,
+    text: string,
+    myReqId: number,
+    isStepNarration: boolean
+  ): boolean => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      return false;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const targetLang =
+        lang === 'ar'
+          ? 'ar-SA'
+          : lang === 'ru'
+            ? 'ru-RU'
+            : lang === 'en'
+              ? 'en-US'
+              : 'tr-TR';
+      const langPrefix = targetLang.slice(0, 2);
+      const voices = window.speechSynthesis.getVoices();
+      const pick = pickMaleSpeechVoice(voices, langPrefix);
+      if (!pick.isExplicitMale || !pick.voice) {
+        return false;
+      }
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = pick.voice.lang;
+      utter.voice = pick.voice;
+      utter.rate = 0.94;
+      utter.pitch = 0.94;
+      setTtsLoadingId(null);
+      setTtsPlayingId(speakId);
+      onVoiceStatusChange?.(true);
+      utter.onend = () => {
+        if (ttsReqIdRef.current !== myReqId) return;
+        setTtsPlayingId(null);
+        onVoiceStatusChange?.(false);
+        if (isStepNarration) {
+          onStepVoiceEnded?.();
+        }
+      };
+      utter.onerror = () => {
+        if (ttsReqIdRef.current !== myReqId) return;
+        setTtsPlayingId(null);
+        onVoiceStatusChange?.(false);
+      };
+      window.speechSynthesis.speak(utter);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const speakWithGeminiTts = async (
+    speakId: string,
+    textToSpeak: string,
+    isStepNarration = false
+  ) => {
     if (ttsPlayingId === speakId) {
       stopTts();
       return;
     }
 
-    stopTts();
+    unlockSharedPrayerAudio();
+    const myReqId = ttsReqIdRef.current + 1;
+    ttsReqIdRef.current = myReqId;
+    stopSharedPrayerAudio();
+    registerAudioStopCallback(() => {
+      setTtsLoadingId(null);
+      setTtsPlayingId(null);
+      onVoiceStatusChange?.(false);
+    });
     setTtsError(null);
+
     const trimmed = textToSpeak.trim();
     if (!trimmed) return;
 
-    const cacheKey = `${lang}:${gender}:${trimmed}`;
+    const cacheKey = `${lang}:fenrir:${trimmed}`;
     let audioUrl = ttsCacheRef.current.get(cacheKey);
 
     if (!audioUrl) {
       setTtsLoadingId(speakId);
+      onVoiceStatusChange?.(true);
       try {
         const res = await fetch('/api/namaz-ai/tts', {
           method: 'POST',
@@ -152,17 +230,23 @@ export function NamazAiPanel({
           body: JSON.stringify({
             text: trimmed,
             lang,
-            voiceName: gender === 'female' ? 'Kore' : 'Charon',
+            voiceName: 'Fenrir',
           }),
         });
+        if (ttsReqIdRef.current !== myReqId) return;
+
         const data = (await res.json()) as {
           audioBase64?: string;
           mimeType?: string;
           error?: string;
         };
         if (!res.ok || !data.audioBase64) {
+          if (speakWithBrowserFallback(speakId, trimmed, myReqId, isStepNarration)) {
+            return;
+          }
           setTtsError(data.error || 'Voice generation failed.');
           setTtsLoadingId(null);
+          onVoiceStatusChange?.(false);
           return;
         }
 
@@ -175,28 +259,48 @@ export function NamazAiPanel({
         audioUrl = URL.createObjectURL(blob);
         ttsCacheRef.current.set(cacheKey, audioUrl);
       } catch {
+        if (ttsReqIdRef.current !== myReqId) return;
+        if (speakWithBrowserFallback(speakId, trimmed, myReqId, isStepNarration)) {
+          return;
+        }
         setTtsError('Could not connect to AI voice service.');
         setTtsLoadingId(null);
+        onVoiceStatusChange?.(false);
         return;
       }
       setTtsLoadingId(null);
     }
 
-    const audio = new Audio(audioUrl);
-    ttsAudioRef.current = audio;
+    if (ttsReqIdRef.current !== myReqId) return;
+
+    const audio = getSharedPrayerAudio();
+    audio.src = audioUrl;
+    audio.volume = 1;
     setTtsPlayingId(speakId);
+    onVoiceStatusChange?.(true);
+
     audio.onended = () => {
+      if (ttsReqIdRef.current !== myReqId) return;
       setTtsPlayingId(null);
-      ttsAudioRef.current = null;
+      onVoiceStatusChange?.(false);
+      if (isStepNarration) {
+        onStepVoiceEnded?.();
+      }
     };
     audio.onerror = () => {
+      if (ttsReqIdRef.current !== myReqId) return;
+      setTtsError('Audio playback could not start on this device.');
       setTtsPlayingId(null);
-      ttsAudioRef.current = null;
+      onVoiceStatusChange?.(false);
     };
+
     try {
       await audio.play();
     } catch {
+      if (ttsReqIdRef.current !== myReqId) return;
+      setTtsError('Tap "AI Sesli Anlatım" again to allow audio playback.');
       setTtsPlayingId(null);
+      onVoiceStatusChange?.(false);
     }
   };
 
@@ -207,7 +311,7 @@ export function NamazAiPanel({
     const script =
       coachCacheRef.current.get(coachKey)?.spokenScript ||
       `${stepTitle}. ${actionText}`;
-    void speakWithGeminiTts(`step-${currentStep.id}`, script);
+    void speakWithGeminiTts(`step-${currentStep.id}`, script, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [speakTrigger]);
 
@@ -225,7 +329,7 @@ export function NamazAiPanel({
     const script =
       coachCacheRef.current.get(coachKey)?.spokenScript ||
       `${stepTitle}. ${actionText}`;
-    void speakWithGeminiTts(`step-${currentStep.id}`, script);
+    void speakWithGeminiTts(`step-${currentStep.id}`, script, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentStep.id, autoVoiceOnStep]);
 

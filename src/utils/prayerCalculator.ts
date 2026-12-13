@@ -562,7 +562,7 @@ export function calculateDailySchedule(
     asrDate =
       madhabId === 'Hanafi'
         ? asrSaniDate
-        : ceilMin(prayerTimes.asr, 10);
+        : roundMin(prayerTimes.asr, 10);
     maghribDate = roundMin(prayerTimes.maghrib, 9);
     ishaDate = ceilMin(prayerTimes.isha, 10);
   }
@@ -819,16 +819,17 @@ export function getNextPrayerStatus(
   temkinOffsets?: Partial<TemkinOffsets>,
   lang: AppLanguage = 'tr'
 ): NextPrayerStatus {
+  const nowSecAligned = new Date(Math.floor(now.getTime() / 1000) * 1000);
   const todaySchedule = calculateDailySchedule(
     location,
-    now,
+    nowSecAligned,
     methodId,
     madhabId,
     temkinOffsets,
     lang
   );
   const prayers = todaySchedule.prayers;
-  const nowMs = now.getTime();
+  const nowMs = nowSecAligned.getTime();
 
   const nextIdx = prayers.findIndex((p) => p.date.getTime() > nowMs);
 

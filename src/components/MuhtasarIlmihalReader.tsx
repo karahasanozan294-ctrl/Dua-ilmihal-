@@ -215,7 +215,14 @@ export function MuhtasarIlmihalReader() {
       </div>
 
       {viewMode === 'pdf' ? (
-        <PdfBookReader mode="embedded" embeddedBook={BUILTIN_PDF_BOOKS[0]} />
+        <PdfBookReader
+          mode="embedded"
+          embeddedBook={
+            BUILTIN_PDF_BOOKS.find(
+              (b) => b.id === 'fazilet-muhtasar-ilmihal-pdf'
+            ) ?? BUILTIN_PDF_BOOKS[0]
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Navigation */}

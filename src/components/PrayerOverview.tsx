@@ -1,9 +1,14 @@
+import { useState } from 'react';
 import {
   AlertTriangle,
   Compass,
   MapPin,
+  Minus,
   Moon,
   Palette,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
   Sun,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -12,6 +17,8 @@ import {
   DailyPrayerSchedule,
   LocationInfo,
   MadhabId,
+  PrayerKey,
+  TemkinOffsets,
 } from '../types/prayer';
 import {
   formatFullClockInZone,
@@ -29,6 +36,8 @@ interface PrayerOverviewProps {
   onChangeMethod: (method: CalculationMethodId) => void;
   madhabId: MadhabId;
   onChangeMadhab: (madhab: MadhabId) => void;
+  temkinOffsets?: TemkinOffsets;
+  onChangeTemkinOffsets?: (next: TemkinOffsets) => void;
   isDark: boolean;
   onToggleTheme: () => void;
   designThemeName: string;
@@ -47,6 +56,8 @@ export function PrayerOverview({
   onChangeMethod,
   madhabId,
   onChangeMadhab,
+  temkinOffsets,
+  onChangeTemkinOffsets,
   isDark,
   onToggleTheme,
   designThemeName,
@@ -56,9 +67,33 @@ export function PrayerOverview({
   onOpenLocationModal,
 }: PrayerOverviewProps) {
   const { lang, bcp47, dict, t } = useLanguage();
+  const [showTemkinPanel, setShowTemkinPanel] = useState(false);
   const methods = getCalculationMethods(lang);
   const localClock = formatFullClockInZone(now, location.timezone);
   const kerahatStatus = getActiveKerahatStatus(schedule, now);
+
+  const hasCustomTemkin = Boolean(
+    temkinOffsets &&
+      (Object.values(temkinOffsets) as number[]).some((v) => v !== 0)
+  );
+
+  const adjustTemkin = (key: PrayerKey, delta: number) => {
+    if (!temkinOffsets || !onChangeTemkinOffsets) return;
+    const nextVal = Math.max(-30, Math.min(30, (temkinOffsets[key] ?? 0) + delta));
+    onChangeTemkinOffsets({ ...temkinOffsets, [key]: nextVal });
+  };
+
+  const resetTemkin = () => {
+    if (!onChangeTemkinOffsets) return;
+    onChangeTemkinOffsets({
+      imsak: 0,
+      gunes: 0,
+      ogle: 0,
+      ikindi: 0,
+      aksam: 0,
+      yatsi: 0,
+    });
+  };
 
   const fajrLabel = schedule.prayers[0]?.label ?? 'Imsak';
   const dhuhrLabel = schedule.prayers[2]?.label ?? 'Dhuhr';
@@ -387,6 +422,22 @@ export function PrayerOverview({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {temkinOffsets && onChangeTemkinOffsets && (
+              <button
+                type="button"
+                onClick={() => setShowTemkinPanel((v) => !v)}
+                aria-expanded={showTemkinPanel}
+                className={`theme-btn inline-flex min-h-[40px] items-center gap-2 border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                  showTemkinPanel || hasCustomTemkin
+                    ? 'border-accent bg-accent/12 text-accent-text'
+                    : 'border-border-strong bg-surface-alt text-ink hover:border-accent-text hover:text-accent-text'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{dict.watch.temkinTitle}</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onOpenDesignStudio}
@@ -435,6 +486,75 @@ export function PrayerOverview({
             </button>
           </div>
         </div>
+
+        {showTemkinPanel && temkinOffsets && onChangeTemkinOffsets && (
+          <div className="mt-4 rounded-xl border border-border-subtle bg-surface-alt p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-semibold text-ink">
+                {dict.watch.temkinTitle}
+              </div>
+              {hasCustomTemkin && (
+                <button
+                  type="button"
+                  onClick={resetTemkin}
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-xs font-medium text-ink-secondary hover:text-ink"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{dict.app.reset}</span>
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              {schedule.prayers.map((p) => {
+                const offset = temkinOffsets[p.key] ?? 0;
+                return (
+                  <div
+                    key={p.key}
+                    className="flex flex-col justify-between gap-2 rounded-lg border border-border-subtle bg-surface px-3 py-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-1 text-xs">
+                      <span className="font-medium text-ink truncate">
+                        {p.label.split('/')[0].trim()}
+                      </span>
+                      <span
+                        dir="ltr"
+                        className={`font-mono-tabular font-semibold ${
+                          offset !== 0 ? 'text-accent-text' : 'text-ink-muted'
+                        }`}
+                      >
+                        {offset > 0 ? `+${offset}` : offset} dk
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => adjustTemkin(p.key, -1)}
+                        aria-label={`${p.label} -1`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-strong bg-surface-alt text-ink hover:border-accent-text"
+                      >
+                        <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <span
+                        dir="ltr"
+                        className="font-mono-tabular text-xs font-semibold text-ink"
+                      >
+                        {p.formattedTime}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => adjustTemkin(p.key, 1)}
+                        aria-label={`${p.label} +1`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-strong bg-surface-alt text-ink hover:border-accent-text"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <p className="mt-3 text-xs text-ink-muted">
           {dict.prayer.activeCalculation}:{' '}

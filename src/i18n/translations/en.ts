@@ -64,9 +64,17 @@ export const en: TranslationDict = {
         title: 'Prayer Guide (How to Pray)',
         subtitle: 'Step-by-step 5 daily prayers, Wudu, Surahs, Duas & Fiqh',
       },
+      kuranogren: {
+        title: 'Learn Quran & Elif-Ba Juz',
+        subtitle: 'Voice-enabled Elif-Ba letters/vowels, transliteration & Tajwid studio',
+      },
       kuran: {
         title: 'Holy Quran',
-        subtitle: 'Gilded Mushaf page, translation, audio and word arrow',
+        subtitle: 'Gilded Mushaf page, tap-to-recite audio, transliteration & word tracking',
+      },
+      elifba: {
+        title: 'Voice Elif-Ba & Letters',
+        subtitle: 'Tap-to-pronounce Elif-Ba & Süleyman Hilmi Tunahan book',
       },
       tefsir: {
         title: 'Hak Dini Quran Tafsir',
@@ -115,9 +123,11 @@ export const en: TranslationDict = {
     zikirmatik: 'Tasbih & Dhikr Counter',
     imsakiye: '30-Day Prayer Timetable',
     namazogretici: 'Complete Prayer Guide',
+    kuranogren: 'Learn Quran & Elif-Ba Juz',
   },
   libraryTabs: {
     mushaf: 'Holy Quran',
+    elifba: 'Quran Letters & Vowels (Elif-Ba)',
     tefsir: 'Hak Dini Tafsir',
     riyaz: 'Riyad al-Salihin',
     ramuz: 'Ramuz al-Ahadith',
@@ -577,6 +587,10 @@ export const en: TranslationDict = {
     errNoInternetOfflineMissing: 'You are offline and this surah has not been downloaded yet. Tap "Download Surah" while online to listen offline.',
     errOfflineFileFailed: 'Downloaded audio file could not be played. Try re-downloading this surah.',
     errOnlineAudioFailed: 'Could not load audio stream. Download the surah for reliable offline listening.',
+    tapToReciteToggle: 'Tap Ayah to Recite',
+    tapAyahToListenHint: 'Tap ayah to listen',
+    translitLabel: 'Pronunciation',
+    openLearningBtn: 'Learn Quran & Elif-Ba',
   },
   hijriSummary: {
     sectionAria: 'Hijri Date and Upcoming Sacred Days',

@@ -21,6 +21,7 @@ import {
   Palette,
   ScrollText,
   Search,
+  Sparkles,
   Sun,
   Watch,
   X,
@@ -38,10 +39,12 @@ export type AppSection =
   | 'bildirimler'
   | 'zikirmatik'
   | 'imsakiye'
-  | 'namazogretici';
+  | 'namazogretici'
+  | 'kuranogren';
 
 export type LibrarySubView =
   | 'mushaf'
+  | 'elifba'
   | 'tefsir'
   | 'riyaz'
   | 'ramuz'
@@ -77,6 +80,7 @@ export const SECTION_TITLES: Record<AppSection, string> = {
   zikirmatik: 'Zikirmatik',
   imsakiye: '30 Günlük İmsakiye',
   namazogretici: 'Tam Kapsamlı Namaz Öğretici',
+  kuranogren: 'Kur’an Öğrenme & Elif-Bâ Cüzü',
 };
 
 const QUICK_LANG_CODES: AppLanguage[] = ['tr', 'en', 'ar', 'ru'];
@@ -445,6 +449,13 @@ export function Header({
                 </div>
                 <div className="overflow-hidden theme-card rounded-2xl border border-border-subtle bg-surface divide-y divide-divider ">
                   <MenuRowButton
+                    icon={Sparkles}
+                    title={nav.kuranogren.title}
+                    subtitle={nav.kuranogren.subtitle}
+                    isActive={activeSection === 'kuranogren'}
+                    onClick={() => navigateToSection('kuranogren')}
+                  />
+                  <MenuRowButton
                     icon={BookOpen}
                     title={nav.kuran.title}
                     subtitle={nav.kuran.subtitle}
@@ -453,6 +464,16 @@ export function Header({
                       activeLibrarySubView === 'mushaf'
                     }
                     onClick={() => navigateToLibrary('mushaf')}
+                  />
+                  <MenuRowButton
+                    icon={BookOpen}
+                    title={nav.elifba.title}
+                    subtitle={nav.elifba.subtitle}
+                    isActive={
+                      activeSection === 'kuran' &&
+                      activeLibrarySubView === 'elifba'
+                    }
+                    onClick={() => navigateToLibrary('elifba')}
                   />
                   <MenuRowButton
                     icon={BookMarked}

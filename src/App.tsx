@@ -23,6 +23,10 @@ import {
 } from './components/PrayerWidgetCard';
 import { QiblaCompass } from './components/QiblaCompass';
 import { EsmaulHusnaReader } from './components/EsmaulHusnaReader';
+import {
+  KuranOgrenmeStudio,
+  LearningStudioTab,
+} from './components/KuranOgrenmeStudio';
 import { QuranReader } from './components/QuranReader';
 import { HakDiniTefsirReader } from './components/HakDiniTefsirReader';
 import { MuhtasarIlmihalReader } from './components/MuhtasarIlmihalReader';
@@ -37,6 +41,7 @@ import { WidgetModal } from './components/WidgetModal';
 import { Zikirmatik } from './components/Zikirmatik';
 import { TURKEY_PROVINCES } from './data/cities';
 import { getHijriParts } from './data/islamicCalendar';
+import { BUILTIN_PDF_BOOKS } from './data/pdfBooksData';
 import {
   applyDesignToDocument,
   DEFAULT_DESIGN_PREFS,
@@ -202,6 +207,11 @@ export default function App() {
   const [tefsirInitialSurah, setTefsirInitialSurah] = useState<
     number | undefined
   >(undefined);
+  const [quranInitialSurah, setQuranInitialSurah] = useState<
+    number | undefined
+  >(undefined);
+  const [learningInitialTab, setLearningInitialTab] =
+    useState<LearningStudioTab>('elifba');
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isDesignStudioOpen, setIsDesignStudioOpen] = useState(false);
   const [isWidgetModalOpen, setIsWidgetModalOpen] = useState(false);
@@ -1109,6 +1119,8 @@ export default function App() {
               onChangeMethod={setMethodId}
               madhabId={madhabId}
               onChangeMadhab={setMadhabId}
+              temkinOffsets={temkinOffsets}
+              onChangeTemkinOffsets={setTemkinOffsets}
               isDark={isDark}
               onToggleTheme={handleToggleLightDark}
               designThemeName={activeDesignTheme.name}
@@ -1201,6 +1213,19 @@ export default function App() {
                   }`}
                 >
                   {dict.libraryTabs.mushaf}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={librarySubView === 'elifba'}
+                  onClick={() => setLibrarySubView('elifba')}
+                  className={`min-h-[40px] rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    librarySubView === 'elifba'
+                      ? 'bg-surface-elevated text-ink shadow-xs '
+                      : 'text-ink-secondary hover:text-ink '
+                  }`}
+                >
+                  {dict.libraryTabs.elifba}
                 </button>
                 <button
                   type="button"
@@ -1298,11 +1323,56 @@ export default function App() {
 
             {librarySubView === 'mushaf' && (
               <QuranReader
+                initialSurah={quranInitialSurah}
                 onOpenTefsir={(surahNum) => {
                   setTefsirInitialSurah(surahNum);
                   setLibrarySubView('tefsir');
                 }}
+                onOpenLearningStudio={() => {
+                  setLearningInitialTab('kuran');
+                  setActiveSection('kuranogren');
+                }}
               />
+            )}
+
+            {librarySubView === 'elifba' && (
+              <div className="space-y-6">
+                <KuranOgrenmeStudio
+                  initialTab="elifba"
+                  onOpenOriginalPdf={() => setLibrarySubView('pdf')}
+                  onOpenFullMushaf={(surahNum) => {
+                    setQuranInitialSurah(surahNum);
+                    setLibrarySubView('mushaf');
+                  }}
+                />
+                <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-medium text-accent-text">
+                        Süleyman Hilmi Tunahan
+                      </div>
+                      <h3 className="font-display text-xl font-semibold text-ink">
+                        Kur’ân Harf ve Harekeleri (Yerleşik Klasik Elif-Bâ Kitabı)
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLibrarySubView('pdf')}
+                      className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-border-strong bg-surface-alt px-4 py-2 text-xs font-medium text-ink hover:border-accent-text hover:text-accent-text transition-colors whitespace-nowrap shrink-0"
+                    >
+                      {dict.libraryTabs.pdf}
+                    </button>
+                  </div>
+                  <PdfBookReader
+                    mode="embedded"
+                    embeddedBook={
+                      BUILTIN_PDF_BOOKS.find(
+                        (b) => b.id === 'kuran-harf-ve-harekeleri-elifba'
+                      ) ?? BUILTIN_PDF_BOOKS[0]
+                    }
+                  />
+                </div>
+              </div>
             )}
 
             {librarySubView === 'tefsir' && (
@@ -1354,6 +1424,21 @@ export default function App() {
         )}
 
         {activeSection === 'namazogretici' && <NamazOgretici />}
+
+        {activeSection === 'kuranogren' && (
+          <KuranOgrenmeStudio
+            initialTab={learningInitialTab}
+            onOpenOriginalPdf={() => {
+              setLibrarySubView('pdf');
+              setActiveSection('kuran');
+            }}
+            onOpenFullMushaf={(surahNum) => {
+              setQuranInitialSurah(surahNum);
+              setLibrarySubView('mushaf');
+              setActiveSection('kuran');
+            }}
+          />
+        )}
       </main>
 
       {/* Clean Quiet Footer */}

@@ -67,6 +67,20 @@ export default defineConfig(() => {
               },
             },
             {
+              urlPattern: /\.pdf$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'mihrab-pdf-books',
+                expiration: {
+                  maxEntries: 12,
+                  maxAgeSeconds: 60 * 60 * 24 * 90,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
               options: {

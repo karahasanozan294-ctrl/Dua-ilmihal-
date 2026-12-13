@@ -62,9 +62,17 @@ export const tr = {
         title: 'Namaz Öğretici (Nasıl Kılınır?)',
         subtitle: 'Adım adım 5 vakit, abdest, sureler, dualar ve fıkıh kuralları',
       },
+      kuranogren: {
+        title: 'Kur’an Öğrenme & Elif-Bâ Cüzü',
+        subtitle: 'Sesli Elif-Bâ harf/hareke dersleri, Türkçe okunuş ve tecvid atölyesi',
+      },
       kuran: {
         title: 'Kur’an-ı Kerim',
-        subtitle: 'Mushaf sayfası, meal, sesli dinleme ve ok takibi',
+        subtitle: 'Mushaf sayfası, sesli okuma, Türkçe okunuş ve kelime takibi',
+      },
+      elifba: {
+        title: 'Sesli Elif-Bâ & Harfler',
+        subtitle: 'Dokununca sesli okuyan Elif-Bâ ve Süleyman Hilmi Tunahan kitabı',
       },
       tefsir: {
         title: 'Hak Dini Kur’an Dili (Tefsir)',
@@ -113,9 +121,11 @@ export const tr = {
     zikirmatik: 'Zikirmatik',
     imsakiye: '30 Günlük İmsakiye',
     namazogretici: 'Tam Kapsamlı Namaz Öğretici',
+    kuranogren: 'Kur’an Öğrenme & Elif-Bâ Cüzü',
   },
   libraryTabs: {
     mushaf: 'Kur’an-ı Kerim',
+    elifba: 'Kur’ân Harf ve Harekeleri (Elif-Bâ)',
     tefsir: 'Hak Dini Kur’an Dili (Tefsir)',
     riyaz: 'Riyâzu’s-Sâlihîn',
     ramuz: 'Râmûzü’l-Ehâdîs',
@@ -575,6 +585,10 @@ export const tr = {
     errNoInternetOfflineMissing: 'İnternet bağlantısı yok ve bu sure cihazınıza indirilmemiş. "Bu Sureyi İndir" butonuna basarak internetsiz dinleyebilirsiniz.',
     errOfflineFileFailed: 'İndirilen ses dosyası oynatılamadı. Sureyi yeniden indirebilirsiniz.',
     errOnlineAudioFailed: 'Ses dosyası yüklenemedi. İnternet bağlantınız yoksa sureyi cihazınıza indirip çevrimdışı dinleyebilirsiniz.',
+    tapToReciteToggle: 'Ayete Dokununca Sesli Oku',
+    tapAyahToListenHint: 'Sesli dinlemek için ayete dokunun',
+    translitLabel: 'Türkçe Okunuş',
+    openLearningBtn: 'Kur’an Öğren & Elif-Bâ',
   },
   hijriSummary: {
     sectionAria: 'Hicri Tarih ve Yaklaşan Dini Günler',

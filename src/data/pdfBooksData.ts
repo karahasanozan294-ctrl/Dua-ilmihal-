@@ -16,6 +16,24 @@ export interface BuiltInPdfBook {
 
 export const BUILTIN_PDF_BOOKS: BuiltInPdfBook[] = [
   {
+    id: 'kuran-harf-ve-harekeleri-elifba',
+    title: 'Kur’ân Harf ve Harekeleri (Elif-Bâ)',
+    authorOrPublisher: 'Süleyman Hilmi Tunahan',
+    subtitle: 'Kur’ân-ı Kerîm’i En Kısa Zamanda Okumayı Öğreten Tertip ve Usul',
+    url: '/assets/aistudio/78805239-elif-ba_9ae779c8.pdf',
+    pageCount: 7,
+    sizeLabel: '1.3 MB',
+    chapters: [
+      { label: 'Kapak — Kur’ân Harf ve Harekeleri', page: 1 },
+      { label: 'Rabbi Yessir ve Harfler (Elif – Fe)', page: 2 },
+      { label: 'Harekeler, Cezm, Şedde ve Med Harfleri', page: 3 },
+      { label: 'Harfler (Kaf – Ye), Sübhâneke ve Fâtiha', page: 4 },
+      { label: 'Birleşik Kelimeler, Kevser, İhlâs ve Tahiyyât', page: 5 },
+      { label: 'Salli–Bârik, Rabbenâ, Kunut ve Âyetü’l-Kürsî', page: 6 },
+      { label: 'Kelime-i Tevhid, Âmentü ve Zâtî/Sübûtî Sıfatlar', page: 7 },
+    ],
+  },
+  {
     id: 'fazilet-muhtasar-ilmihal-pdf',
     title: 'Resimli Muhtasar İlmihal (Orijinal Baskı)',
     authorOrPublisher: 'Fazilet Neşriyat',

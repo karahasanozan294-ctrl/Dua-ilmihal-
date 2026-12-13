@@ -21,6 +21,7 @@ import {
   Square,
   User,
   Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   AudioSpec,
@@ -39,6 +40,12 @@ import {
 import { getAyahAudioUrl, getBesmeleAudioUrl } from '../data/quranCatalog';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getAudioTrackFromDb } from '../utils/quranOfflineDb';
+import {
+  getSharedPrayerAudio,
+  registerAudioStopCallback,
+  stopSharedPrayerAudio,
+  unlockSharedPrayerAudio,
+} from '../utils/unlockedAudio';
 import { NamazAiPanel } from './NamazAiPanel';
 import { NamazPostureSvg } from './NamazPostureSvg';
 
@@ -64,6 +71,8 @@ export function NamazOgretici() {
   const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(false);
   const [loopSteps, setLoopSteps] = useState<boolean>(true);
   const [autoVoiceOnStep, setAutoVoiceOnStep] = useState<boolean>(false);
+  const [voiceMutedByUser, setVoiceMutedByUser] = useState<boolean>(false);
+  const [isVoiceActive, setIsVoiceActive] = useState<boolean>(false);
   const [speakTrigger, setSpeakTrigger] = useState<number>(0);
   const [focusTutorTrigger, setFocusTutorTrigger] = useState<number>(0);
   const [playPace, setPlayPace] = useState<PlayPace>('normal');
@@ -72,7 +81,6 @@ export function NamazOgretici() {
   // Audio playback state for Surahs inside Simulator & Duas tab
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
   const playbackCancelRef = useRef<boolean>(false);
 
@@ -110,12 +118,7 @@ export function NamazOgretici() {
   // Stop audio helper
   const stopAudio = () => {
     playbackCancelRef.current = true;
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.onended = null;
-      audioRef.current.onerror = null;
-      audioRef.current = null;
-    }
+    stopSharedPrayerAudio();
     if (objectUrlRef.current) {
       URL.revokeObjectURL(objectUrlRef.current);
       objectUrlRef.current = null;
@@ -128,6 +131,19 @@ export function NamazOgretici() {
       stopAudio();
     };
   }, []);
+
+  const advanceStep = () => {
+    setStepIdx((prev) => {
+      if (prev >= steps.length - 1) {
+        if (loopSteps) {
+          return 0;
+        }
+        setIsAutoPlaying(false);
+        return prev;
+      }
+      return prev + 1;
+    });
+  };
 
   // Reset step when prayer or unit changes
   const handleSelectPrayer = (prayerId: PrayerGuideId) => {
@@ -148,23 +164,22 @@ export function NamazOgretici() {
     setStepIdx(0);
   };
 
-  // Auto-play timer for walkthrough (with optional seamless loop)
+  // Auto-play timer for walkthrough (waits for AI voice when autoVoiceOnStep is enabled)
   useEffect(() => {
     if (!isAutoPlaying || activeTab !== 'simulator') return;
+    if (autoVoiceOnStep) {
+      // Safety fallback timeout in case TTS fails or is slow
+      const safetyTimer = window.setTimeout(() => {
+        advanceStep();
+      }, 15000);
+      return () => window.clearTimeout(safetyTimer);
+    }
     const timer = window.setInterval(() => {
-      setStepIdx((prev) => {
-        if (prev >= steps.length - 1) {
-          if (loopSteps) {
-            return 0;
-          }
-          setIsAutoPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
+      advanceStep();
     }, PACE_MS[playPace]);
     return () => window.clearInterval(timer);
-  }, [isAutoPlaying, playPace, steps.length, activeTab, loopSteps]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAutoPlaying, playPace, steps.length, activeTab, loopSteps, autoVoiceOnStep, safeStepIdx]);
 
   // Play real Quran audio sequence for Fatiha / Zammi Sure / Ayatul Kursi
   const playQuranAudioSequence = async (itemId: string, spec: AudioSpec) => {
@@ -172,7 +187,12 @@ export function NamazOgretici() {
       stopAudio();
       return;
     }
+    unlockSharedPrayerAudio();
     stopAudio();
+    registerAudioStopCallback(() => {
+      playbackCancelRef.current = true;
+      setPlayingAudioId(null);
+    });
     setAudioError(null);
     playbackCancelRef.current = false;
     setPlayingAudioId(itemId);
@@ -221,8 +241,9 @@ export function NamazOgretici() {
 
       if (playbackCancelRef.current) return;
 
-      const audio = new Audio(src);
-      audioRef.current = audio;
+      const audio = getSharedPrayerAudio();
+      audio.src = src;
+      audio.volume = 1;
       audio.onended = () => {
         playNext(idx + 1);
       };
@@ -559,6 +580,7 @@ export function NamazOgretici() {
                       type="button"
                       disabled={safeStepIdx <= 0}
                       onClick={() => {
+                        unlockSharedPrayerAudio();
                         setIsAutoPlaying(false);
                         setStepIdx((i) => Math.max(0, i - 1));
                       }}
@@ -573,7 +595,19 @@ export function NamazOgretici() {
 
                     <button
                       type="button"
-                      onClick={() => setIsAutoPlaying((p) => !p)}
+                      onClick={() => {
+                        unlockSharedPrayerAudio();
+                        setIsAutoPlaying((prev) => {
+                          const next = !prev;
+                          if (next && !voiceMutedByUser) {
+                            setAutoVoiceOnStep(true);
+                          }
+                          if (!next) {
+                            stopSharedPrayerAudio();
+                          }
+                          return next;
+                        });
+                      }}
                       className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-hover whitespace-nowrap shrink-0"
                     >
                       {isAutoPlaying ? (
@@ -593,6 +627,7 @@ export function NamazOgretici() {
                       type="button"
                       disabled={safeStepIdx >= steps.length - 1}
                       onClick={() => {
+                        unlockSharedPrayerAudio();
                         setIsAutoPlaying(false);
                         setStepIdx((i) => Math.min(steps.length - 1, i + 1));
                       }}
@@ -606,7 +641,35 @@ export function NamazOgretici() {
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        unlockSharedPrayerAudio();
+                        setAutoVoiceOnStep((prev) => {
+                          const next = !prev;
+                          setVoiceMutedByUser(!next);
+                          if (!next) {
+                            stopSharedPrayerAudio();
+                          }
+                          return next;
+                        });
+                      }}
+                      aria-pressed={autoVoiceOnStep}
+                      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+                        autoVoiceOnStep
+                          ? 'border-accent bg-accent/14 text-accent-text'
+                          : 'border-border-subtle bg-surface-alt text-ink-secondary hover:text-ink'
+                      }`}
+                    >
+                      {autoVoiceOnStep ? (
+                        <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>{g.aiVoiceBtn}</span>
+                    </button>
+
                     <div
                       role="group"
                       aria-label={g.playAuto}
@@ -653,6 +716,7 @@ export function NamazOgretici() {
                       type="button"
                       onClick={() => {
                         setIsAutoPlaying(false);
+                        stopAudio();
                         setStepIdx(0);
                       }}
                       title={g.resetSteps}
@@ -673,11 +737,18 @@ export function NamazOgretici() {
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setSpeakTrigger((n) => n + 1)}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-accent/12 px-3 py-1 text-xs font-semibold text-accent-text transition-colors hover:bg-accent hover:text-on-accent whitespace-nowrap"
+                      onClick={() => {
+                        unlockSharedPrayerAudio();
+                        setSpeakTrigger((n) => n + 1);
+                      }}
+                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                        isVoiceActive
+                          ? 'bg-accent text-on-accent'
+                          : 'bg-accent/12 text-accent-text hover:bg-accent hover:text-on-accent'
+                      }`}
                     >
                       <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{g.aiVoiceBtn}</span>
+                      <span>{isVoiceActive ? g.aiVoiceStop : g.aiVoiceBtn}</span>
                     </button>
                     <button
                       type="button"
@@ -717,7 +788,7 @@ export function NamazOgretici() {
                         {dict.library.arabicText}
                       </span>
                       <div className="flex items-center gap-2">
-                        {currentStep.audioSpec && (
+                        {currentStep.audioSpec ? (
                           <button
                             type="button"
                             onClick={() =>
@@ -733,6 +804,37 @@ export function NamazOgretici() {
                             }`}
                           >
                             {playingAudioId === currentStep.id ? (
+                              <>
+                                <Square
+                                  className="h-3 w-3 fill-current"
+                                  aria-hidden="true"
+                                />
+                                <span>{g.stopAudio}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Volume2
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>{g.listenSurah}</span>
+                              </>
+                            )}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              unlockSharedPrayerAudio();
+                              setSpeakTrigger((n) => n + 1);
+                            }}
+                            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                              isVoiceActive
+                                ? 'border-accent bg-accent text-on-accent'
+                                : 'border-border-strong bg-surface-alt text-accent-text hover:border-accent-text'
+                            }`}
+                          >
+                            {isVoiceActive ? (
                               <>
                                 <Square
                                   className="h-3 w-3 fill-current"
@@ -852,9 +954,21 @@ export function NamazOgretici() {
               lang
             )}
             autoVoiceOnStep={autoVoiceOnStep}
-            onToggleAutoVoice={setAutoVoiceOnStep}
+            onToggleAutoVoice={(val) => {
+              if (val) unlockSharedPrayerAudio();
+              setAutoVoiceOnStep(val);
+              setVoiceMutedByUser(!val);
+            }}
             speakTrigger={speakTrigger}
             focusTutorTrigger={focusTutorTrigger}
+            onVoiceStatusChange={setIsVoiceActive}
+            onStepVoiceEnded={() => {
+              if (isAutoPlaying && autoVoiceOnStep) {
+                window.setTimeout(() => {
+                  advanceStep();
+                }, 700);
+              }
+            }}
           />
 
           {/* Collapsible Full Step Timeline for Quick Jumping */}

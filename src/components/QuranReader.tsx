@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  GraduationCap,
   HardDriveDownload,
   Headphones,
   Heart,
@@ -80,6 +81,8 @@ import {
   resolveBesmeleAudioSource,
   resolvePlayableAudioSource,
 } from '../utils/quranOfflineAudio';
+import { resolveAyahTurkishReading } from '../utils/turkishTranslit';
+import { unlockSharedPrayerAudio } from '../utils/unlockedAudio';
 import {
   MushafAyahMedallion,
   MushafCornerSpandrel,
@@ -113,6 +116,8 @@ interface QuranFavorite {
 
 interface QuranReaderProps {
   onOpenTefsir?: (surahNumber: number) => void;
+  onOpenLearningStudio?: () => void;
+  initialSurah?: number;
 }
 
 const ARABIC_SCALE_CLASSES = [
@@ -175,7 +180,7 @@ function TrackedArabicLine({
     <div
       dir="rtl"
       lang="ar"
-      className={`${isMushaf ? 'font-mushaf text-[var(--mushaf-ink)]' : 'font-arabic text-ink'} ${sizeClass} flex flex-wrap items-start gap-x-2.5 gap-y-1.5 ${
+      className={`${isMushaf ? 'font-mushaf text-[var(--mushaf-ink)]' : 'font-mushaf text-ink'} ${sizeClass} flex flex-wrap items-start gap-x-2.5 gap-y-1.5 ${
         centered ? 'justify-center text-center' : 'justify-start text-right'
       }`}
     >
@@ -272,9 +277,16 @@ function computeActiveWordIndex(
   return wordCount - 1;
 }
 
-export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
+export function QuranReader({
+  onOpenTefsir,
+  onOpenLearningStudio,
+  initialSurah,
+}: QuranReaderProps) {
   const { lang, meta: langMeta, dict, t } = useLanguage();
   const [selectedSurah, setSelectedSurah] = useState<number>(() => {
+    if (initialSurah && initialSurah >= 1 && initialSurah <= 114) {
+      return initialSurah;
+    }
     try {
       const saved = window.localStorage.getItem('mihrab_quran_surah');
       const num = saved ? Number(saved) : 1;
@@ -283,6 +295,12 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
       return 1;
     }
   });
+
+  useEffect(() => {
+    if (initialSurah && initialSurah >= 1 && initialSurah <= 114) {
+      setSelectedSurah(initialSurah);
+    }
+  }, [initialSurah]);
 
   const [selectedReciterId, setSelectedReciterId] = useState<string>(() => {
     try {
@@ -345,8 +363,22 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
   const [compareMealSource, setCompareMealSource] = useState<
     MealSourceId | 'none'
   >('none');
-  const [showTransliteration, setShowTransliteration] =
-    useState<boolean>(false);
+  const [showTransliteration, setShowTransliteration] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('mihrab_quran_translit');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [tapToRecite, setTapToRecite] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('mihrab_quran_tap_recite');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
   const [scaleIndex, setScaleIndex] = useState<number>(2);
 
   useEffect(() => {
@@ -609,14 +641,13 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(
-        'mihrab_quran_hatim',
-        JSON.stringify(completedSurahs)
-      );
+      window.localStorage.setItem('mihrab_quran_hatim', JSON.stringify(completedSurahs));
+      window.localStorage.setItem('mihrab_quran_translit', String(showTransliteration));
+      window.localStorage.setItem('mihrab_quran_tap_recite', String(tapToRecite));
     } catch {
       // Ignore storage errors
     }
-  }, [completedSurahs]);
+  }, [completedSurahs, showTransliteration, tapToRecite]);
 
   const stopTrackingLoop = useCallback(() => {
     if (rafRef.current !== null) {
@@ -1035,6 +1066,8 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
         preserveRepeatCount?: boolean;
       }
     ) => {
+      // Unlock mobile audio synchronously within click/tap gesture
+      unlockSharedPrayerAudio();
       const reciterId = options?.reciterId ?? selectedReciterRef.current;
       const surahNum = selectedSurahRef.current;
 
@@ -1371,6 +1404,7 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
 
   const resumeAudio = useCallback(() => {
     if (playingTarget === null) return;
+    unlockSharedPrayerAudio();
     if (isNativeAndroid()) {
       setIsPaused(false);
       controlNativeQuran('play');
@@ -3204,6 +3238,17 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     <span>{dict.quran.tefsirBtn}</span>
                   </button>
                 )}
+
+                {onOpenLearningStudio && (
+                  <button
+                    type="button"
+                    onClick={onOpenLearningStudio}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[color-mix(in_oklab,var(--mushaf-gold)_55%,transparent)] bg-[var(--mushaf-gold-tint)] px-3 font-medium mushaf-gold-text hover:opacity-90 whitespace-nowrap"
+                  >
+                    <GraduationCap className="h-3.5 w-3.5" />
+                    <span>{dict.quran.openLearningBtn}</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -3263,6 +3308,16 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     className="h-3.5 w-3.5 accent-accent rounded"
                   />
                   <span>{dict.quran.translitToggle}</span>
+                </label>
+
+                <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-surface-alt px-2.5 text-xs font-medium text-ink select-none ">
+                  <input
+                    type="checkbox"
+                    checked={tapToRecite}
+                    onChange={(e) => setTapToRecite(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-accent rounded"
+                  />
+                  <span>{dict.quran.tapToReciteToggle}</span>
                 </label>
               </div>
 
@@ -3472,16 +3527,17 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     )}
                   </div>
 
-                  {/* Active / Selected Ayah Meal Strip */}
+                  {/* Active / Selected Ayah Meal & Turkish Pronunciation Strip */}
                   {activeMushafAyahObj && (
-                    <div className="rounded-xl border border-border-subtle bg-surface-alt px-4 py-3">
+                    <div className="rounded-xl border border-[color-mix(in_oklab,var(--mushaf-gold)_50%,transparent)] bg-surface-alt px-4 py-3.5 shadow-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-accent-text">
+                        <span className="font-semibold mushaf-gold-text">
                           {dict.quran.selectedAyah}: {currentMeta.nameTr}{' '}
                           {selectedSurah}:{activeMushafAyahObj.numberInSurah}
                           {activeMushafAyahObj.page
                             ? ` · ${dict.quran.pageWord} ${activeMushafAyahObj.page}`
                             : ''}
+                          {tapToRecite ? ` · ${dict.quran.tapAyahToListenHint}` : ''}
                         </span>
                         <div className="flex items-center gap-1.5">
                           <button
@@ -3521,12 +3577,20 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                           </button>
                         </div>
                       </div>
-                      {showTransliteration &&
-                        activeMushafAyahObj.transliteration && (
-                          <p className="mt-2 text-xs italic text-ink-secondary">
-                            {activeMushafAyahObj.transliteration}
+                      {showTransliteration && (() => {
+                        const reading = resolveAyahTurkishReading(
+                          activeMushafAyahObj.arabic,
+                          activeMushafAyahObj.transliteration
+                        );
+                        return reading ? (
+                          <p className="mt-2 text-xs sm:text-sm font-medium text-accent-text leading-relaxed">
+                            <span className="text-xs font-semibold text-ink-muted me-1.5">
+                              {dict.quran.translitLabel}:
+                            </span>
+                            {reading}
                           </p>
-                        )}
+                        ) : null;
+                      })()}
                       <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
                         {resolvePrimaryMeal(activeMushafAyahObj)}
                       </p>
@@ -3676,11 +3740,24 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                                         setSelectedMushafAyah(
                                           ayah.numberInSurah
                                         );
+                                        if (tapToRecite) {
+                                          if (isPlaying) {
+                                            handleTogglePauseResume();
+                                          } else {
+                                            playTarget(ayah.numberInSurah);
+                                          }
+                                        }
                                       }}
-                                      onDoubleClick={() =>
-                                        playTarget(ayah.numberInSurah)
+                                      onDoubleClick={() => {
+                                        if (!tapToRecite) {
+                                          playTarget(ayah.numberInSurah);
+                                        }
+                                      }}
+                                      title={
+                                        tapToRecite
+                                          ? dict.quran.tapAyahToListenHint
+                                          : dict.quran.ayahDoubleClickHint
                                       }
-                                      title={dict.quran.ayahDoubleClickHint}
                                       className={`cursor-pointer rounded-md px-1 transition-colors ${
                                         isPlaying
                                           ? 'mushaf-ayah-active'
@@ -3975,27 +4052,70 @@ export function QuranReader({ onOpenTefsir }: QuranReaderProps) {
                     </div>
 
                     {displayMode !== 'turkish' && tokenInfo && (
-                      <TrackedArabicLine
-                        tokens={tokenInfo.tokens}
-                        activeWordIndex={activeWordIndex}
-                        isPlayingLine={isPlaying}
-                        scaleIndex={scaleIndex}
-                        ayahNumber={ayah.numberInSurah}
-                      />
+                      <div
+                        role={tapToRecite ? 'button' : undefined}
+                        tabIndex={tapToRecite ? 0 : undefined}
+                        onClick={
+                          tapToRecite
+                            ? () =>
+                                isPlaying
+                                  ? handleTogglePauseResume()
+                                  : playTarget(ayah.numberInSurah)
+                            : undefined
+                        }
+                        onKeyDown={
+                          tapToRecite
+                            ? (e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  if (isPlaying) handleTogglePauseResume();
+                                  else playTarget(ayah.numberInSurah);
+                                }
+                              }
+                            : undefined
+                        }
+                        title={
+                          tapToRecite
+                            ? dict.quran.tapAyahToListenHint
+                            : undefined
+                        }
+                        className={
+                          tapToRecite
+                            ? 'cursor-pointer rounded-xl border border-[color-mix(in_oklab,var(--mushaf-gold)_30%,transparent)] bg-[var(--mushaf-gold-tint)]/35 px-3 py-2.5 transition-colors hover:border-[var(--mushaf-gold)]'
+                            : undefined
+                        }
+                      >
+                        <TrackedArabicLine
+                          tokens={tokenInfo.tokens}
+                          activeWordIndex={activeWordIndex}
+                          isPlayingLine={isPlaying}
+                          scaleIndex={scaleIndex}
+                          ayahNumber={ayah.numberInSurah}
+                        />
+                      </div>
                     )}
 
                     {showTransliteration &&
                       displayMode !== 'arabic' &&
-                      ayah.transliteration && (
-                        <p
-                          className={`mt-2.5 italic text-ink-secondary ${
-                            TRANSLIT_SCALE_CLASSES[scaleIndex] ??
-                            TRANSLIT_SCALE_CLASSES[2]
-                          }`}
-                        >
-                          {ayah.transliteration}
-                        </p>
-                      )}
+                      (() => {
+                        const reading = resolveAyahTurkishReading(
+                          ayah.arabic,
+                          ayah.transliteration
+                        );
+                        return reading ? (
+                          <p
+                            className={`mt-2.5 font-medium text-accent-text ${
+                              TRANSLIT_SCALE_CLASSES[scaleIndex] ??
+                              TRANSLIT_SCALE_CLASSES[2]
+                            }`}
+                          >
+                            <span className="text-xs font-semibold text-ink-muted me-1.5">
+                              {dict.quran.translitLabel}:
+                            </span>
+                            {reading}
+                          </p>
+                        ) : null;
+                      })()}
 
                     {displayMode !== 'arabic' && (
                       <div className="mt-2.5 space-y-2 max-w-3xl">

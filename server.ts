@@ -1,7 +1,9 @@
 import 'dotenv/config';
 import express from 'express';
 import type { Request, Response } from 'express';
+import crypto from 'crypto';
 import fs from 'fs';
+import http from 'http';
 import path from 'path';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 
@@ -206,7 +208,119 @@ interface TtsRequestBody {
   style?: string;
 }
 
-const ALLOWED_VOICES = new Set(['Kore', 'Charon', 'Zephyr', 'Puck', 'Fenrir']);
+const MALE_VOICES = new Set(['Fenrir', 'Charon', 'Puck']);
+const TTS_DISK_CACHE_DIR = path.join('/tmp', 'mihrab_tts_cache');
+const ttsMemoryCache = new Map<string, string>();
+let liteTtsCooldownUntil = 0;
+
+function readTtsDiskCache(cacheKey: string): string | null {
+  try {
+    const hash = crypto.createHash('sha256').update(cacheKey).digest('hex');
+    const filePath = path.join(TTS_DISK_CACHE_DIR, `${hash}.wav.b64`);
+    if (fs.existsSync(filePath)) {
+      return fs.readFileSync(filePath, 'utf8');
+    }
+  } catch {
+    // Ignore disk cache read errors
+  }
+  return null;
+}
+
+function writeTtsDiskCache(cacheKey: string, base64Audio: string): void {
+  try {
+    fs.mkdirSync(TTS_DISK_CACHE_DIR, { recursive: true });
+    const hash = crypto.createHash('sha256').update(cacheKey).digest('hex');
+    const filePath = path.join(TTS_DISK_CACHE_DIR, `${hash}.wav.b64`);
+    fs.writeFileSync(filePath, base64Audio, 'utf8');
+  } catch {
+    // Ignore disk cache write errors
+  }
+}
+
+async function generateMaleSpeechWav(
+  ttsAi: GoogleGenAI,
+  params: {
+    text: string;
+    style: string;
+    voiceName: string;
+    cacheKey: string;
+  }
+): Promise<{ audioBase64: string; cached: boolean }> {
+  const memCached = ttsMemoryCache.get(params.cacheKey);
+  if (memCached) {
+    return { audioBase64: memCached, cached: true };
+  }
+
+  const diskCached = readTtsDiskCache(params.cacheKey);
+  if (diskCached) {
+    if (ttsMemoryCache.size > 400) {
+      const oldest = ttsMemoryCache.keys().next().value;
+      if (oldest) ttsMemoryCache.delete(oldest);
+    }
+    ttsMemoryCache.set(params.cacheKey, diskCached);
+    return { audioBase64: diskCached, cached: true };
+  }
+
+  const callTtsModel = async (model: string) => {
+    const response = await withRetry(() =>
+      ttsAi.models.generateContent({
+        model,
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: params.text,
+                speechMetadata: { style: params.style },
+              },
+            ],
+          },
+        ],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: params.voiceName },
+            },
+          },
+        },
+      })
+    );
+    return response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data ?? '';
+  };
+
+  let base64Audio = '';
+  const shouldTryLite = Date.now() > liteTtsCooldownUntil;
+
+  if (shouldTryLite) {
+    try {
+      base64Audio = await callTtsModel('gemini-3.8-flash-lite-tts');
+    } catch (err) {
+      const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+      if (msg.includes('429') || msg.includes('resource_exhausted')) {
+        liteTtsCooldownUntil = Date.now() + 15 * 60 * 1000;
+      }
+      // Fall through to flagship gemini-3.8-flash-tts
+    }
+  }
+
+  if (!base64Audio) {
+    base64Audio = await callTtsModel('gemini-3.8-flash-tts');
+  }
+
+  if (!base64Audio) {
+    throw new Error('TTS_EMPTY');
+  }
+
+  if (ttsMemoryCache.size > 400) {
+    const oldest = ttsMemoryCache.keys().next().value;
+    if (oldest) ttsMemoryCache.delete(oldest);
+  }
+  ttsMemoryCache.set(params.cacheKey, base64Audio);
+  writeTtsDiskCache(params.cacheKey, base64Audio);
+
+  return { audioBase64: base64Audio, cached: false };
+}
 
 async function startServer() {
   const app = express();
@@ -422,57 +536,173 @@ Return:
     }
 
     const voiceName =
-      typeof body.voiceName === 'string' && ALLOWED_VOICES.has(body.voiceName)
+      typeof body.voiceName === 'string' && MALE_VOICES.has(body.voiceName)
         ? body.voiceName
-        : 'Kore';
+        : 'Fenrir';
     const langName = resolveLangName(body.lang);
     const style =
       typeof body.style === 'string' && body.style.trim()
         ? body.style.trim().slice(0, 140)
-        : `Calm, serene, respectful spiritual teacher speaking clear ${langName}`;
+        : `Deep, calm, serene male spiritual teacher speaking clear ${langName}`;
 
     try {
-      const response = await withRetry(() =>
-        ttsAi.models.generateContent({
-          model: 'gemini-3.8-flash-lite-tts',
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  text,
-                  speechMetadata: {
-                    style,
-                  },
-                },
-              ],
-            },
-          ],
-          config: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName },
-              },
-            },
-          },
-        })
-      );
+      const { audioBase64, cached } = await generateMaleSpeechWav(ttsAi, {
+        text,
+        style,
+        voiceName,
+        cacheKey: `namaz:${voiceName}:${langName}:${text}`,
+      });
 
-      const base64Audio =
-        response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-      if (!base64Audio) {
+      res.json({
+        audioBase64,
+        mimeType: 'audio/wav',
+        cached,
+      });
+    } catch (err) {
+      if (err instanceof Error && err.message === 'TTS_EMPTY') {
         res.status(502).json({
           code: 'TTS_EMPTY',
           error: 'Could not generate voice audio for this text.',
         });
         return;
       }
+      const mapped = formatGeminiError(err);
+      res.status(mapped.status).json({
+        code: mapped.code,
+        error: mapped.message,
+      });
+    }
+  });
+
+  // 4) Elif-Bâ & Tajwid Neural Arabic Pronunciation TTS (with memory + disk cache)
+  app.post('/api/kuran-ogren/tts', async (req: Request, res: Response) => {
+    const ttsAi = getTtsAiClient();
+    if (!ttsAi) {
+      res.status(503).json({
+        code: 'API_KEY_MISSING',
+        error:
+          'Gemini API key is not configured. Please add GEMINI_API_KEY in Settings > Secrets.',
+      });
+      return;
+    }
+
+    const body = (req.body ?? {}) as {
+      arabic?: string;
+      readingTr?: string;
+      mode?: 'letter' | 'syllable' | 'word' | 'tajwid';
+    };
+
+    const arabic =
+      typeof body.arabic === 'string' ? body.arabic.trim().slice(0, 400) : '';
+    const mode = body.mode ?? 'syllable';
+
+    if (!arabic) {
+      res.status(400).json({
+        code: 'INVALID_INPUT',
+        error: 'No Arabic text provided.',
+      });
+      return;
+    }
+
+    const style =
+      mode === 'letter'
+        ? 'Deep-voiced classical male Quran and Tajwid teacher pronouncing a single Arabic alphabet letter name distinctly, slowly, and clearly in Arabic makhraj. Say ONLY the letter name.'
+        : mode === 'tajwid'
+          ? 'Deep-voiced expert male Quran Qari reciting an Arabic Tajwid phrase slowly with clear elongation, ghunnah, and qalqalah. Say ONLY the Arabic phrase.'
+          : 'Deep-voiced patient male Quran Elif-Ba teacher pronouncing a single short Arabic vowelized syllable or word slowly and distinctly with accurate harakah. Say ONLY the Arabic sound.';
+
+    try {
+      const { audioBase64, cached } = await generateMaleSpeechWav(ttsAi, {
+        text: arabic,
+        style,
+        voiceName: 'Fenrir',
+        cacheKey: `elifba:fenrir:${mode}:${arabic}`,
+      });
 
       res.json({
-        audioBase64: base64Audio,
+        audioBase64,
         mimeType: 'audio/wav',
+        cached,
       });
+    } catch (err) {
+      if (err instanceof Error && err.message === 'TTS_EMPTY') {
+        res.status(502).json({
+          code: 'TTS_EMPTY',
+          error: 'Could not generate pronunciation audio.',
+        });
+        return;
+      }
+      const mapped = formatGeminiError(err);
+      res.status(mapped.status).json({
+        code: mapped.code,
+        error: mapped.message,
+      });
+    }
+  });
+
+  // 5) Interactive AI Quran & Elif-Bâ Pronunciation Coach
+  app.post('/api/kuran-ogren/explain', async (req: Request, res: Response) => {
+    const ai = getAiClient();
+    if (!ai) {
+      res.status(503).json({
+        code: 'API_KEY_MISSING',
+        error:
+          'Gemini API key is not configured. Please add GEMINI_API_KEY in Settings > Secrets.',
+      });
+      return;
+    }
+
+    const body = (req.body ?? {}) as {
+      lang?: string;
+      topic?: string;
+      arabic?: string;
+      question?: string;
+    };
+
+    const topic =
+      typeof body.topic === 'string' ? body.topic.trim().slice(0, 200) : '';
+    const arabic =
+      typeof body.arabic === 'string' ? body.arabic.trim().slice(0, 300) : '';
+    const question =
+      typeof body.question === 'string' ? body.question.trim().slice(0, 600) : '';
+
+    if (!topic && !question) {
+      res.status(400).json({
+        code: 'INVALID_INPUT',
+        error: 'Please specify a letter, rule, or question.',
+      });
+      return;
+    }
+
+    const langName = resolveLangName(body.lang);
+
+    try {
+      const response = await generateJsonWithFallback(ai, {
+        contents: [
+          `Subject: ${topic || 'Quran & Elif-Ba Learning'}`,
+          arabic ? `Arabic Text: ${arabic}` : '',
+          `Learner Request: ${question || 'Explain how to pronounce and recognize this clearly.'}`,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        systemInstruction: `You are an expert, patient Quran & Elif-Ba (Tajwid & Makhraj) teacher.
+Respond strictly in ${langName}.
+Keep "explanation" clear and beginner-friendly (2-3 sentences).
+Keep "makhrajTip" (tongue/lips/throat position) concise (1-2 sentences).
+Keep "commonMistake" practical (1 sentence).`,
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            explanation: { type: Type.STRING },
+            makhrajTip: { type: Type.STRING },
+            commonMistake: { type: Type.STRING },
+          },
+          required: ['explanation', 'makhrajTip', 'commonMistake'],
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      res.json(parsed);
     } catch (err) {
       const mapped = formatGeminiError(err);
       res.status(mapped.status).json({
@@ -482,12 +712,16 @@ Return:
     }
   });
 
+
+  const httpServer = http.createServer(app);
+
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
+    const disableHmr = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        hmr: process.env.DISABLE_HMR !== 'true',
+        hmr: disableHmr ? false : { server: httpServer },
       },
       appType: 'spa',
     });
@@ -502,7 +736,7 @@ Return:
     }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);
   });
 }
