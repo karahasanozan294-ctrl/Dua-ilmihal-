@@ -187,7 +187,6 @@ export function KuranOgrenmeStudio({
       letterId?: string
     ) => {
       setSpeechError(null);
-      markPracticed(key);
       speakElifBaItem({
         arabic,
         readingTr,
@@ -198,6 +197,7 @@ export function KuranOgrenmeStudio({
           setActiveAudioKey(key);
         },
         onPlaying: () => {
+          markPracticed(key);
           setLoadingAudioKey(null);
           setActiveAudioKey(key);
         },
@@ -1037,7 +1037,7 @@ export function KuranOgrenmeStudio({
                             'syllable'
                           )
                         }
-                        className={`flex flex-col items-center justify-center rounded-xl border px-2 py-2.5 transition-colors ${
+                        className={`flex flex-col items-center justify-between rounded-xl border px-2 py-3 transition-colors ${
                           isPlaying
                             ? 'border-accent bg-accent/12 text-accent-text'
                             : 'border-border-strong bg-surface-alt hover:border-accent-text'
@@ -1049,7 +1049,7 @@ export function KuranOgrenmeStudio({
                         <span
                           dir="rtl"
                           lang="ar"
-                          className="font-mushaf text-3xl leading-[1.4] text-ink"
+                          className="my-1.5 flex min-h-[3.1rem] items-center justify-center font-mushaf text-3xl leading-[1.75] text-ink"
                         >
                           {sample.ar}
                         </span>

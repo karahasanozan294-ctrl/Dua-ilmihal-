@@ -52,9 +52,14 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           skipWaiting: true,
           clientsClaim: true,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,mp3}'],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          navigateFallbackDenylist: [/^\/api\//, /^\/audio\//],
           runtimeCaching: [
+            {
+              urlPattern: /^\/api\//i,
+              handler: 'NetworkOnly',
+            },
             {
               urlPattern: /\/data\/.*\.json$/i,
               handler: 'StaleWhileRevalidate',

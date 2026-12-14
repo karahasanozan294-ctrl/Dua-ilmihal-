@@ -2,6 +2,7 @@
 // 1) 29 Harf için yerleşik stüdyo kaydı erkek Qari sesi (/audio/elifba/<id>.mp3)
 // 2) Harekeler / Dersler / Tecvid / AI için Gemini Neural TTS (Fenrir Erkek Ses)
 // 3) Yedek olarak yalnızca cihazda açıkça erkek sesi varsa tarayıcı sesi (asla kadın sesi çalmaz)
+import { BUNDLED_ELIFBA_ITEM_AUDIO } from '../data/elifbaAudioManifest';
 import {
   getSharedPrayerAudio,
   registerAudioStopCallback,
@@ -45,6 +46,93 @@ const BUNDLED_LETTER_IDS = new Set([
 
 const blobCache = new Map<string, string>();
 let activeReqSeq = 0;
+let standaloneAudio: HTMLAudioElement | null = null;
+
+function stopStandaloneAudio(): void {
+  if (standaloneAudio) {
+    standaloneAudio.onended = null;
+    standaloneAudio.onerror = null;
+    try {
+      standaloneAudio.pause();
+    } catch {
+      // ignore
+    }
+    standaloneAudio = null;
+  }
+}
+
+function resolveBundledAudioUrl(letterId: string | undefined, arabic: string): string | null {
+  const base = import.meta.env.BASE_URL || '/';
+  if (letterId && BUNDLED_LETTER_IDS.has(letterId)) {
+    return `${base}audio/elifba/${letterId}.mp3`;
+  }
+  const normalized = arabic.trim();
+  if (normalized === 'أَلِفْ') {
+    return `${base}audio/elifba/elif.mp3`;
+  }
+  const rel = BUNDLED_ELIFBA_ITEM_AUDIO[normalized];
+  if (rel) {
+    return `${base}audio/elifba/${rel}`;
+  }
+  return null;
+}
+
+async function playAudioSource(
+  url: string,
+  seq: number,
+  onPlaying?: () => void,
+  onEnded?: () => void,
+  onError?: (msg: string) => void
+): Promise<void> {
+  const audio = getSharedPrayerAudio();
+  audio.volume = 1;
+  audio.muted = false;
+  audio.playbackRate = 1;
+  audio.onended = () => {
+    if (seq === activeReqSeq) onEnded?.();
+  };
+  audio.onerror = () => {
+    if (seq === activeReqSeq) {
+      onError?.('Ses dosyası yüklenemedi. Lütfen tekrar dokunun.');
+      onEnded?.();
+    }
+  };
+  audio.src = url;
+  onPlaying?.();
+  try {
+    await audio.play();
+    return;
+  } catch {
+    if (seq !== activeReqSeq) return;
+  }
+
+  // Fallback: fresh standalone Audio instance in case shared element was busy on mobile WebView
+  try {
+    stopStandaloneAudio();
+    const fresh = new Audio(url);
+    fresh.volume = 1;
+    fresh.muted = false;
+    fresh.preload = 'auto';
+    standaloneAudio = fresh;
+    fresh.onended = () => {
+      if (standaloneAudio === fresh) standaloneAudio = null;
+      if (seq === activeReqSeq) onEnded?.();
+    };
+    fresh.onerror = () => {
+      if (standaloneAudio === fresh) standaloneAudio = null;
+      if (seq === activeReqSeq) {
+        onError?.('Ses dosyası çalınamadı. Cihaz sesini kontrol edip tekrar deneyin.');
+        onEnded?.();
+      }
+    };
+    await fresh.play();
+  } catch {
+    if (seq === activeReqSeq) {
+      onError?.('Ses başlatılamadı. Lütfen tekrar dokunun.');
+      onEnded?.();
+    }
+  }
+}
 
 const MALE_VOICE_RE =
   /tmc|mfm|ard|arz|male|erkek|ahmet|mehmet|mustafa|tolga|emre|tarik|maged|naayf|hamed|majed|omar|zaid|yuri|pavel|dmitry|david|daniel|alex|george|guy|andrew|ryan/i;
@@ -53,6 +141,7 @@ const FEMALE_VOICE_RE =
 
 export function stopElifBaSpeech(): void {
   activeReqSeq += 1;
+  stopStandaloneAudio();
   stopSharedPrayerAudio();
 }
 
@@ -128,83 +217,76 @@ export async function speakElifBaItem(params: {
     onError,
   } = params;
 
-  unlockSharedPrayerAudio();
   const seq = activeReqSeq + 1;
   activeReqSeq = seq;
-  stopSharedPrayerAudio();
+  stopStandaloneAudio();
+  stopSharedPrayerAudio(false);
   registerAudioStopCallback(() => {
+    stopStandaloneAudio();
     onEnded?.();
   });
 
-  // 1) Yerleşik 29 Erkek Qari Harf Kaydı (anında, kotasız, çevrimdışı uyumlu)
-  if (letterId && BUNDLED_LETTER_IDS.has(letterId)) {
-    const audio = getSharedPrayerAudio();
-    audio.onended = () => {
-      if (seq === activeReqSeq) onEnded?.();
-    };
-    audio.onerror = () => {
-      if (seq === activeReqSeq) {
-        onError?.('Harf ses dosyası yüklenemedi.');
-        onEnded?.();
-      }
-    };
-    audio.src = `/audio/elifba/${letterId}.mp3`;
-    audio.playbackRate = 1;
-    onPlaying?.();
-    try {
-      await audio.play();
-      return;
-    } catch {
-      if (seq !== activeReqSeq) return;
-      onEnded?.();
-      return;
-    }
+  // 1) Yerleşik 29 Erkek Qari Harf Kaydı + 193 Hareke/Ders/Tecvid Erkek Kaydı (anında, kotasız, çevrimdışı)
+  const bundledUrl = resolveBundledAudioUrl(letterId, arabic);
+  if (bundledUrl) {
+    await playAudioSource(bundledUrl, seq, onPlaying, onEnded, onError);
+    return;
   }
 
-  // 2) Harekeler / Dersler / Tecvid için Gemini Neural Erkek Ses (Fenrir)
+  // 2) Önbellekte veya Gemini Neural Erkek Ses (Fenrir) için asenkron kilit açma
   const cacheKey = `fenrir:${mode}:${arabic}`;
   let blobUrl = blobCache.get(cacheKey);
+  if (blobUrl) {
+    await playAudioSource(blobUrl, seq, onPlaying, onEnded, onError);
+    return;
+  }
+
+  unlockSharedPrayerAudio();
   let serverErrMsg = '';
+  onLoading?.();
+  try {
+    const res = await fetch('/api/kuran-ogren/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ arabic, readingTr, mode }),
+    });
+    if (seq !== activeReqSeq) return;
 
-  if (!blobUrl) {
-    onLoading?.();
-    try {
-      const res = await fetch('/api/kuran-ogren/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ arabic, readingTr, mode }),
-      });
-      if (seq !== activeReqSeq) return;
-
-      const data = (await res.json()) as {
-        audioBase64?: string;
-        mimeType?: string;
-        error?: string;
-      };
-      if (res.ok && data.audioBase64) {
-        const binary = atob(data.audioBase64);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
-        const blob = new Blob([bytes], {
-          type: data.mimeType || 'audio/wav',
-        });
-        blobUrl = URL.createObjectURL(blob);
-        blobCache.set(cacheKey, blobUrl);
-      } else if (data.error) {
-        serverErrMsg = data.error;
+    const data = (await res.json()) as {
+      audioBase64?: string;
+      mimeType?: string;
+      error?: string;
+    };
+    if (res.ok && data.audioBase64) {
+      const binary = atob(data.audioBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
       }
-    } catch {
-      // Fallback check below
+      const blob = new Blob([bytes], {
+        type: data.mimeType || 'audio/wav',
+      });
+      blobUrl = URL.createObjectURL(blob);
+      blobCache.set(cacheKey, blobUrl);
+    } else if (data.error) {
+      serverErrMsg = data.error;
     }
+  } catch {
+    // Fallback check below
   }
 
   if (seq !== activeReqSeq) return;
 
   if (!blobUrl) {
-    const ok =
-      false;
+    const prefix = 'ar';
+    const ok = speakExplicitMaleBrowserOnly(
+      arabic,
+      prefix,
+      seq,
+      0.86,
+      onPlaying,
+      onEnded
+    );
     if (!ok) {
       onError?.(
         serverErrMsg
@@ -216,21 +298,7 @@ export async function speakElifBaItem(params: {
     return;
   }
 
-  const audio = getSharedPrayerAudio();
-  audio.onended = () => {
-    if (seq === activeReqSeq) onEnded?.();
-  };
-  audio.onerror = () => {
-    if (seq === activeReqSeq) onEnded?.();
-  };
-  audio.src = blobUrl;
-  audio.playbackRate = 1;
-  onPlaying?.();
-  try {
-    await audio.play();
-  } catch {
-    if (seq === activeReqSeq) onEnded?.();
-  }
+  await playAudioSource(blobUrl, seq, onPlaying, onEnded, onError);
 }
 
 export async function speakAiTutorMaleText(params: {
@@ -245,53 +313,57 @@ export async function speakAiTutorMaleText(params: {
   const trimmed = text.trim();
   if (!trimmed) return;
 
-  unlockSharedPrayerAudio();
   const seq = activeReqSeq + 1;
   activeReqSeq = seq;
-  stopSharedPrayerAudio();
+  stopStandaloneAudio();
+  stopSharedPrayerAudio(false);
   registerAudioStopCallback(() => {
+    stopStandaloneAudio();
     onEnded?.();
   });
 
   const cacheKey = `ai:fenrir:${lang}:${trimmed}`;
   let blobUrl = blobCache.get(cacheKey);
-  let serverErrMsg = '';
+  if (blobUrl) {
+    await playAudioSource(blobUrl, seq, onPlaying, onEnded, onError);
+    return;
+  }
 
-  if (!blobUrl) {
-    onLoading?.();
-    try {
-      const res = await fetch('/api/namaz-ai/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: trimmed,
-          lang,
-          voiceName: 'Fenrir',
-        }),
-      });
-      if (seq !== activeReqSeq) return;
-      const data = (await res.json()) as {
-        audioBase64?: string;
-        mimeType?: string;
-        error?: string;
-      };
-      if (res.ok && data.audioBase64) {
-        const binary = atob(data.audioBase64);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
-        const blob = new Blob([bytes], {
-          type: data.mimeType || 'audio/wav',
-        });
-        blobUrl = URL.createObjectURL(blob);
-        blobCache.set(cacheKey, blobUrl);
-      } else if (data.error) {
-        serverErrMsg = data.error;
+  unlockSharedPrayerAudio();
+  let serverErrMsg = '';
+  onLoading?.();
+  try {
+    const res = await fetch('/api/namaz-ai/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: trimmed,
+        lang,
+        voiceName: 'Fenrir',
+      }),
+    });
+    if (seq !== activeReqSeq) return;
+    const data = (await res.json()) as {
+      audioBase64?: string;
+      mimeType?: string;
+      error?: string;
+    };
+    if (res.ok && data.audioBase64) {
+      const binary = atob(data.audioBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
       }
-    } catch {
-      // Fallback check below
+      const blob = new Blob([bytes], {
+        type: data.mimeType || 'audio/wav',
+      });
+      blobUrl = URL.createObjectURL(blob);
+      blobCache.set(cacheKey, blobUrl);
+    } else if (data.error) {
+      serverErrMsg = data.error;
     }
+  } catch {
+    // Fallback check below
   }
 
   if (seq !== activeReqSeq) return;
@@ -318,21 +390,7 @@ export async function speakAiTutorMaleText(params: {
     return;
   }
 
-  const audio = getSharedPrayerAudio();
-  audio.onended = () => {
-    if (seq === activeReqSeq) onEnded?.();
-  };
-  audio.onerror = () => {
-    if (seq === activeReqSeq) onEnded?.();
-  };
-  audio.src = blobUrl;
-  audio.playbackRate = 1;
-  onPlaying?.();
-  try {
-    await audio.play();
-  } catch {
-    if (seq === activeReqSeq) onEnded?.();
-  }
+  await playAudioSource(blobUrl, seq, onPlaying, onEnded, onError);
 }
 
 export function clearElifBaAudioCache(): void {

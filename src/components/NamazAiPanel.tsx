@@ -203,10 +203,9 @@ export function NamazAiPanel({
       return;
     }
 
-    unlockSharedPrayerAudio();
     const myReqId = ttsReqIdRef.current + 1;
     ttsReqIdRef.current = myReqId;
-    stopSharedPrayerAudio();
+    stopSharedPrayerAudio(false);
     registerAudioStopCallback(() => {
       setTtsLoadingId(null);
       setTtsPlayingId(null);
@@ -221,6 +220,7 @@ export function NamazAiPanel({
     let audioUrl = ttsCacheRef.current.get(cacheKey);
 
     if (!audioUrl) {
+      unlockSharedPrayerAudio();
       setTtsLoadingId(speakId);
       onVoiceStatusChange?.(true);
       try {

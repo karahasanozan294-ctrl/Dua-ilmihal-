@@ -27,7 +27,7 @@ export function registerAudioStopCallback(cb: (() => void) | null): void {
   activeStopCallback = cb;
 }
 
-export function stopSharedPrayerAudio(): void {
+export function stopSharedPrayerAudio(clearSrc = true): void {
   if (activeStopCallback) {
     const cb = activeStopCallback;
     activeStopCallback = null;
@@ -38,11 +38,14 @@ export function stopSharedPrayerAudio(): void {
     }
   }
   if (sharedAudio) {
-    sharedAudio.pause();
     sharedAudio.onended = null;
     sharedAudio.onerror = null;
-    sharedAudio.removeAttribute('src');
-    sharedAudio.load();
+    sharedAudio.pause();
+    sharedAudio.volume = 1;
+    sharedAudio.muted = false;
+    if (clearSrc) {
+      sharedAudio.removeAttribute('src');
+    }
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
@@ -57,8 +60,9 @@ export function unlockSharedPrayerAudio(): void {
   if (typeof window === 'undefined' || isUnlocked) return;
   try {
     const audio = getSharedPrayerAudio();
+    audio.muted = false;
+    audio.volume = 1;
     audio.src = SILENT_WAV_URI;
-    audio.volume = 0.01;
     const promise = audio.play();
     isUnlocked = true;
     if (promise && typeof promise.then === 'function') {
@@ -69,13 +73,13 @@ export function unlockSharedPrayerAudio(): void {
             audio.currentTime = 0;
           }
           audio.volume = 1;
+          audio.muted = false;
         })
         .catch(() => {
           isUnlocked = false;
           audio.volume = 1;
+          audio.muted = false;
         });
-    } else {
-      audio.volume = 1;
     }
   } catch {
     // ignore
