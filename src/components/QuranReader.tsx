@@ -62,6 +62,11 @@ import {
 } from '../data/quranCatalog';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
+  getLocalizedFeaturedPassage,
+  getLocalizedReciter,
+  getLocalizedSurahName,
+} from '../i18n/quranCatalogI18n';
+import {
   cancelNativeQuranAudioDownload,
   controlNativeQuran,
   isNativeAndroid,
@@ -522,6 +527,14 @@ export function QuranReader({
 
   const currentMeta =
     SURAH_CATALOG.find((s) => s.number === selectedSurah) ?? SURAH_CATALOG[0];
+  const currentSurahName = getLocalizedSurahName(
+    currentMeta.number,
+    currentMeta.nameTr,
+    currentMeta.nameAr,
+    lang
+  );
+  const activeReciter = getReciterById(selectedReciterId);
+  const activeReciterLoc = getLocalizedReciter(activeReciter, lang);
 
   // Group ayahs by Mushaf page for Mushaf view
   const mushafPages = useMemo(() => {
@@ -1082,7 +1095,14 @@ export function QuranReader({
       if (isNativeAndroid()) {
         const sMeta =
           SURAH_CATALOG.find((s) => s.number === surahNum) ?? SURAH_CATALOG[0];
+        const sLocalizedName = getLocalizedSurahName(
+          sMeta.number,
+          sMeta.nameTr,
+          sMeta.nameAr,
+          lang
+        );
         const reciter = getReciterById(reciterId);
+        const reciterLoc = getLocalizedReciter(reciter, lang);
         const tracks: {
           id: string;
           title: string;
@@ -1092,7 +1112,7 @@ export function QuranReader({
         if (surahNum !== 1 && surahNum !== 9) {
           tracks.push({
             id: 'besmele',
-            title: `${sMeta.nameTr} Suresi · Besmele`,
+            title: `${sLocalizedName} ${dict.quran.surahWord} · ${dict.quran.besmeleWord}`,
             url: getBesmeleAudioUrl(reciterId),
             cacheKey: getAudioTrackKey(reciterId, 1, 1),
           });
@@ -1101,7 +1121,10 @@ export function QuranReader({
         for (let i = 1; i <= totalAyahs; i++) {
           tracks.push({
             id: String(i),
-            title: `${sMeta.nameTr} Suresi · ${i}. Ayet`,
+            title: t('quran.surahAyahTitle', {
+              surah: sLocalizedName,
+              ayah: i,
+            }),
             url: getAyahAudioUrl(reciterId, surahNum, i),
             cacheKey: getAudioTrackKey(reciterId, surahNum, i),
           });
@@ -1138,8 +1161,8 @@ export function QuranReader({
         startNativeQuranQueue({
           tracks,
           startIndex,
-          artist: reciter.nameTr,
-          album: "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
+          artist: reciterLoc.name,
+          album: dict.app.name,
           autoContinue: options?.autoAdvanceOverride ?? autoContinueRef.current,
           repeatMode: repeatModeRef.current,
           repeatStartIndex,
@@ -1573,15 +1596,15 @@ export function QuranReader({
       return;
     }
 
-    const reciter = getReciterById(selectedReciterId);
+    const reciterLoc = getLocalizedReciter(getReciterById(selectedReciterId), lang);
     const title =
       playingTarget === 'besmele'
-        ? `${currentMeta.nameTr} ${dict.quran.surahWord} · ${dict.quran.besmeleWord}`
+        ? `${currentSurahName} ${dict.quran.surahWord} · ${dict.quran.besmeleWord}`
         : t('quran.surahAyahTitle', {
-            surah: currentMeta.nameTr,
+            surah: currentSurahName,
             ayah: playingTarget,
           });
-    const artist = reciter.nameTr;
+    const artist = reciterLoc.name;
     const album = dict.app.name;
     const hasPrev =
       playingTarget !== 'besmele' &&
@@ -1642,7 +1665,7 @@ export function QuranReader({
     const nextBookmark: QuranBookmark = {
       surahNumber: selectedSurah,
       ayahNumber,
-      surahName: currentMeta.nameTr,
+      surahName: currentSurahName,
     };
     setBookmark(nextBookmark);
     try {
@@ -1670,7 +1693,7 @@ export function QuranReader({
           id,
           surahNumber: selectedSurah,
           ayahNumber,
-          surahName: currentMeta.nameTr,
+          surahName: currentSurahName,
           previewText,
           createdAt: Date.now(),
         },
@@ -1723,7 +1746,7 @@ export function QuranReader({
     parts.push(turkish);
     parts.push(
       `(${t('quran.surahAyahTitle', {
-        surah: currentMeta.nameTr,
+        surah: currentSurahName,
         ayah: ayahNumber,
       })})`
     );
@@ -1863,10 +1886,11 @@ export function QuranReader({
         return false;
       }
       if (!q) return true;
-      const hay = normalizeTurkish(`${s.number} ${s.nameTr} ${s.meaningTr}`);
-      return hay.includes(q);
+      const locName = getLocalizedSurahName(s.number, s.nameTr, s.nameAr, lang);
+      const hay = normalizeTurkish(`${s.number} ${s.nameTr} ${locName} ${s.meaningTr}`);
+      return hay.includes(q) || locName.toLowerCase().includes(surahSearch.trim().toLowerCase());
     });
-  }, [surahSearch, revelationFilter]);
+  }, [surahSearch, revelationFilter, lang]);
 
   const surahRangeMeta = useMemo(() => {
     if (!surahData?.ayahs?.length) return null;
@@ -1904,7 +1928,9 @@ export function QuranReader({
           key,
           surahNumber: surahNum,
           ayahNumber: ayahNum,
-          surahName: meta?.nameTr ?? t('quran.surahOrdinal', { num: surahNum }),
+          surahName: meta
+            ? getLocalizedSurahName(meta.number, meta.nameTr, meta.nameAr, lang)
+            : t('quran.surahOrdinal', { num: surahNum }),
           text,
         };
       })
@@ -1913,9 +1939,8 @@ export function QuranReader({
           ? a.surahNumber - b.surahNumber
           : a.ayahNumber - b.ayahNumber
       );
-  }, [ayahNotes, t]);
+  }, [ayahNotes, lang, t]);
 
-  const activeReciter = getReciterById(selectedReciterId);
   const hasBesmeleBanner = selectedSurah !== 1 && selectedSurah !== 9;
   const activeMealLabel =
     mealSource === 'localized'
@@ -1947,7 +1972,7 @@ export function QuranReader({
                 {dict.quran.fihristSubtitle}
               </div>
               <div className="font-display text-lg font-semibold text-ink truncate">
-                {currentMeta.number}. {currentMeta.nameTr} ({currentMeta.nameAr})
+                {currentMeta.number}. {currentSurahName} ({currentMeta.nameAr})
               </div>
             </div>
             <ChevronDown
@@ -2093,7 +2118,14 @@ export function QuranReader({
                         </span>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 text-sm font-medium truncate">
-                            <span className="truncate">{surah.nameTr}</span>
+                            <span className="truncate">
+                              {getLocalizedSurahName(
+                                surah.number,
+                                surah.nameTr,
+                                surah.nameAr,
+                                lang
+                              )}
+                            </span>
                             {isDone && (
                               <CheckCircle2
                                 className="h-3.5 w-3.5 shrink-0 text-accent-text"
@@ -2159,6 +2191,14 @@ export function QuranReader({
                     const startMeta = SURAH_CATALOG.find(
                       (s) => s.number === juz.surah
                     );
+                    const startSurahLoc = startMeta
+                      ? getLocalizedSurahName(
+                          startMeta.number,
+                          startMeta.nameTr,
+                          startMeta.nameAr,
+                          lang
+                        )
+                      : '';
                     return (
                       <button
                         key={juz.number}
@@ -2174,11 +2214,12 @@ export function QuranReader({
                           </span>
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-ink truncate">
-                              {dict.quran.juzWord} {juz.number} — {juz.nameTr}
+                              {dict.quran.juzWord} {juz.number} —{' '}
+                              {lang === 'tr' ? juz.nameTr : startSurahLoc}
                             </div>
                             <div className="text-[11px] text-ink-muted truncate">
                               {t('quran.juzStartsAt', {
-                                surah: startMeta?.nameTr ?? '',
+                                surah: startSurahLoc,
                                 ayah: juz.ayah,
                               })}
                             </div>
@@ -2192,34 +2233,51 @@ export function QuranReader({
                   })}
 
                 {juzSubTab === 'featured' &&
-                  FEATURED_PASSAGES.map((item) => (
-                    <button
-                      key={`${item.surah}:${item.ayah}`}
-                      type="button"
-                      onClick={() =>
-                        navigateToSurahAyah(item.surah, item.ayah)
-                      }
-                      className="flex w-full min-h-[50px] items-center justify-between gap-2 px-2.5 py-2 text-left hover:bg-surface-alt rounded-lg"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-ink truncate">
-                          {item.title}
+                  FEATURED_PASSAGES.map((item) => {
+                    const locFeat = getLocalizedFeaturedPassage(
+                      item.surah,
+                      item.ayah,
+                      item.title,
+                      item.subtitle,
+                      lang
+                    );
+                    return (
+                      <button
+                        key={`${item.surah}:${item.ayah}`}
+                        type="button"
+                        onClick={() =>
+                          navigateToSurahAyah(item.surah, item.ayah)
+                        }
+                        className="flex w-full min-h-[50px] items-center justify-between gap-2 px-2.5 py-2 text-left hover:bg-surface-alt rounded-lg"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-ink truncate">
+                            {locFeat.title}
+                          </div>
+                          <div className="text-[11px] text-ink-muted">
+                            {locFeat.subtitle}
+                          </div>
                         </div>
-                        <div className="text-[11px] text-ink-muted">
-                          {item.subtitle}
-                        </div>
-                      </div>
-                      <span className="font-mono-tabular text-[11px] font-medium text-accent-text shrink-0">
-                        {item.surah}:{item.ayah}
-                      </span>
-                    </button>
-                  ))}
+                        <span className="font-mono-tabular text-[11px] font-medium text-accent-text shrink-0">
+                          {item.surah}:{item.ayah}
+                        </span>
+                      </button>
+                    );
+                  })}
 
                 {juzSubTab === 'sajda' &&
                   SAJDA_AYAH_LIST.map((s) => {
                     const sMeta = SURAH_CATALOG.find(
                       (m) => m.number === s.surah
                     );
+                    const sName = sMeta
+                      ? getLocalizedSurahName(
+                          sMeta.number,
+                          sMeta.nameTr,
+                          sMeta.nameAr,
+                          lang
+                        )
+                      : '';
                     return (
                       <button
                         key={`${s.surah}:${s.ayah}`}
@@ -2230,7 +2288,7 @@ export function QuranReader({
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-ink">
                             {t('quran.surahAyahTitle', {
-                              surah: sMeta?.nameTr ?? '',
+                              surah: sName,
                               ayah: s.ayah,
                             })}
                           </div>
@@ -2542,7 +2600,9 @@ export function QuranReader({
               </div>
               <div className="mt-1.5 flex items-baseline gap-3">
                 <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
-                  {currentMeta.nameTr} {dict.quran.surahWord}
+                  {lang === 'tr' || lang === 'az' || lang === 'uz'
+                    ? `${currentSurahName} ${dict.quran.surahWord}`
+                    : `${dict.quran.surahWord} ${currentSurahName}`}
                 </h1>
                 <span
                   dir="rtl"
@@ -2660,11 +2720,14 @@ export function QuranReader({
                   onChange={(e) => handleSelectReciter(e.target.value)}
                   className="min-h-[40px] flex-1 min-w-[200px] rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink focus:border-accent-text focus:outline-none "
                 >
-                  {QURAN_RECITERS.map((reciter) => (
-                    <option key={reciter.id} value={reciter.id}>
-                      {reciter.nameTr} — {reciter.originTr} ({reciter.styleTr})
-                    </option>
-                  ))}
+                  {QURAN_RECITERS.map((reciter) => {
+                    const rLoc = getLocalizedReciter(reciter, lang);
+                    return (
+                      <option key={reciter.id} value={reciter.id}>
+                        {rLoc.name} — {rLoc.origin} ({rLoc.style})
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
@@ -2798,7 +2861,7 @@ export function QuranReader({
                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                         <span>
                           {t('quran.surahDownloadedReady', {
-                            surah: currentMeta.nameTr,
+                            surah: currentSurahName,
                           })}
                         </span>
                       </span>
@@ -2945,7 +3008,7 @@ export function QuranReader({
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-ink truncate">
                       {t('quran.audioRecitationTitle', {
-                        reciter: activeReciter.nameTr,
+                        reciter: activeReciterLoc.name,
                       })}
                     </span>
                     <span className="font-mono-tabular font-semibold text-accent-text shrink-0">
@@ -3034,7 +3097,7 @@ export function QuranReader({
                   onClick={() => startAudioBatchDownload([selectedSurah])}
                   className="min-h-[40px] rounded-lg border border-border-strong bg-surface-alt px-3 py-2 text-xs font-medium text-ink hover:border-accent-text disabled:opacity-50 "
                 >
-                  {t('quran.downloadThisSurah', { surah: currentMeta.nameTr })}
+                  {t('quran.downloadThisSurah', { surah: currentSurahName })}
                 </button>
                 <button
                   type="button"
@@ -3071,11 +3134,18 @@ export function QuranReader({
                     }
                     className="min-h-[36px] rounded-lg border border-border-strong bg-surface-alt px-2.5 text-xs font-medium text-ink focus:border-accent-text focus:outline-none "
                   >
-                    {JUZ_CATALOG.map((j) => (
-                      <option key={j.number} value={j.number}>
-                        {dict.quran.juzWord} {j.number} — {j.nameTr}
-                      </option>
-                    ))}
+                    {JUZ_CATALOG.map((j) => {
+                      const jStart = SURAH_CATALOG.find((s) => s.number === j.surah);
+                      const jLabel =
+                        lang === 'tr' || !jStart
+                          ? j.nameTr
+                          : getLocalizedSurahName(jStart.number, jStart.nameTr, jStart.nameAr, lang);
+                      return (
+                        <option key={j.number} value={j.number}>
+                          {dict.quran.juzWord} {j.number} — {jLabel}
+                        </option>
+                      );
+                    })}
                   </select>
                   <button
                     type="button"
@@ -3131,7 +3201,7 @@ export function QuranReader({
                 <div className="pt-2 border-t border-divider">
                   <div className="text-[11px] font-medium text-ink-muted mb-2">
                     {t('quran.offlineReadySurahsTitle', {
-                      reciter: activeReciter.nameTr,
+                      reciter: activeReciterLoc.name,
                     })}
                   </div>
                   <div className="max-h-28 overflow-y-auto flex flex-wrap gap-1.5">
@@ -3139,6 +3209,14 @@ export function QuranReader({
                       const sMeta = SURAH_CATALOG.find(
                         (s) => s.number === sNum
                       );
+                      const sLocName = sMeta
+                        ? getLocalizedSurahName(
+                            sMeta.number,
+                            sMeta.nameTr,
+                            sMeta.nameAr,
+                            lang
+                          )
+                        : t('quran.surahOrdinal', { num: sNum });
                       return (
                         <span
                           key={sNum}
@@ -3149,13 +3227,13 @@ export function QuranReader({
                             onClick={() => setSelectedSurah(sNum)}
                             className="hover:text-accent-text"
                           >
-                            {sNum}. {sMeta?.nameTr ?? t('quran.surahOrdinal', { num: sNum })}
+                            {sNum}. {sLocName}
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteSurahAudio(sNum)}
                             aria-label={t('quran.deleteSurahAudioAria', {
-                              surah: sMeta?.nameTr ?? String(sNum),
+                              surah: sLocName,
                             })}
                             className="text-ink-muted hover:text-danger"
                           >
@@ -3411,7 +3489,7 @@ export function QuranReader({
             <div className="flex flex-col items-center justify-center py-16 text-sm text-ink-muted">
               <Loader2 className="h-6 w-6 animate-spin text-accent-text" />
               <p className="mt-3">
-                {t('quran.loadingSurah', { surah: currentMeta.nameTr })}
+                {t('quran.loadingSurah', { surah: currentSurahName })}
               </p>
             </div>
           ) : loadError ? (
@@ -3532,7 +3610,7 @@ export function QuranReader({
                     <div className="rounded-xl border border-[color-mix(in_oklab,var(--mushaf-gold)_50%,transparent)] bg-surface-alt px-4 py-3.5 shadow-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="font-semibold mushaf-gold-text">
-                          {dict.quran.selectedAyah}: {currentMeta.nameTr}{' '}
+                          {dict.quran.selectedAyah}: {currentSurahName}{' '}
                           {selectedSurah}:{activeMushafAyahObj.numberInSurah}
                           {activeMushafAyahObj.page
                             ? ` · ${dict.quran.pageWord} ${activeMushafAyahObj.page}`
@@ -3628,7 +3706,9 @@ export function QuranReader({
                                     : `${currentMeta.ayahCount} ${dict.quran.ayahWord}`}
                                 </span>
                                 <span className="text-ink-secondary">
-                                  {currentMeta.nameTr} {dict.quran.surahWord}
+                                  {lang === 'tr' || lang === 'az' || lang === 'uz'
+                                    ? `${currentSurahName} ${dict.quran.surahWord}`
+                                    : `${dict.quran.surahWord} ${currentSurahName}`}
                                 </span>
                                 <span className="mushaf-gold-text">
                                   {group.pageNumber
@@ -4234,7 +4314,7 @@ export function QuranReader({
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-xs font-semibold text-ink truncate">
                 <span>
-                  {currentMeta.nameTr} {dict.quran.surahWord} ·{' '}
+                  {currentSurahName} {dict.quran.surahWord} ·{' '}
                   {playingTarget === 'besmele'
                     ? dict.quran.besmeleWord
                     : `${dict.quran.ayahWord} ${playingTarget}`}
@@ -4247,7 +4327,7 @@ export function QuranReader({
                 )}
               </div>
               <div className="text-[11px] text-ink-muted truncate">
-                {activeReciter.nameTr}
+                {activeReciterLoc.name}
                 {playbackSource === 'offline'
                   ? ` · ${dict.quran.offlineAudioSource}`
                   : playbackSource === 'online'

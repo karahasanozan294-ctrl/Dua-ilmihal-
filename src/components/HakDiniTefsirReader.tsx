@@ -12,6 +12,7 @@ import {
   SurahContent,
 } from '../data/quranCatalog';
 import { useLanguage } from '../i18n/LanguageContext';
+import { getLocalizedSurahName } from '../i18n/quranCatalogI18n';
 
 interface HakDiniTefsirReaderProps {
   initialSurah?: number;
@@ -79,13 +80,23 @@ export function HakDiniTefsirReader({ initialSurah }: HakDiniTefsirReaderProps) 
   const filteredSurahs = useMemo(() => {
     const q = normalizeTurkish(surahQuery);
     if (!q) return SURAH_CATALOG;
-    return SURAH_CATALOG.filter((s) =>
-      normalizeTurkish(`${s.number} ${s.nameTr} ${s.meaningTr}`).includes(q)
-    );
-  }, [surahQuery]);
+    return SURAH_CATALOG.filter((s) => {
+      const locName = getLocalizedSurahName(s.number, s.nameTr, s.nameAr, lang);
+      return (
+        normalizeTurkish(`${s.number} ${s.nameTr} ${locName} ${s.meaningTr}`).includes(q) ||
+        locName.toLowerCase().includes(surahQuery.trim().toLowerCase())
+      );
+    });
+  }, [surahQuery, lang]);
 
   const currentMeta =
     SURAH_CATALOG.find((s) => s.number === surahNumber) ?? SURAH_CATALOG[0];
+  const currentSurahName = getLocalizedSurahName(
+    currentMeta.number,
+    currentMeta.nameTr,
+    currentMeta.nameAr,
+    lang
+  );
 
   return (
     <section dir={dir} className="space-y-6">
@@ -186,7 +197,8 @@ export function HakDiniTefsirReader({ initialSurah }: HakDiniTefsirReaderProps) 
                     }`}
                   >
                     <span>
-                      {s.number}. {s.nameTr}
+                      {s.number}.{' '}
+                      {getLocalizedSurahName(s.number, s.nameTr, s.nameAr, lang)}
                     </span>
                     <span className="font-mono-tabular text-ink-muted">
                       {s.ayahCount}
@@ -289,7 +301,7 @@ export function HakDiniTefsirReader({ initialSurah }: HakDiniTefsirReaderProps) 
                 >
                   <BookOpen className="h-4 w-4" />
                   <span>
-                    {currentMeta.nameTr} · {dict.library.selectSurah}
+                    {currentSurahName} · {dict.library.selectSurah}
                   </span>
                 </button>
               </div>
@@ -305,7 +317,7 @@ export function HakDiniTefsirReader({ initialSurah }: HakDiniTefsirReaderProps) 
                 </div>
                 <div className="mt-1 flex items-baseline justify-between gap-3">
                   <h2 className="font-display text-2xl font-semibold text-ink">
-                    {currentMeta.number}. {currentMeta.nameTr}
+                    {currentMeta.number}. {currentSurahName}
                   </h2>
                   <span
                     dir="rtl"

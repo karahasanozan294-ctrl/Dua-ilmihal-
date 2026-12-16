@@ -12,6 +12,14 @@ import {
 
 export type ElifBaTtsMode = 'letter' | 'syllable' | 'word' | 'tajwid';
 
+export interface ElifBaAudioErrorMessages {
+  audioLoad?: string;
+  audioPlay?: string;
+  audioStart?: string;
+  quotaMaleOnly?: string;
+  speechUnavailable?: string;
+}
+
 const BUNDLED_LETTER_IDS = new Set([
   'elif',
   'be',
@@ -82,7 +90,8 @@ async function playAudioSource(
   seq: number,
   onPlaying?: () => void,
   onEnded?: () => void,
-  onError?: (msg: string) => void
+  onError?: (msg: string) => void,
+  errMessages?: ElifBaAudioErrorMessages
 ): Promise<void> {
   const audio = getSharedPrayerAudio();
   audio.volume = 1;
@@ -93,7 +102,7 @@ async function playAudioSource(
   };
   audio.onerror = () => {
     if (seq === activeReqSeq) {
-      onError?.('Ses dosyası yüklenemedi. Lütfen tekrar dokunun.');
+      onError?.(errMessages?.audioLoad || 'Ses dosyası yüklenemedi. Lütfen tekrar dokunun.');
       onEnded?.();
     }
   };
@@ -121,14 +130,17 @@ async function playAudioSource(
     fresh.onerror = () => {
       if (standaloneAudio === fresh) standaloneAudio = null;
       if (seq === activeReqSeq) {
-        onError?.('Ses dosyası çalınamadı. Cihaz sesini kontrol edip tekrar deneyin.');
+        onError?.(
+          errMessages?.audioPlay ||
+            'Ses dosyası çalınamadı. Cihaz sesini kontrol edip tekrar deneyin.'
+        );
         onEnded?.();
       }
     };
     await fresh.play();
   } catch {
     if (seq === activeReqSeq) {
-      onError?.('Ses başlatılamadı. Lütfen tekrar dokunun.');
+      onError?.(errMessages?.audioStart || 'Ses başlatılamadı. Lütfen tekrar dokunun.');
       onEnded?.();
     }
   }
@@ -160,7 +172,7 @@ export function pickMaleSpeechVoice(
 
 function speakExplicitMaleBrowserOnly(
   text: string,
-  langPrefix: 'ar' | 'tr' | 'en' | 'ru',
+  langPrefix: string,
   seq: number,
   rate: number,
   onStart?: () => void,
@@ -201,6 +213,7 @@ export async function speakElifBaItem(params: {
   readingTr: string;
   mode?: ElifBaTtsMode;
   letterId?: string;
+  errMessages?: ElifBaAudioErrorMessages;
   onLoading?: () => void;
   onPlaying?: () => void;
   onEnded?: () => void;
@@ -211,6 +224,7 @@ export async function speakElifBaItem(params: {
     readingTr,
     mode = 'syllable',
     letterId,
+    errMessages,
     onLoading,
     onPlaying,
     onEnded,
@@ -229,7 +243,7 @@ export async function speakElifBaItem(params: {
   // 1) Yerleşik 29 Erkek Qari Harf Kaydı + 193 Hareke/Ders/Tecvid Erkek Kaydı (anında, kotasız, çevrimdışı)
   const bundledUrl = resolveBundledAudioUrl(letterId, arabic);
   if (bundledUrl) {
-    await playAudioSource(bundledUrl, seq, onPlaying, onEnded, onError);
+    await playAudioSource(bundledUrl, seq, onPlaying, onEnded, onError, errMessages);
     return;
   }
 
@@ -237,7 +251,7 @@ export async function speakElifBaItem(params: {
   const cacheKey = `fenrir:${mode}:${arabic}`;
   let blobUrl = blobCache.get(cacheKey);
   if (blobUrl) {
-    await playAudioSource(blobUrl, seq, onPlaying, onEnded, onError);
+    await playAudioSource(blobUrl, seq, onPlaying, onEnded, onError, errMessages);
     return;
   }
 
@@ -290,26 +304,28 @@ export async function speakElifBaItem(params: {
     if (!ok) {
       onError?.(
         serverErrMsg
-          ? 'Erkek yapay zeka ses kotası geçici olarak doldu (kadın sesine geçmemesi için durduruldu). Lütfen biraz sonra tekrar deneyin.'
-          : 'Erkek sesli okuma şu anda başlatılamadı.'
+          ? errMessages?.quotaMaleOnly ||
+              'Erkek yapay zeka ses kotası geçici olarak doldu (kadın sesine geçmemesi için durduruldu). Lütfen biraz sonra tekrar deneyin.'
+          : errMessages?.speechUnavailable || 'Erkek sesli okuma şu anda başlatılamadı.'
       );
       onEnded?.();
     }
     return;
   }
 
-  await playAudioSource(blobUrl, seq, onPlaying, onEnded, onError);
+  await playAudioSource(blobUrl, seq, onPlaying, onEnded, onError, errMessages);
 }
 
 export async function speakAiTutorMaleText(params: {
   text: string;
   lang: string;
+  errMessages?: ElifBaAudioErrorMessages;
   onLoading?: () => void;
   onPlaying?: () => void;
   onEnded?: () => void;
   onError?: (msg: string) => void;
 }): Promise<void> {
-  const { text, lang, onLoading, onPlaying, onEnded, onError } = params;
+  const { text, lang, errMessages, onLoading, onPlaying, onEnded, onError } = params;
   const trimmed = text.trim();
   if (!trimmed) return;
 
@@ -325,7 +341,7 @@ export async function speakAiTutorMaleText(params: {
   const cacheKey = `ai:fenrir:${lang}:${trimmed}`;
   let blobUrl = blobCache.get(cacheKey);
   if (blobUrl) {
-    await playAudioSource(blobUrl, seq, onPlaying, onEnded, onError);
+    await playAudioSource(blobUrl, seq, onPlaying, onEnded, onError, errMessages);
     return;
   }
 
@@ -369,8 +385,7 @@ export async function speakAiTutorMaleText(params: {
   if (seq !== activeReqSeq) return;
 
   if (!blobUrl) {
-    const prefix =
-      lang === 'ar' ? 'ar' : lang === 'ru' ? 'ru' : lang === 'en' ? 'en' : 'tr';
+    const prefix = lang.slice(0, 2).toLowerCase() || 'en';
     const ok = speakExplicitMaleBrowserOnly(
       trimmed,
       prefix,
@@ -382,15 +397,16 @@ export async function speakAiTutorMaleText(params: {
     if (!ok) {
       onError?.(
         serverErrMsg
-          ? 'Yapay zeka erkek ses kotası geçici olarak doldu. Kadın sesine geçmemesi için durduruldu; biraz sonra tekrar deneyin.'
-          : 'Sesli okuma şu anda başlatılamadı.'
+          ? errMessages?.quotaMaleOnly ||
+              'Yapay zeka erkek ses kotası geçici olarak doldu. Kadın sesine geçmemesi için durduruldu; biraz sonra tekrar deneyin.'
+          : errMessages?.speechUnavailable || 'Sesli okuma şu anda başlatılamadı.'
       );
       onEnded?.();
     }
     return;
   }
 
-  await playAudioSource(blobUrl, seq, onPlaying, onEnded, onError);
+  await playAudioSource(blobUrl, seq, onPlaying, onEnded, onError, errMessages);
 }
 
 export function clearElifBaAudioCache(): void {

@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { getRevelationLabel } from '../data/quranCatalog';
 import { useLanguage } from '../i18n/LanguageContext';
+import { getLocalizedSurahName } from '../i18n/quranCatalogI18n';
 
 const ARABIC_INDIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const;
 
@@ -97,10 +98,13 @@ export function MushafSurahSerlevha({
   const wingLeftId = useId();
   const wingRightId = useId();
   const revLabel = getRevelationLabel(revelation, lang);
+  const localizedName = getLocalizedSurahName(surahNumber, nameTr, nameAr, lang);
   const displayTitle =
     lang === 'ar' || lang === 'ur'
-      ? `${nameAr}`
-      : `${nameTr} ${dict.quran.surahWord}`;
+      ? localizedName
+      : lang === 'tr' || lang === 'az' || lang === 'uz'
+        ? `${localizedName} ${dict.quran.surahWord}`
+        : `${dict.quran.surahWord} ${localizedName}`;
 
   return (
     <div className="mb-5 sm:mb-6">

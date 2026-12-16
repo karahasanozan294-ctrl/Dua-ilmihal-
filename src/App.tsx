@@ -1349,10 +1349,10 @@ export default function App() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <div className="text-xs font-medium text-accent-text">
-                        Süleyman Hilmi Tunahan
+                        {dict.learningStudio.embeddedBookSubtitle}
                       </div>
                       <h3 className="font-display text-xl font-semibold text-ink">
-                        Kur’ân Harf ve Harekeleri (Yerleşik Klasik Elif-Bâ Kitabı)
+                        {dict.learningStudio.embeddedBookTitle}
                       </h3>
                     </div>
                     <button

@@ -44,6 +44,20 @@ import {
 } from '../data/quranCatalog';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
+  getLocalizedLesson,
+  getLocalizedLetter,
+  getLocalizedMakhraj,
+  getLocalizedTajwidRule,
+  getLocalizedVakifSign,
+} from '../i18n/elifbaLearningI18n';
+import {
+  getLocalizedPassageTitle,
+  getLocalizedReciter,
+  getLocalizedSurahName,
+  getLocalizedSurahSelectLabel,
+} from '../i18n/quranCatalogI18n';
+import {
+  ElifBaAudioErrorMessages,
   speakAiTutorMaleText,
   speakElifBaItem,
   stopElifBaSpeech,
@@ -132,7 +146,7 @@ export function KuranOgrenmeStudio({
   onOpenOriginalPdf,
   onOpenFullMushaf,
 }: KuranOgrenmeStudioProps) {
-  const { lang, meta: langMeta, dict } = useLanguage();
+  const { lang, meta: langMeta, dict, t } = useLanguage();
   const [activeTab, setActiveTab] = useState<LearningStudioTab>(initialTab);
 
   useEffect(() => {
@@ -178,6 +192,17 @@ export function KuranOgrenmeStudio({
     });
   }, []);
 
+  const audioErrMessages = useMemo<ElifBaAudioErrorMessages>(
+    () => ({
+      audioLoad: dict.learningStudio.errAudioLoad,
+      audioPlay: dict.learningStudio.errAudioPlay,
+      audioStart: dict.learningStudio.errAudioStart,
+      quotaMaleOnly: dict.learningStudio.errQuotaMaleOnly,
+      speechUnavailable: dict.learningStudio.errSpeechUnavailable,
+    }),
+    [dict.learningStudio]
+  );
+
   const triggerSpeak = useCallback(
     (
       key: string,
@@ -192,6 +217,7 @@ export function KuranOgrenmeStudio({
         readingTr,
         mode,
         letterId,
+        errMessages: audioErrMessages,
         onLoading: () => {
           setLoadingAudioKey(key);
           setActiveAudioKey(key);
@@ -212,7 +238,7 @@ export function KuranOgrenmeStudio({
         },
       });
     },
-    [markPracticed]
+    [audioErrMessages, markPracticed]
   );
 
   const selectedLetter = useMemo(
@@ -221,11 +247,19 @@ export function KuranOgrenmeStudio({
       ELIFBA_LETTERS[0],
     [selectedLetterId]
   );
+  const selectedLetterLoc = useMemo(
+    () => getLocalizedLetter(selectedLetter, lang),
+    [selectedLetter, lang]
+  );
 
   const activeLesson = useMemo(
     () =>
       ELIFBA_LESSONS.find((l) => l.id === activeLessonId) ?? ELIFBA_LESSONS[0],
     [activeLessonId]
+  );
+  const activeLessonLoc = useMemo(
+    () => getLocalizedLesson(activeLesson, lang),
+    [activeLesson, lang]
   );
 
   // AI Makhraj / Letter Tutor
@@ -241,13 +275,14 @@ export function KuranOgrenmeStudio({
       if (aiCache[cacheKey]) return;
       setAiLoading(true);
       setAiError(null);
+      const loc = getLocalizedLetter(letter, lang);
       try {
         const res = await fetch('/api/kuran-ogren/explain', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             lang,
-            topic: `${letter.nameTr} harfi (${letter.makhraj}, ${letter.isHeavy ? 'kalın' : 'ince'})`,
+            topic: `${loc.name} (${getLocalizedMakhraj(letter.makhraj, lang)}, ${letter.isHeavy ? dict.learningStudio.heavyLetter : dict.learningStudio.lightLetter})`,
             arabic: letter.letter,
             question: `${letter.nameTr} harfinin mahrecini, dil/dudak duruşunu ve okurken dikkat edilecek noktayı açıkla. Bilgi: ${letter.phoneticHint}`,
           }),
@@ -257,15 +292,15 @@ export function KuranOgrenmeStudio({
         if (data.explanation) {
           setAiCache((prev) => ({ ...prev, [cacheKey]: data }));
         } else {
-          setAiError('Açıklama alınamadı. Lütfen tekrar deneyin.');
+          setAiError(dict.learningStudio.aiExplainError);
         }
       } catch {
-        setAiError('Yapay zeka açıklaması şu an yüklenemedi.');
+        setAiError(dict.learningStudio.aiExplainUnavailable);
       } finally {
         setAiLoading(false);
       }
     },
-    [aiCache, lang]
+    [aiCache, dict.learningStudio, lang]
   );
 
   // Listen & Find Quiz
@@ -748,6 +783,13 @@ export function KuranOgrenmeStudio({
   }, [tajwidFilter]);
 
   const activeReciter = getReciterById(learnReciterId);
+  const activeReciterLoc = getLocalizedReciter(activeReciter, lang);
+  const currentLearnSurahName = getLocalizedSurahName(
+    currentLearnMeta.number,
+    currentLearnMeta.nameTr,
+    currentLearnMeta.nameAr,
+    lang
+  );
   const currentAiExplain = aiCache[`${lang}:${selectedLetter.id}`];
 
   return (
@@ -764,24 +806,24 @@ export function KuranOgrenmeStudio({
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-2 sm:px-4">
               <div className="space-y-1.5 min-w-0">
                 <div className="text-xs font-semibold tracking-wide mushaf-gold-text">
-                  Bilgisayar Hatlı · Altın Varaklı · Sesli Öğrenme Merkezi
+                  {dict.learningStudio.heroBadge}
                 </div>
                 <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--mushaf-ink)] [text-wrap:balance]">
                   {activeTab === 'elifba'
-                    ? 'Tam Kapsamlı Sesli Elif-Bâ Cüzü'
-                    : 'Kur’an-ı Kerim Okuma & Tecvid Atölyesi'}
+                    ? dict.learningStudio.heroTitleElifba
+                    : dict.learningStudio.heroTitleKuran}
                 </h2>
                 <p className="text-xs sm:text-sm text-ink-secondary max-w-2xl">
                   {activeTab === 'elifba'
-                    ? 'İstediğiniz harfe, harekeye veya kelimeye dokunun — okunuşunu anında sesli dinleyin ve yapay zeka mahreç rehberiyle kolayca öğrenin.'
-                    : 'Ayetlere dokunarak muallim hatimle sesli dinleyin, Türkçe okunuşunu takip edin ve Tecvid ile Vakıf işaretlerini örneklerle kavrayın.'}
+                    ? dict.learningStudio.heroSubtitleElifba
+                    : dict.learningStudio.heroSubtitleKuran}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <div
                   role="tablist"
-                  aria-label="Öğrenme Bölümleri"
+                  aria-label={dict.learningStudio.tablistAria}
                   className="inline-flex flex-wrap rounded-xl border border-[color-mix(in_oklab,var(--mushaf-gold)_55%,transparent)] bg-surface/85 p-1 backdrop-blur-xs"
                 >
                   <button
@@ -795,7 +837,7 @@ export function KuranOgrenmeStudio({
                         : 'text-ink-secondary hover:text-ink'
                     }`}
                   >
-                    Elif-Bâ Cüzü (Sesli)
+                    {dict.learningStudio.tabElifba}
                   </button>
                   <button
                     type="button"
@@ -808,7 +850,7 @@ export function KuranOgrenmeStudio({
                         : 'text-ink-secondary hover:text-ink'
                     }`}
                   >
-                    Kur’an-ı Kerim Öğrenme
+                    {dict.learningStudio.tabKuran}
                   </button>
                 </div>
               </div>
@@ -833,13 +875,15 @@ export function KuranOgrenmeStudio({
             <div className="flex flex-wrap items-center gap-2 text-ink-secondary">
               <Award className="h-4 w-4 text-accent-text" aria-hidden="true" />
               <span className="font-medium text-ink">
-                Sesli Çalışma İlerlemesi:
+                {dict.learningStudio.progressLabel}
               </span>
               <span className="font-mono-tabular font-semibold text-accent-text">
-                {practicedKeys.length} alıştırma dinlendi
+                {t('learningStudio.progressCount', {
+                  count: practicedKeys.length,
+                })}
               </span>
               <span aria-hidden="true">·</span>
-              <span>Harfe dokunduğunuzda sesli okunur</span>
+              <span>{dict.learningStudio.tapToHearHint}</span>
             </div>
 
             {onOpenOriginalPdf && (
@@ -849,7 +893,7 @@ export function KuranOgrenmeStudio({
                 className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-border-strong bg-surface px-3.5 py-1.5 text-xs font-medium text-ink hover:border-accent-text hover:text-accent-text transition-colors whitespace-nowrap shrink-0"
               >
                 <FileText className="h-3.5 w-3.5 text-accent-text" />
-                <span>Süleyman Hilmi Tunahan Elif-Bâ Kitabı (PDF)</span>
+                <span>{dict.learningStudio.originalPdfBtn}</span>
               </button>
             )}
           </div>
@@ -868,10 +912,10 @@ export function KuranOgrenmeStudio({
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-2">
                     <div>
                       <h3 className="font-display text-lg font-semibold text-[var(--mushaf-ink)]">
-                        29 Kur’an Harfi (Sağdan Sola)
+                        {dict.learningStudio.lettersTitle}
                       </h3>
                       <p className="text-xs text-ink-secondary">
-                        Herhangi bir harfe dokunun — adını ve mahreç sesini anında duyun
+                        {dict.learningStudio.lettersSubtitle}
                       </p>
                     </div>
                     {activeAudioKey && (
@@ -885,7 +929,7 @@ export function KuranOgrenmeStudio({
                         className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium text-ink hover:border-danger hover:text-danger"
                       >
                         <Square className="h-3 w-3" />
-                        <span>Sustur</span>
+                        <span>{dict.learningStudio.muteBtn}</span>
                       </button>
                     )}
                   </div>
@@ -900,6 +944,7 @@ export function KuranOgrenmeStudio({
                       const isSelected = selectedLetterId === item.id;
                       const isPlaying = activeAudioKey === audioKey;
                       const isPracticed = practicedKeys.includes(audioKey);
+                      const loc = getLocalizedLetter(item, lang);
 
                       return (
                         <button
@@ -915,7 +960,9 @@ export function KuranOgrenmeStudio({
                               item.id
                             );
                           }}
-                          aria-label={`${item.nameTr} harfini sesli dinle`}
+                          aria-label={t('learningStudio.listenLetterAria', {
+                            letter: loc.name,
+                          })}
                           className={`group relative flex flex-col items-center justify-center rounded-xl border px-2 pt-4 pb-2.5 text-center transition-all ${
                             isPlaying
                               ? 'mushaf-ayah-active border-[var(--mushaf-gold)] ring-2 ring-[color-mix(in_oklab,var(--mushaf-gold)_55%,transparent)]'
@@ -946,10 +993,10 @@ export function KuranOgrenmeStudio({
                             {item.letter}
                           </span>
                           <span
-                            dir="ltr"
+                            dir="auto"
                             className="mt-1 text-[11px] sm:text-xs font-semibold text-ink truncate max-w-full"
                           >
-                            {item.nameTr.split(' ')[0]}
+                            {loc.shortName}
                           </span>
                         </button>
                       );
@@ -964,15 +1011,22 @@ export function KuranOgrenmeStudio({
               <div className="flex items-start justify-between gap-4 border-b border-divider pb-4">
                 <div className="space-y-1 min-w-0">
                   <div className="text-xs font-medium text-accent-text">
-                    {selectedLetter.order}. Harf · {selectedLetter.makhraj} ·{' '}
-                    {selectedLetter.isHeavy ? 'Kalın Harf' : 'İnce Harf'}
-                    {selectedLetter.nonConnecting ? ' · Bitişmez' : ''}
+                    {t('learningStudio.letterOrdinal', {
+                      order: selectedLetter.order,
+                    })}{' '}
+                    · {getLocalizedMakhraj(selectedLetter.makhraj, lang)} ·{' '}
+                    {selectedLetter.isHeavy
+                      ? dict.learningStudio.heavyLetter
+                      : dict.learningStudio.lightLetter}
+                    {selectedLetter.nonConnecting
+                      ? ` · ${dict.learningStudio.nonConnecting}`
+                      : ''}
                   </div>
                   <h3 className="font-display text-2xl font-semibold text-ink">
-                    {selectedLetter.nameTr}
+                    {selectedLetterLoc.name}
                   </h3>
                   <p className="text-xs text-ink-secondary leading-relaxed">
-                    {selectedLetter.phoneticHint}
+                    {selectedLetterLoc.phoneticHint}
                   </p>
                 </div>
 
@@ -988,7 +1042,7 @@ export function KuranOgrenmeStudio({
                     )
                   }
                   className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl mushaf-leaf transition-transform active:scale-95"
-                  title="Harfi sesli dinle"
+                  title={dict.learningStudio.listenLetterTitle}
                 >
                   <span
                     dir="rtl"
@@ -1003,7 +1057,7 @@ export function KuranOgrenmeStudio({
                     ) : (
                       <Volume2 className="h-3 w-3" />
                     )}
-                    <span>Dinle</span>
+                    <span>{dict.learningStudio.listenBtn}</span>
                   </span>
                 </button>
               </div>
@@ -1011,20 +1065,21 @@ export function KuranOgrenmeStudio({
               {/* Hareke Telaffuz Butonları (Üstün, Esre, Ötre, Cezim) */}
               <div className="space-y-2.5">
                 <div className="text-xs font-semibold text-ink">
-                  Hareke ile Sesli Okunuşları (Dokunarak Dinleyin)
+                  {dict.learningStudio.harakaTitle}
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   {(
                     [
-                      { key: 'fetha', label: 'Üstün' },
-                      { key: 'kesra', label: 'Esre' },
-                      { key: 'damma', label: 'Ötre' },
-                      { key: 'cezm', label: 'Cezim' },
+                      { key: 'fetha', label: dict.learningStudio.harakaFetha },
+                      { key: 'kesra', label: dict.learningStudio.harakaKesra },
+                      { key: 'damma', label: dict.learningStudio.harakaDamma },
+                      { key: 'cezm', label: dict.learningStudio.harakaCezm },
                     ] as const
                   ).map(({ key, label }) => {
                     const sample = selectedLetter.harakaSamples[key];
                     const audioKey = `haraka:${selectedLetter.id}:${key}`;
                     const isPlaying = activeAudioKey === audioKey;
+                    const readingLabel = selectedLetterLoc.harakas[key];
                     return (
                       <button
                         key={key}
@@ -1053,8 +1108,11 @@ export function KuranOgrenmeStudio({
                         >
                           {sample.ar}
                         </span>
-                        <span className="text-xs font-semibold text-accent-text">
-                          {sample.tr}
+                        <span
+                          dir="auto"
+                          className="text-xs font-semibold text-accent-text"
+                        >
+                          {readingLabel}
                         </span>
                       </button>
                     );
@@ -1065,15 +1123,15 @@ export function KuranOgrenmeStudio({
               {/* Kelime İçinde Yazılış Biçimleri (Başta, Ortada, Sonda, Tek) */}
               <div className="space-y-2.5">
                 <div className="text-xs font-semibold text-ink">
-                  Kelime İçindeki Yazılış Şekilleri
+                  {dict.learningStudio.formsTitle}
                 </div>
                 <div dir="rtl" className="grid grid-cols-4 gap-2">
                   {(
                     [
-                      { k: 'initial', label: 'Başta' },
-                      { k: 'medial', label: 'Ortada' },
-                      { k: 'final', label: 'Sonda' },
-                      { k: 'isolated', label: 'Tek' },
+                      { k: 'initial', label: dict.learningStudio.formInitial },
+                      { k: 'medial', label: dict.learningStudio.formMedial },
+                      { k: 'final', label: dict.learningStudio.formFinal },
+                      { k: 'isolated', label: dict.learningStudio.formIsolated },
                     ] as const
                   ).map(({ k, label }) => (
                     <button
@@ -1097,7 +1155,7 @@ export function KuranOgrenmeStudio({
                         {selectedLetter.forms[k]}
                       </span>
                       <span
-                        dir="ltr"
+                        dir="auto"
                         className="text-[10px] font-medium text-ink-muted"
                       >
                         {label}
@@ -1112,7 +1170,7 @@ export function KuranOgrenmeStudio({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
                     <Sparkles className="h-3.5 w-3.5 text-accent-text" />
-                    <span>Yapay Zeka Telaffuz & Mahreç Hocası</span>
+                    <span>{dict.learningStudio.aiCoachTitle}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {currentAiExplain && (
@@ -1130,6 +1188,7 @@ export function KuranOgrenmeStudio({
                           speakAiTutorMaleText({
                             text: `${currentAiExplain.explanation} ${currentAiExplain.makhrajTip} ${currentAiExplain.commonMistake}`,
                             lang,
+                            errMessages: audioErrMessages,
                             onLoading: () => {
                               setLoadingAudioKey(aiKey);
                               setActiveAudioKey(aiKey);
@@ -1164,8 +1223,8 @@ export function KuranOgrenmeStudio({
                         )}
                         <span>
                           {activeAudioKey === `ai:${selectedLetter.id}`
-                            ? 'Durdur'
-                            : 'Sesli Dinle'}
+                            ? dict.learningStudio.aiStopBtn
+                            : dict.learningStudio.aiListenBtn}
                         </span>
                       </button>
                     )}
@@ -1181,7 +1240,9 @@ export function KuranOgrenmeStudio({
                         <Sparkles className="h-3.5 w-3.5" />
                       )}
                       <span>
-                        {currentAiExplain ? 'Hazır' : 'Nasıl Çıkarılır?'}
+                        {currentAiExplain
+                          ? dict.learningStudio.aiReadyBtn
+                          : dict.learningStudio.aiAskBtn}
                       </span>
                     </button>
                   </div>
@@ -1195,19 +1256,21 @@ export function KuranOgrenmeStudio({
                   <div className="space-y-2 text-xs text-ink-secondary leading-relaxed">
                     <p>{currentAiExplain.explanation}</p>
                     <p>
-                      <strong className="text-ink">Mahreç İpucu: </strong>
+                      <strong className="text-ink">
+                        {dict.learningStudio.aiMakhrajTipLabel}{' '}
+                      </strong>
                       {currentAiExplain.makhrajTip}
                     </p>
                     <p>
                       <strong className="text-gold-text">
-                        Dikkat Edilecek Hata:{' '}
+                        {dict.learningStudio.aiMistakeLabel}{' '}
                       </strong>
                       {currentAiExplain.commonMistake}
                     </p>
                   </div>
                 ) : (
                   <p className="text-xs text-ink-muted">
-                    Dil, dudak ve boğaz çıkış yerini yapay zekadan ayrıntılı öğrenmek için “Nasıl Çıkarılır?” butonuna dokunun.
+                    {dict.learningStudio.aiPromptHint}
                   </p>
                 )}
               </div>
@@ -1221,13 +1284,16 @@ export function KuranOgrenmeStudio({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[color-mix(in_oklab,var(--mushaf-gold)_40%,transparent)] pb-4">
                   <div className="space-y-1">
                     <div className="text-xs font-semibold mushaf-gold-text">
-                      Adım Adım Sesli Alıştırma Dersleri (8 Ders)
+                      {dict.learningStudio.lessonsBadge}
                     </div>
                     <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--mushaf-ink)]">
-                      {activeLesson.number}. Ders: {activeLesson.title}
+                      {t('learningStudio.lessonOrdinalTitle', {
+                        num: activeLesson.number,
+                        title: activeLessonLoc.title,
+                      })}
                     </h3>
                     <p className="text-xs text-ink-secondary">
-                      {activeLesson.ruleSummary}
+                      {activeLessonLoc.ruleSummary}
                     </p>
                   </div>
 
@@ -1239,12 +1305,12 @@ export function KuranOgrenmeStudio({
                     {showLessonReadings ? (
                       <>
                         <EyeOff className="h-3.5 w-3.5 text-accent-text" />
-                        <span>Okunuşu Gizle (Test Et)</span>
+                        <span>{dict.learningStudio.hideReadingBtn}</span>
                       </>
                     ) : (
                       <>
                         <Eye className="h-3.5 w-3.5 text-accent-text" />
-                        <span>Türkçe Okunuşu Göster</span>
+                        <span>{dict.learningStudio.showReadingBtn}</span>
                       </>
                     )}
                   </button>
@@ -1254,6 +1320,7 @@ export function KuranOgrenmeStudio({
                 <div className="flex flex-wrap gap-2">
                   {ELIFBA_LESSONS.map((lesson) => {
                     const selected = lesson.id === activeLesson.id;
+                    const lessonLoc = getLocalizedLesson(lesson, lang);
                     return (
                       <button
                         key={lesson.id}
@@ -1265,7 +1332,7 @@ export function KuranOgrenmeStudio({
                             : 'border-[color-mix(in_oklab,var(--mushaf-gold)_45%,transparent)] bg-surface/80 text-ink hover:border-accent-text'
                         }`}
                       >
-                        {lesson.number}. {lesson.title.split(' ')[0]}
+                        {lesson.number}. {lessonLoc.shortLabel}
                       </button>
                     );
                   })}
@@ -1281,6 +1348,11 @@ export function KuranOgrenmeStudio({
                     const isPlaying = activeAudioKey === audioKey;
                     const isPracticed = practicedKeys.includes(audioKey);
                     const isWord = item.arabic.length > 3;
+                    const itemText = activeLessonLoc.getItemText(
+                      item.id,
+                      item.readingTr,
+                      item.hintTr
+                    );
 
                     return (
                       <button
@@ -1333,13 +1405,13 @@ export function KuranOgrenmeStudio({
                         </span>
 
                         {showLessonReadings && (
-                          <div dir="ltr" className="mt-1.5 space-y-0.5">
+                          <div dir="auto" className="mt-1.5 space-y-0.5">
                             <div className="text-xs sm:text-sm font-semibold text-accent-text">
-                              {item.readingTr}
+                              {itemText.reading}
                             </div>
-                            {item.hintTr && (
+                            {itemText.hint && (
                               <div className="text-[11px] text-ink-muted">
-                                {item.hintTr}
+                                {itemText.hint}
                               </div>
                             )}
                           </div>
@@ -1357,17 +1429,20 @@ export function KuranOgrenmeStudio({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-1">
                 <h3 className="font-display text-xl font-semibold text-ink">
-                  Sesli Harf Bulma Alıştırması (Dinle & Seç)
+                  {dict.learningStudio.quizTitle}
                 </h3>
                 <p className="text-xs text-ink-secondary">
-                  Okunan sesi dinleyin ve doğru Arapça harfe dokunarak kendinizi test edin.
+                  {dict.learningStudio.quizSubtitle}
                 </p>
               </div>
 
               <div className="flex items-center gap-3">
                 {quizScore.total > 0 && (
                   <span className="font-mono-tabular text-xs font-semibold text-accent-text">
-                    Doğru: {quizScore.correct} / {quizScore.total}
+                    {t('learningStudio.quizScore', {
+                      correct: quizScore.correct,
+                      total: quizScore.total,
+                    })}
                   </span>
                 )}
                 <button
@@ -1381,7 +1456,9 @@ export function KuranOgrenmeStudio({
                     <Play className="h-3.5 w-3.5" />
                   )}
                   <span>
-                    {quizTarget ? 'Yeni Soru Çal' : 'Alıştırmayı Başlat'}
+                    {quizTarget
+                      ? dict.learningStudio.quizNextBtn
+                      : dict.learningStudio.quizStartBtn}
                   </span>
                 </button>
               </div>
@@ -1404,7 +1481,7 @@ export function KuranOgrenmeStudio({
                     className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-accent-text/40 bg-accent/10 px-4 text-xs font-semibold text-accent-text hover:bg-accent/15"
                   >
                     <Volume2 className="h-4 w-4" />
-                    <span>Harfin Sesini Tekrar Dinle</span>
+                    <span>{dict.learningStudio.quizReplayBtn}</span>
                   </button>
 
                   {quizResult !== null && (
@@ -1416,8 +1493,13 @@ export function KuranOgrenmeStudio({
                       }`}
                     >
                       {quizResult === 'correct'
-                        ? `Doğru! Bu harf ${quizTarget.nameTr}.`
-                        : `Yanlış seçim — okunan harf ${quizTarget.nameTr} (${quizTarget.letter}) idi.`}
+                        ? t('learningStudio.quizCorrectMsg', {
+                            name: getLocalizedLetter(quizTarget, lang).name,
+                          })
+                        : t('learningStudio.quizWrongMsg', {
+                            name: getLocalizedLetter(quizTarget, lang).name,
+                            letter: quizTarget.letter,
+                          })}
                     </div>
                   )}
                 </div>
@@ -1453,7 +1535,7 @@ export function KuranOgrenmeStudio({
                         </span>
                         {quizResult !== null && (
                           <span className="mt-2 text-xs font-semibold text-ink-secondary">
-                            {opt.nameTr}
+                            {getLocalizedLetter(opt, lang).name}
                           </span>
                         )}
                       </button>
@@ -1476,9 +1558,9 @@ export function KuranOgrenmeStudio({
             <div className="inline-flex flex-wrap rounded-xl bg-surface-muted p-1">
               {(
                 [
-                  { id: 'practice', label: 'Sesli Sure & Ayet Atölyesi' },
-                  { id: 'tajwid', label: 'Tecvid Kuralları (Sesli)' },
-                  { id: 'vakif', label: 'Vakıf (Durak) İşaretleri' },
+                  { id: 'practice', label: dict.learningStudio.subTabPractice },
+                  { id: 'tajwid', label: dict.learningStudio.subTabTajwid },
+                  { id: 'vakif', label: dict.learningStudio.subTabVakif },
                 ] as const
               ).map((sub) => (
                 <button
@@ -1503,7 +1585,11 @@ export function KuranOgrenmeStudio({
                 className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-accent-text/40 bg-accent/10 px-3.5 py-1.5 text-xs font-semibold text-accent-text hover:bg-accent/15 whitespace-nowrap shrink-0"
               >
                 <BookOpen className="h-3.5 w-3.5" />
-                <span>Tam Mushaf Sayfasında Aç ({currentLearnMeta.nameTr})</span>
+                <span>
+                  {t('learningStudio.openFullMushafBtn', {
+                    surah: currentLearnSurahName,
+                  })}
+                </span>
               </button>
             )}
           </div>
@@ -1515,7 +1601,7 @@ export function KuranOgrenmeStudio({
               <div className="theme-card rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5 space-y-4">
                 <div className="space-y-2">
                   <div className="text-xs font-semibold text-ink-muted">
-                    Başlangıç & Namaz Sureleri (Hızlı Seçim)
+                    {dict.learningStudio.quickPresetsTitle}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {LEARNING_PASSAGES.map((p) => {
@@ -1531,7 +1617,7 @@ export function KuranOgrenmeStudio({
                               : 'border-border-subtle bg-surface-alt text-ink hover:border-accent-text'
                           }`}
                         >
-                          {p.title}
+                          {getLocalizedPassageTitle(p.id, p.title, lang)}
                         </button>
                       );
                     })}
@@ -1541,7 +1627,7 @@ export function KuranOgrenmeStudio({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-divider">
                   <label className="flex flex-col gap-1 text-xs">
                     <span className="font-medium text-ink-secondary">
-                      114 Sureden Seçin
+                      {dict.learningStudio.selectFrom114Label}
                     </span>
                     <select
                       value={learnSurahNum}
@@ -1552,7 +1638,15 @@ export function KuranOgrenmeStudio({
                     >
                       {SURAH_CATALOG.map((s) => (
                         <option key={s.number} value={s.number}>
-                          {s.number}. {s.nameTr} Suresi ({s.ayahCount} Ayet)
+                          {getLocalizedSurahSelectLabel(
+                            s.number,
+                            s.nameTr,
+                            s.nameAr,
+                            s.ayahCount,
+                            lang,
+                            dict.quran.surahWord,
+                            dict.quran.ayahWord
+                          )}
                         </option>
                       ))}
                     </select>
@@ -1561,18 +1655,21 @@ export function KuranOgrenmeStudio({
                   <label className="flex flex-col gap-1 text-xs">
                     <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
                       <Headphones className="h-3.5 w-3.5 text-accent-text" />
-                      <span>Kurra / Muallim Hafız</span>
+                      <span>{dict.learningStudio.reciterLabel}</span>
                     </span>
                     <select
                       value={learnReciterId}
                       onChange={(e) => setLearnReciterId(e.target.value)}
                       className="min-h-[40px] rounded-xl border border-border-strong bg-surface-alt px-3 text-xs font-medium text-ink focus:border-accent-text focus:outline-none"
                     >
-                      {QURAN_RECITERS.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.nameTr} — {r.styleTr}
-                        </option>
-                      ))}
+                      {QURAN_RECITERS.map((r) => {
+                        const rLoc = getLocalizedReciter(r, lang);
+                        return (
+                          <option key={r.id} value={r.id}>
+                            {rLoc.name} — {rLoc.style}
+                          </option>
+                        );
+                      })}
                     </select>
                   </label>
                 </div>
@@ -1597,17 +1694,17 @@ export function KuranOgrenmeStudio({
                       {playingLearnAyah !== null && !isLearnPaused ? (
                         <>
                           <Pause className="h-3.5 w-3.5" />
-                          <span>Duraklat</span>
+                          <span>{dict.learningStudio.pauseBtn}</span>
                         </>
                       ) : playingLearnAyah !== null ? (
                         <>
                           <Play className="h-3.5 w-3.5" />
-                          <span>Devam Et</span>
+                          <span>{dict.learningStudio.resumeBtn}</span>
                         </>
                       ) : (
                         <>
                           <Volume2 className="h-3.5 w-3.5" />
-                          <span>Baştan Sesli Dinle</span>
+                          <span>{dict.learningStudio.playFromStartBtn}</span>
                         </>
                       )}
                     </button>
@@ -1616,7 +1713,7 @@ export function KuranOgrenmeStudio({
                       <button
                         type="button"
                         onClick={stopLearnAudio}
-                        aria-label="Sesli okumayı durdur"
+                        aria-label={dict.learningStudio.stopPlaybackAria}
                         className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-border-strong bg-surface-alt text-ink-secondary hover:border-danger hover:text-danger"
                       >
                         <Square className="h-3.5 w-3.5" />
@@ -1632,22 +1729,29 @@ export function KuranOgrenmeStudio({
                       }
                       className="min-h-[38px] rounded-xl border border-border-strong bg-surface-alt px-3 font-mono-tabular font-medium text-ink hover:border-accent-text whitespace-nowrap"
                     >
-                      Hız: {learnSpeed === 0.75 ? '0.75x Yavaş' : `${learnSpeed}x`}
+                      {t('learningStudio.speedLabel', {
+                        speed:
+                          learnSpeed === 0.75
+                            ? dict.learningStudio.speedSlowTag
+                            : `${learnSpeed}x`,
+                      })}
                     </button>
 
                     <label className="inline-flex items-center gap-1.5 text-ink-secondary">
                       <Repeat className="h-3.5 w-3.5 text-accent-text" />
                       <select
-                        aria-label="Ayet tekrar sayısı"
+                        aria-label={dict.learningStudio.repeatAria}
                         value={learnRepeat}
                         onChange={(e) =>
                           setLearnRepeat(e.target.value as LearnRepeat)
                         }
                         className="min-h-[38px] rounded-xl border border-border-strong bg-surface-alt px-2.5 font-medium text-ink focus:border-accent-text focus:outline-none"
                       >
-                        <option value="off">Tekrar: Kapalı</option>
-                        <option value="3">Her Ayet 3x Ezber</option>
-                        <option value="5">Her Ayet 5x Ezber</option>
+                        <option value="off">
+                          {dict.learningStudio.repeatOff}
+                        </option>
+                        <option value="3">{dict.learningStudio.repeat3}</option>
+                        <option value="5">{dict.learningStudio.repeat5}</option>
                       </select>
                     </label>
                   </div>
@@ -1662,7 +1766,7 @@ export function KuranOgrenmeStudio({
                         }
                         className="h-3.5 w-3.5 accent-accent rounded"
                       />
-                      <span>Türkçe Okunuş</span>
+                      <span>{dict.learningStudio.translitCheckbox}</span>
                     </label>
 
                     <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-border-strong bg-surface-alt px-3 font-medium text-ink select-none">
@@ -1672,7 +1776,7 @@ export function KuranOgrenmeStudio({
                         onChange={(e) => setShowLearnMeal(e.target.checked)}
                         className="h-3.5 w-3.5 accent-accent rounded"
                       />
-                      <span>Meal</span>
+                      <span>{dict.learningStudio.mealCheckbox}</span>
                     </label>
                   </div>
                 </div>
@@ -1702,7 +1806,9 @@ export function KuranOgrenmeStudio({
                     />
 
                     <p className="mb-4 text-center text-xs font-medium mushaf-gold-text">
-                      Herhangi bir ayetin üzerine dokunduğunuzda {activeReciter.nameTr} sesiyle okunur
+                      {t('learningStudio.tapAyahToHearReciter', {
+                        reciter: activeReciterLoc.name,
+                      })}
                     </p>
 
                     {learnSurahNum !== 1 &&
@@ -1762,7 +1868,9 @@ export function KuranOgrenmeStudio({
                       <div className="flex flex-col items-center justify-center py-12 text-xs text-ink-muted">
                         <Loader2 className="h-6 w-6 animate-spin text-accent-text" />
                         <span className="mt-2">
-                          {currentLearnMeta.nameTr} Suresi yükleniyor...
+                          {t('learningStudio.loadingSurahLabel', {
+                            surah: currentLearnSurahName,
+                          })}
                         </span>
                       </div>
                     ) : learnLoadErr ? (
@@ -1804,7 +1912,7 @@ export function KuranOgrenmeStudio({
                             >
                               <div className="mb-2 flex items-center justify-between gap-2 text-xs">
                                 <span className="font-mono-tabular font-semibold mushaf-gold-text">
-                                  {currentLearnMeta.nameTr} {learnSurahNum}:
+                                  {currentLearnSurahName} {learnSurahNum}:
                                   {ayah.numberInSurah}
                                 </span>
                                 <span className="inline-flex items-center gap-1.5 font-medium text-accent-text">
@@ -1813,12 +1921,16 @@ export function KuranOgrenmeStudio({
                                   ) : isPlaying && !isLearnPaused ? (
                                     <>
                                       <Pause className="h-3.5 w-3.5" />
-                                      <span>Okunuyor (Duraklat)</span>
+                                      <span>
+                                        {dict.learningStudio.playingPauseLabel}
+                                      </span>
                                     </>
                                   ) : (
                                     <>
                                       <Volume2 className="h-3.5 w-3.5" />
-                                      <span>Dinlemek için dokun</span>
+                                      <span>
+                                        {dict.learningStudio.tapToListenLabel}
+                                      </span>
                                     </>
                                   )}
                                 </span>
@@ -1862,7 +1974,7 @@ export function KuranOgrenmeStudio({
                               {showLearnTranslit && readingTr && (
                                 <p className="mt-2.5 text-sm font-medium text-accent-text leading-relaxed">
                                   <span className="text-xs font-semibold text-ink-muted me-1.5">
-                                    Okunuşu:
+                                    {dict.learningStudio.readingPrefix}
                                   </span>
                                   {readingTr}
                                 </p>
@@ -1890,13 +2002,19 @@ export function KuranOgrenmeStudio({
               <div className="flex flex-wrap gap-2">
                 {(
                   [
-                    { id: 'all', label: 'Tümü (9 Temel Kural)' },
-                    { id: 'Medler', label: 'Medler (Uzatmalar)' },
+                    { id: 'all', label: dict.learningStudio.tajwidAllFilter },
+                    {
+                      id: 'Medler',
+                      label: dict.learningStudio.tajwidMaddFilter,
+                    },
                     {
                       id: 'Sakin Nûn & Tenvîn',
-                      label: 'Sakin Nûn & Tenvîn',
+                      label: dict.learningStudio.tajwidNunFilter,
                     },
-                    { id: 'Harf Hükümleri', label: 'Kalkale & Lafzatullah' },
+                    {
+                      id: 'Harf Hükümleri',
+                      label: dict.learningStudio.tajwidLettersFilter,
+                    },
                   ] as const
                 ).map((cat) => (
                   <button
@@ -1918,6 +2036,7 @@ export function KuranOgrenmeStudio({
                 {filteredTajwid.map((rule) => {
                   const audioKey = `tajwid:${rule.id}`;
                   const isPlaying = activeAudioKey === audioKey;
+                  const ruleLoc = getLocalizedTajwidRule(rule, lang);
                   return (
                     <article
                       key={rule.id}
@@ -1929,10 +2048,10 @@ export function KuranOgrenmeStudio({
                             <div className="flex items-start justify-between gap-2">
                               <div>
                                 <div className="text-[11px] font-semibold mushaf-gold-text">
-                                  {rule.category}
+                                  {ruleLoc.category}
                                 </div>
                                 <h3 className="font-display text-lg font-semibold text-[var(--mushaf-ink)]">
-                                  {rule.title}
+                                  {ruleLoc.title}
                                 </h3>
                               </div>
                               <button
@@ -1956,12 +2075,12 @@ export function KuranOgrenmeStudio({
                                 ) : (
                                   <Volume2 className="h-3.5 w-3.5" />
                                 )}
-                                <span>Sesli Dinle</span>
+                                <span>{dict.learningStudio.tajwidListenBtn}</span>
                               </button>
                             </div>
 
                             <p className="text-xs text-ink-secondary leading-relaxed">
-                              {rule.ruleSummary}
+                              {ruleLoc.ruleSummary}
                             </p>
                           </div>
 
@@ -1979,8 +2098,10 @@ export function KuranOgrenmeStudio({
                           </div>
 
                           <p className="text-xs text-ink-muted">
-                            <strong className="text-ink">İpucu: </strong>
-                            {rule.tipTr}
+                            <strong className="text-ink">
+                              {dict.learningStudio.tajwidTipLabel}{' '}
+                            </strong>
+                            {ruleLoc.tip}
                           </p>
                         </div>
                       </div>
@@ -1998,41 +2119,44 @@ export function KuranOgrenmeStudio({
                 <div className="mushaf-frame-inner rounded-lg p-4 sm:p-6 space-y-5">
                   <div className="space-y-1">
                     <h3 className="font-display text-xl font-semibold text-[var(--mushaf-ink)]">
-                      Mushaf Durak (Vakıf / Secâvend) İşaretleri
+                      {dict.learningStudio.vakifTitle}
                     </h3>
                     <p className="text-xs text-ink-secondary">
-                      Kur’an-ı Kerim okurken nerede nefes alınıp durulacağını, nerede birleştirileceğini gösteren işaretlerdir.
+                      {dict.learningStudio.vakifSubtitle}
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {VAKIF_SIGNS.map((sign) => (
-                      <div
-                        key={sign.nameTr}
-                        className="rounded-xl border border-[color-mix(in_oklab,var(--mushaf-gold)_45%,transparent)] bg-surface/75 p-4 space-y-2"
-                      >
-                        <div className="flex items-center gap-3">
-                          <span
-                            dir="rtl"
-                            lang="ar"
-                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[color-mix(in_oklab,var(--mushaf-gold)_60%,transparent)] bg-[var(--mushaf-gold-tint)] font-mushaf text-2xl font-bold mushaf-gold-text"
-                          >
-                            {sign.symbol}
-                          </span>
-                          <div>
-                            <div className="text-sm font-semibold text-ink">
-                              {sign.nameTr}
-                            </div>
-                            <div className="text-xs font-medium text-accent-text">
-                              {sign.meaningTr}
+                    {VAKIF_SIGNS.map((sign) => {
+                      const signLoc = getLocalizedVakifSign(sign, lang);
+                      return (
+                        <div
+                          key={sign.symbol}
+                          className="rounded-xl border border-[color-mix(in_oklab,var(--mushaf-gold)_45%,transparent)] bg-surface/75 p-4 space-y-2"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span
+                              dir="rtl"
+                              lang="ar"
+                              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[color-mix(in_oklab,var(--mushaf-gold)_60%,transparent)] bg-[var(--mushaf-gold-tint)] font-mushaf text-2xl font-bold mushaf-gold-text"
+                            >
+                              {sign.symbol}
+                            </span>
+                            <div>
+                              <div className="text-sm font-semibold text-ink">
+                                {signLoc.name}
+                              </div>
+                              <div className="text-xs font-medium text-accent-text">
+                                {signLoc.meaning}
+                              </div>
                             </div>
                           </div>
+                          <p className="text-xs text-ink-secondary leading-relaxed">
+                            {signLoc.action}
+                          </p>
                         </div>
-                        <p className="text-xs text-ink-secondary leading-relaxed">
-                          {sign.actionTr}
-                        </p>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
