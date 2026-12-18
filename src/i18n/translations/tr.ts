@@ -16,6 +16,7 @@ export const tr = {
     offlineBanner: 'Çevrimdışı Mod — Kayıtlı veriler kullanılıyor',
     installApp: 'Uygulamayı Kur',
     addToHomeScreen: 'Ana Ekrana Ekle',
+    aboutLink: 'Hakkında',
   },
   header: {
     design: 'Tasarım',
@@ -110,6 +111,10 @@ export const tr = {
       darkSwitchToDark: 'Koyu Tasarıma Geç',
       darkSubtitleDark: 'Şu an koyu görünüm etkin',
       darkSubtitleLight: 'Şu an açık görünüm etkin',
+      hakkinda: {
+        title: 'Uygulama Hakkında',
+        subtitle: 'Hesaplama yöntemleri, kaynak eserler ve gizlilik bilgileri',
+      },
     },
   },
   sections: {
@@ -122,6 +127,7 @@ export const tr = {
     imsakiye: '30 Günlük İmsakiye',
     namazogretici: 'Tam Kapsamlı Namaz Öğretici',
     kuranogren: 'Kur’an Öğrenme & Elif-Bâ Cüzü',
+    hakkinda: 'Uygulama Hakkında',
   },
   libraryTabs: {
     mushaf: 'Kur’an-ı Kerim',
@@ -944,6 +950,88 @@ export const tr = {
     errAudioLoad: 'Ses dosyası yüklenemedi. Lütfen tekrar dokunun.',
     errAudioPlay: 'Ses dosyası çalınamadı. Cihaz sesini kontrol edip tekrar deneyin.',
     errAudioStart: 'Ses başlatılamadı. Lütfen tekrar dokunun.',
+  },
+  about: {
+    eyebrow: 'Uygulama Hakkında',
+    title: "Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması",
+    lead: 'Günlük namaz vakitlerini, kıble yönünü, sesli Kur’an-ı Kerim ve Elif-Bâ eğitimini, klasik İslami kaynakları ve ibadet araçlarını sade, huzurlu ve dikkat dağıtmayan bir arayüzde bir araya getirir.',
+    metaLine: 'Sürüm {version} · 12 Dil Desteği · Çevrimdışı Kullanıma Hazır',
+    featuresHeading: 'Bölümler ve Temel Özellikler',
+    featuresSubtitle: 'İhtiyaç duyduğunuz bölüme buradan doğrudan geçiş yapabilirsiniz.',
+    features: {
+      prayers: {
+        title: 'Namaz Vakitleri & Kerâhat Takibi',
+        desc: 'Seçili şehir veya GPS koordinatları için anlık vakit geri sayımı, güneş ufuk yayı, günlük kerâhat pencereleri, hadis ve tarihte bugün.',
+        action: 'Vakitlere Git',
+      },
+      qiblaImsakiye: {
+        title: 'Kıble Pusulası & 30 Günlük İmsakiye',
+        desc: 'Kâbe açısı ve mesafesi, canlı pusula kalibrasyonu ve PDF olarak indirilebilen 30 günlük Ramazan/aylık vakit çizelgesi.',
+        action: 'Kıbleyi Aç',
+      },
+      quranLibrary: {
+        title: 'Kur’an-ı Kerim & İslami Kitaplık',
+        desc: '114 surelik altın varaklı Mushaf görünümü, hafız seslendirmeleri, mealler, tefsir, hadis külliyatları, ilmihal ve 99 isim.',
+        action: 'Kur’an’ı Aç',
+      },
+      learning: {
+        title: 'Kur’an Öğrenme & Sesli Elif-Bâ',
+        desc: '29 harf ve hareke dersi, sesli dinleme ve harf bulma alıştırmaları, tecvid kuralları, vakıf işaretleri ve telaffuz rehberi.',
+        action: 'Öğrenmeye Başla',
+      },
+      prayerGuide: {
+        title: 'Tam Kapsamlı Namaz Öğretici',
+        desc: 'Beş vakit namaz, abdest, gusül, namaz sure ve duaları ile temel fıkıh hükümlerini adım adım anlatan rehber.',
+        action: 'Rehberi Aç',
+      },
+      worshipTools: {
+        title: 'Zikirmatik & Hicri Takvim',
+        desc: '33’lük tesbihat akışı, özel zikir listesi, Hicri-Miladi tarih çevirici, kandil ve mübarek günler takvimi.',
+        action: 'Zikirmatiki Aç',
+      },
+    },
+    methodologyHeading: 'Hesaplama Yöntemleri ve Kaynak Eserler',
+    methodologySubtitle: 'Astronomik vakit formülleri ve yerleşik klasik İslam külliyatı',
+    methodologyItems: {
+      prayerCalc: {
+        title: 'Astronomik Vakit Hesaplaması',
+        desc: 'T.C. Diyanet İşleri Başkanlığı, Fazilet Takvimi, Dünya İslam Birliği (MWL), Ümmü’l-Kura, Mısır, ISNA ve Karaçi yöntemleri ile Standart/Hanefi İkindi ve kişisel temkin ayarları desteklenir.',
+      },
+      qiblaHijri: {
+        title: 'Kıble Geometrisi & Hicri Takvim',
+        desc: 'Kâbe koordinatlarına göre küresel trigonometriyle kıble açısı ve kilometre cinsinden mesafe hesaplanır; Hicri aylar, Eyyâm-ı Bîyz ve mübarek geceler otomatik işlenir.',
+      },
+      quranAudio: {
+        title: 'Mushaf, Kurra Hafızlar & Çevrimdışı Paket',
+        desc: 'Kur’an metni, meal karşılaştırma, kelime ok takibi ve seçkin hafızların tilavetleri sunulur; metin ve ses dosyaları cihazınıza indirilerek internet olmadan da okunabilir.',
+      },
+      classicalWorks: {
+        title: 'Klasik Kaynak Eserler',
+        desc: 'Elmalılı Muhammed Hamdi Yazır (Hak Dini Kur’an Dili), İmam Nevevî (Riyâzu’s-Sâlihîn), Ahmed Ziyâüddîn Gümüşhânevî (Râmûzü’l-Ehâdîs), Buhârî & Müslim, Muhtasar İlmihal, Esmâü’l-Hüsnâ ve Süleyman Hilmi Tunahan Elif-Bâ eseri yer alır.',
+      },
+    },
+    privacyHeading: 'Gizlilik, İzinler ve Cihaz Depolama',
+    privacySubtitle: 'Hesap oluşturmadan, verileriniz yalnızca kendi cihazınızda saklanır',
+    privacyItems: {
+      location: {
+        title: 'Konum Bilgisi (GPS)',
+        desc: 'Konum izni verdiğinizde enlem ve boylam yalnızca namaz vakitlerini ve kıble açısını hesaplamak için cihazınızda kullanılır; isterseniz şehir listesinden de seçim yapabilirsiniz.',
+      },
+      localData: {
+        title: 'Yerel Kayıt ve Çevrimdışı Kullanım',
+        desc: 'Seçili şehir, hesaplama yöntemi, tasarım tercihi, zikir sayacı, Kur’an ayraçları ve takvim notları tarayıcınızın yerel belleğinde saklanır. Üyelik veya merkezi takip bulunmaz.',
+      },
+      permissions: {
+        title: 'İsteğe Bağlı Bildirim ve Sensör İzinleri',
+        desc: 'Vakit uyarıları ve canlı kıble pusulası yalnızca siz izin verdiğinizde etkinleşir; tüm özellikler izin vermeden de manuel olarak kullanılabilir.',
+      },
+    },
+    quickActionsHeading: 'Hızlı Ayarlar',
+    openDesignStudio: 'Tasarım Stüdyosunu Aç',
+    openLocationModal: 'Konumu Değiştir',
+    openNotifications: 'Bildirim Ayarları',
+    openCalendar: 'Hicri Takvim',
+    footerNote: 'Tüm namaz vakitleri seçili konumunuz ve hesaplama yönteminiz esas alınarak yerel saat dilimine göre hesaplanır.',
   },
 } as const;
 

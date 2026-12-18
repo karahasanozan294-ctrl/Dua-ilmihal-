@@ -14,6 +14,7 @@ import {
   Globe,
   GraduationCap,
   HandHeart,
+  Info,
   LayoutGrid,
   MapPin,
   Menu,
@@ -40,7 +41,8 @@ export type AppSection =
   | 'zikirmatik'
   | 'imsakiye'
   | 'namazogretici'
-  | 'kuranogren';
+  | 'kuranogren'
+  | 'hakkinda';
 
 export type LibrarySubView =
   | 'mushaf'
@@ -81,6 +83,7 @@ export const SECTION_TITLES: Record<AppSection, string> = {
   imsakiye: '30 Günlük İmsakiye',
   namazogretici: 'Tam Kapsamlı Namaz Öğretici',
   kuranogren: 'Kur’an Öğrenme & Elif-Bâ Cüzü',
+  hakkinda: 'Uygulama Hakkında',
 };
 
 const QUICK_LANG_CODES: AppLanguage[] = ['tr', 'en', 'ar', 'ru'];
@@ -575,6 +578,13 @@ export function Header({
                     }
                     isActive={false}
                     onClick={onToggleTheme}
+                  />
+                  <MenuRowButton
+                    icon={Info}
+                    title={nav.hakkinda.title}
+                    subtitle={nav.hakkinda.subtitle}
+                    isActive={activeSection === 'hakkinda'}
+                    onClick={() => navigateToSection('hakkinda')}
                   />
                 </div>
               </div>

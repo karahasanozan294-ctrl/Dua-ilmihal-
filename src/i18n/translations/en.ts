@@ -18,6 +18,7 @@ export const en: TranslationDict = {
     offlineBanner: 'Offline Mode — Using cached data',
     installApp: 'Install App',
     addToHomeScreen: 'Add to Home Screen',
+    aboutLink: 'About',
   },
   header: {
     design: 'Design',
@@ -112,6 +113,10 @@ export const en: TranslationDict = {
       darkSwitchToDark: 'Switch to Dark Design',
       darkSubtitleDark: 'Dark appearance is currently active',
       darkSubtitleLight: 'Light appearance is currently active',
+      hakkinda: {
+        title: 'About App',
+        subtitle: 'Calculation methods, classical sources and privacy info',
+      },
     },
   },
   sections: {
@@ -124,6 +129,7 @@ export const en: TranslationDict = {
     imsakiye: '30-Day Prayer Timetable',
     namazogretici: 'Complete Prayer Guide',
     kuranogren: 'Learn Quran & Elif-Ba Juz',
+    hakkinda: 'About App',
   },
   libraryTabs: {
     mushaf: 'Holy Quran',
@@ -946,5 +952,87 @@ export const en: TranslationDict = {
     errAudioLoad: 'Could not load audio file. Please tap again.',
     errAudioPlay: 'Could not play audio. Check device volume and try again.',
     errAudioStart: 'Could not start audio. Please tap again.',
+  },
+  about: {
+    eyebrow: 'About the Application',
+    title: 'Prayer Times & Holy Quran App',
+    lead: 'Brings together accurate daily prayer times, live Qibla direction, audio Quran reading and Elif-Ba learning, classical Islamic works, and daily worship tools in a calm, distraction-free interface.',
+    metaLine: 'Version {version} · 12 Languages · Offline Ready',
+    featuresHeading: 'Sections & Core Capabilities',
+    featuresSubtitle: 'Jump directly to any tool or library module below.',
+    features: {
+      prayers: {
+        title: 'Prayer Times & Kerahat Windows',
+        desc: 'Live countdown for your city or GPS coordinates, solar horizon arc, daily makruh windows, Hadith of the Day, and On This Day in history.',
+        action: 'Open Prayer Times',
+      },
+      qiblaImsakiye: {
+        title: 'Qibla Compass & 30-Day Timetable',
+        desc: 'Bearing angle and distance to the Kaaba, live compass sensor calibration, and printable/PDF 30-day Ramadan and monthly schedules.',
+        action: 'Open Qibla',
+      },
+      quranLibrary: {
+        title: 'Holy Quran & Islamic Library',
+        desc: '114-Surah illuminated Mushaf, renowned reciters, translations, Tafsir, Hadith collections, Ilmihal, and 99 Names of Allah.',
+        action: 'Open Quran',
+      },
+      learning: {
+        title: 'Learn Quran & Voice Elif-Ba',
+        desc: '29 letters and vowel lessons with audio, interactive listening quizzes, Tajwid rules, Waqf pause signs, and pronunciation coaching.',
+        action: 'Start Learning',
+      },
+      prayerGuide: {
+        title: 'Complete Prayer Guide',
+        desc: 'Step-by-step guidance for the five daily prayers, Wudu, Ghusl, short Surahs, Duas, and essential Fiqh rulings.',
+        action: 'Open Guide',
+      },
+      worshipTools: {
+        title: 'Tasbih Counter & Hijri Calendar',
+        desc: '33-count tasbih flow, custom dhikr list, Gregorian–Hijri date converter, blessed nights, and Islamic holiday calendar.',
+        action: 'Open Tasbih',
+      },
+    },
+    methodologyHeading: 'Calculation Methods & Classical Sources',
+    methodologySubtitle: 'Astronomical solar formulas and bundled classical references',
+    methodologyItems: {
+      prayerCalc: {
+        title: 'Astronomical Prayer Calculation',
+        desc: 'Supports Diyanet (Turkey), Fazilet Calendar, Muslim World League (MWL), Umm al-Qura, Egyptian, ISNA, and Karachi methods, plus Standard/Hanafi Asr and custom precautionary offsets.',
+      },
+      qiblaHijri: {
+        title: 'Qibla Geometry & Hijri Calendar',
+        desc: 'Computes great-circle bearing and distance to Makkah via spherical trigonometry, alongside automatic Hijri months, White Days (Ayyam al-Bid), and sacred dates.',
+      },
+      quranAudio: {
+        title: 'Mushaf, Reciters & Offline Storage',
+        desc: 'Provides full Quran text, side-by-side translation comparison, word-by-word pointer tracking, and reciter audio that can be cached for offline use.',
+      },
+      classicalWorks: {
+        title: 'Classical Reference Works',
+        desc: 'Includes Elmalılı M. Hamdi Yazır Tafsir (Hak Dini), Imam Nawawi’s Riyad al-Salihin, Gümüşhânevî’s Ramuz al-Ahadith, Bukhari & Muslim selections, Concise Ilmihal, Asmaul Husna, and Süleyman Hilmi Tunahan’s Elif-Ba.',
+      },
+    },
+    privacyHeading: 'Privacy, Permissions & Local Storage',
+    privacySubtitle: 'No account required — your preferences remain on your device',
+    privacyItems: {
+      location: {
+        title: 'Location Access (GPS)',
+        desc: 'When granted, latitude and longitude are used solely on your device to compute local prayer times and Qibla direction. You can also select any city manually.',
+      },
+      localData: {
+        title: 'On-Device Persistence & Offline Cache',
+        desc: 'Selected city, calculation method, design theme, tasbih counts, Quran bookmarks, and calendar notes are stored locally in your browser without cloud tracking.',
+      },
+      permissions: {
+        title: 'Optional Notifications & Sensors',
+        desc: 'Prayer alerts and the live device orientation compass activate only upon your permission; all core features work manually without them.',
+      },
+    },
+    quickActionsHeading: 'Quick Settings',
+    openDesignStudio: 'Open Design Studio',
+    openLocationModal: 'Change Location',
+    openNotifications: 'Notification Settings',
+    openCalendar: 'Hijri Calendar',
+    footerNote: 'All prayer times are computed in local timezone according to your chosen location and calculation method.',
   },
 };

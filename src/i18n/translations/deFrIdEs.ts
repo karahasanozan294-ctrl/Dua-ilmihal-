@@ -54,6 +54,7 @@ export const de: TranslationDict = mergeLang({
     offlineBanner: 'Offline-Modus — Gespeicherte Daten aktiv',
     installApp: 'App installieren',
     addToHomeScreen: 'Zum Startbildschirm',
+    aboutLink: 'Über die App',
   },
   header: {
     design: 'Design',
@@ -138,6 +139,10 @@ export const de: TranslationDict = mergeLang({
       darkSwitchToDark: 'Zum dunklen Design wechseln',
       darkSubtitleDark: 'Dunkles Design ist aktiv',
       darkSubtitleLight: 'Helles Design ist aktiv',
+      hakkinda: {
+        title: 'Über die App',
+        subtitle: 'Berechnungsmethoden, klassische Quellen & Datenschutz',
+      },
     },
   },
   sections: {
@@ -149,6 +154,7 @@ export const de: TranslationDict = mergeLang({
     zikirmatik: 'Tasbih & Dhikr',
     imsakiye: '30-Tage-Plan',
     namazogretici: 'Vollständiger Gebetsführer',
+    hakkinda: 'Über die App',
   },
   libraryTabs: {
     mushaf: 'Heiliger Koran',
@@ -280,6 +286,43 @@ export const de: TranslationDict = mergeLang({
     readingPrefix: 'Aussprache:',
     tajwidListenBtn: 'Anhören',
   },
+  about: {
+    eyebrow: 'Über die Anwendung',
+    title: 'Gebetszeiten & Heiliger Koran',
+    lead: 'Vereint präzise Gebetszeiten, Qibla-Kompass, Audio-Koran und Elif-Ba-Lernstudio, klassische islamische Werke und tägliche Gebetswerkzeuge in einer ruhigen Oberfläche.',
+    metaLine: 'Version {version} · 12 Sprachen · Offline bereit',
+    featuresHeading: 'Bereiche & Kernfunktionen',
+    featuresSubtitle: 'Springen Sie direkt zu jedem gewünschten Modul.',
+    features: {
+      prayers: { title: 'Gebetszeiten & Karahat', desc: 'Live-Countdown für Stadt oder GPS, Sonnenbogen, Karahat-Fenster, Hadith des Tages und Geschichte.', action: 'Zu den Zeiten' },
+      qiblaImsakiye: { title: 'Qibla-Kompass & 30-Tage-Plan', desc: 'Kaaba-Winkel und Entfernung, Live-Sensor-Kalibrierung und Monats-/Ramadan-Plan als PDF.', action: 'Qibla öffnen' },
+      quranLibrary: { title: 'Heiliger Koran & Bibliothek', desc: '114 Suren im vergoldeten Mushaf, Rezitatoren, Übersetzungen, Tafsir, Hadithe, Ilmihal & 99 Namen.', action: 'Koran öffnen' },
+      learning: { title: 'Koran lernen & Audio Elif-Ba', desc: '29 Buchstaben und Vokale mit Audio, Hörübungen, Tadschwid-Regeln, Waqf-Zeichen und Aussprachetrainer.', action: 'Lernen starten' },
+      prayerGuide: { title: 'Vollständiger Gebetsführer', desc: 'Schritt-für-Schritt-Anleitung für die 5 Gebete, Wudu, Ghusl, kurze Suren, Duas und Fiqh.', action: 'Führer öffnen' },
+      worshipTools: { title: 'Tasbih & Hijri-Kalender', desc: '33er-Tasbih-Ablauf, eigene Dhikrs, Datumskonverter und Kalender für gesegnete Nächte.', action: 'Tasbih öffnen' },
+    },
+    methodologyHeading: 'Berechnungsmethoden & Klassische Quellen',
+    methodologySubtitle: 'Astronomische Sonnenformeln und klassische Werke',
+    methodologyItems: {
+      prayerCalc: { title: 'Astronomische Berechnung', desc: 'Unterstützt Diyanet, Fazilet, MWL, Umm al-Qura, Ägypten, ISNA und Karatschi sowie Standard/Hanafi Asr.' },
+      qiblaHijri: { title: 'Qibla-Geometrie & Hijri-Kalender', desc: 'Sphärische Trigonometrie zur Kaaba in km und automatische Berechnung von Hijri-Monaten und Festtagen.' },
+      quranAudio: { title: 'Mushaf, Rezitatoren & Offline-Speicher', desc: 'Volltext, Übersetzungsvergleich, Wortverfolgung und herunterladbare Rezitationen für Offline-Nutzung.' },
+      classicalWorks: { title: 'Klassische Referenzwerke', desc: 'Enthält Elmalılı Tafsir (Hak Dini), Riyad as-Salihin, Ramuz al-Ahadith, Buchari & Muslim, Ilmihal, Asmaul Husna und Tunahan Elif-Ba.' },
+    },
+    privacyHeading: 'Datenschutz, Berechtigungen & Speicherung',
+    privacySubtitle: 'Ohne Konto — Ihre Einstellungen bleiben auf Ihrem Gerät',
+    privacyItems: {
+      location: { title: 'Standortzugriff (GPS)', desc: 'Koordinaten werden nur lokal auf Ihrem Gerät zur Berechnung der Gebetszeiten und Qibla genutzt.' },
+      localData: { title: 'Lokale Speicherung', desc: 'Stadt, Methode, Theme, Tasbih-Zähler, Lesezeichen und Notizen bleiben lokal im Browser.' },
+      permissions: { title: 'Optionale Benachrichtigungen & Sensoren', desc: 'Alarme und Kompass-Sensor werden nur mit Ihrer Erlaubnis aktiviert.' },
+    },
+    quickActionsHeading: 'Schnelleinstellungen',
+    openDesignStudio: 'Designstudio öffnen',
+    openLocationModal: 'Standort ändern',
+    openNotifications: 'Benachrichtigungen',
+    openCalendar: 'Hijri-Kalender',
+    footerNote: 'Alle Gebetszeiten werden in Ihrer Ortszeit gemäß Standort und Methode berechnet.',
+  },
 });
 
 export const fr: TranslationDict = mergeLang({
@@ -300,6 +343,7 @@ export const fr: TranslationDict = mergeLang({
     offlineBanner: 'Mode hors ligne — Données enregistrées utilisées',
     installApp: 'Installer l’application',
     addToHomeScreen: 'Ajouter à l’écran d’accueil',
+    aboutLink: 'À propos',
   },
   header: {
     design: 'Thème',
@@ -384,6 +428,10 @@ export const fr: TranslationDict = mergeLang({
       darkSwitchToDark: 'Passer au thème sombre',
       darkSubtitleDark: 'Le thème sombre est actif',
       darkSubtitleLight: 'Le thème clair est actif',
+      hakkinda: {
+        title: 'À propos de l’application',
+        subtitle: 'Méthodes de calcul, sources classiques et confidentialité',
+      },
     },
   },
   sections: {
@@ -395,6 +443,7 @@ export const fr: TranslationDict = mergeLang({
     zikirmatik: 'Tasbih & Dhikr',
     imsakiye: 'Calendrier 30 jours',
     namazogretici: 'Guide Complet de la Prière',
+    hakkinda: 'À propos',
   },
   prayer: {
     localTime: 'Heure locale',
@@ -474,6 +523,43 @@ export const fr: TranslationDict = mergeLang({
     readingPrefix: 'Lecture :',
     tajwidListenBtn: 'Écouter',
   },
+  about: {
+    eyebrow: 'À propos de l’application',
+    title: 'Horaires de Prière & Saint Coran',
+    lead: 'Réunit des horaires de prière précis, la boussole Qibla, la lecture audio du Coran, le cours Elif-Ba, les ouvrages islamiques classiques et les outils quotidiens dans une interface sereine.',
+    metaLine: 'Version {version} · 12 langues · Prêt hors ligne',
+    featuresHeading: 'Sections et fonctionnalités clés',
+    featuresSubtitle: 'Accédez directement à chaque module ci-dessous.',
+    features: {
+      prayers: { title: 'Horaires & Périodes Karahat', desc: 'Compte à rebours en direct, arc solaire, fenêtres karahat, hadith du jour et éphéméride.', action: 'Voir les horaires' },
+      qiblaImsakiye: { title: 'Boussole Qibla & Tableau 30 jours', desc: 'Angle et distance vers la Kaaba, capteur en direct et export PDF mensuel/Ramadan.', action: 'Ouvrir Qibla' },
+      quranLibrary: { title: 'Saint Coran & Bibliothèque', desc: 'Mushaf doré (114 sourates), récitateurs, traductions, tafsir, hadiths, fiqh et 99 Noms.', action: 'Ouvrir le Coran' },
+      learning: { title: 'Apprentissage du Coran & Elif-Ba', desc: '29 lettres et voyelles avec audio, quiz d’écoute, règles de tajwid, signes waqf et coach vocal.', action: 'Commencer' },
+      prayerGuide: { title: 'Guide Complet de la Prière', desc: 'Instructions étape par étape pour les 5 prières, ablutions, sourates courtes, invocations et fiqh.', action: 'Ouvrir le guide' },
+      worshipTools: { title: 'Tasbih & Calendrier Hégirien', desc: 'Cycle de 33 tasbihs, dhikrs personnalisés, convertisseur de dates et nuits bénies.', action: 'Ouvrir Tasbih' },
+    },
+    methodologyHeading: 'Méthodes de calcul et sources',
+    methodologySubtitle: 'Formules astronomiques et ouvrages classiques intégrés',
+    methodologyItems: {
+      prayerCalc: { title: 'Calcul astronomique des prières', desc: 'Prend en charge Diyanet, Fazilet, MWL, Umm al-Qura, Égypte, ISNA et Karachi, avec Asr Standard/Hanafi.' },
+      qiblaHijri: { title: 'Géométrie Qibla & Calendrier Hégirien', desc: 'Trigonométrie sphérique vers La Mecque en km et calcul automatique des mois et fêtes hégiriennes.' },
+      quranAudio: { title: 'Mushaf, Récitateurs & Hors ligne', desc: 'Texte intégral, comparaison de traductions, suivi mot à mot et audio téléchargeable hors ligne.' },
+      classicalWorks: { title: 'Ouvrages classiques inclus', desc: 'Tafsir Elmalılı (Hak Dini), Riyad as-Salihin, Ramuz al-Ahadith, Boukhari & Mouslim, Ilmihal, Asmaul Husna et Elif-Ba de Tunahan.' },
+    },
+    privacyHeading: 'Confidentialité, autorisations et stockage',
+    privacySubtitle: 'Sans compte — vos données restent sur votre appareil',
+    privacyItems: {
+      location: { title: 'Localisation (GPS)', desc: 'Les coordonnées restent sur votre appareil uniquement pour calculer les horaires et la direction Qibla.' },
+      localData: { title: 'Stockage local et cache', desc: 'Ville, méthode, thème, compteur tasbih, signets et notes sont enregistrés localement dans votre navigateur.' },
+      permissions: { title: 'Notifications & capteurs optionnels', desc: 'Les rappels et la boussole en direct ne s’activent qu’avec votre accord explicite.' },
+    },
+    quickActionsHeading: 'Accès rapide',
+    openDesignStudio: 'Ouvrir Studio Design',
+    openLocationModal: 'Changer de ville',
+    openNotifications: 'Notifications',
+    openCalendar: 'Calendrier Hégirien',
+    footerNote: 'Tous les horaires sont calculés selon votre fuseau horaire, votre ville et votre méthode.',
+  },
 });
 
 export const idLang: TranslationDict = mergeLang({
@@ -494,6 +580,7 @@ export const idLang: TranslationDict = mergeLang({
     offlineBanner: 'Mode Offline — Menggunakan data tersimpan',
     installApp: 'Pasang Aplikasi',
     addToHomeScreen: 'Tambah ke Layar Utama',
+    aboutLink: 'Tentang Aplikasi',
   },
   header: {
     design: 'Tema',
@@ -552,10 +639,15 @@ export const idLang: TranslationDict = mergeLang({
         subtitlePrefix: 'Aktif',
         subtitleSuffix: 'Warna, huruf & pola',
       },
+      hakkinda: {
+        title: 'Tentang Aplikasi',
+        subtitle: 'Metode perhitungan, sumber kitab & privasi',
+      },
     },
   },
   sections: {
     namazogretici: 'Panduan Lengkap Sholat',
+    hakkinda: 'Tentang Aplikasi',
   },
   prayer: {
     localTime: 'Waktu Lokal',
@@ -625,6 +717,28 @@ export const idLang: TranslationDict = mergeLang({
     readingPrefix: 'Bacaan:',
     tajwidListenBtn: 'Dengar',
   },
+  about: {
+    eyebrow: 'Tentang Aplikasi',
+    title: 'Jadwal Sholat & Al-Qur’an',
+    lead: 'Menghadirkan jadwal sholat akurat, arah Kiblat, bacaan Al-Qur’an audio, belajar huruf Hijaiyah, kitab klasik Islam, dan alat ibadah harian dalam tampilan yang tenang.',
+    metaLine: 'Versi {version} · 12 Bahasa · Siap Offline',
+    featuresHeading: 'Fitur & Bagian Utama',
+    featuresSubtitle: 'Langsung buka fitur atau pustaka yang Anda butuhkan.',
+    features: {
+      prayers: { title: 'Jadwal Sholat & Waktu Karahah', desc: 'Hitung mundur waktu sholat, lengkung matahari, waktu karahah, hadits harian, dan sejarah.', action: 'Buka Jadwal' },
+      qiblaImsakiye: { title: 'Kompas Kiblat & Imsakiyah 30 Hari', desc: 'Sudut & jarak ke Ka’bah, kalibrasi sensor langsung, serta jadwal bulanan PDF.', action: 'Buka Kiblat' },
+      quranLibrary: { title: 'Al-Qur’an & Perpustakaan Islam', desc: 'Mushaf berhias emas 114 surah, qari pilihan, terjemahan, tafsir, hadits, fiqih & 99 Asma.', action: 'Buka Al-Qur’an' },
+      learning: { title: 'Belajar Al-Qur’an & Elif-Ba Audio', desc: '29 huruf hijaiyah & harakat bersuara, kuis dengar, hukum tajwid, waqaf & pelatih pelafalan.', action: 'Mulai Belajar' },
+      prayerGuide: { title: 'Panduan Lengkap Sholat', desc: 'Tata cara sholat 5 waktu, wudhu, mandi wajib, surah pendek, doa & ringkasan fiqih.', action: 'Buka Panduan' },
+      worshipTools: { title: 'Tasbih & Kalender Hijriah', desc: 'Tasbih 33 putaran, dzikir khusus, konverter tanggal & kalender hari besar Islam.', action: 'Buka Tasbih' },
+    },
+    quickActionsHeading: 'Pengaturan Cepat',
+    openDesignStudio: 'Buka Studio Tema',
+    openLocationModal: 'Ubah Lokasi',
+    openNotifications: 'Pengaturan Notifikasi',
+    openCalendar: 'Kalender Hijriah',
+    footerNote: 'Seluruh waktu sholat dihitung sesuai zona waktu lokal kota dan metode pilihan Anda.',
+  },
 });
 
 export const es: TranslationDict = mergeLang({
@@ -645,6 +759,7 @@ export const es: TranslationDict = mergeLang({
     offlineBanner: 'Modo sin conexión — Usando datos guardados',
     installApp: 'Instalar aplicación',
     addToHomeScreen: 'Añadir a inicio',
+    aboutLink: 'Acerca de',
   },
   header: {
     design: 'Diseño',
@@ -703,10 +818,15 @@ export const es: TranslationDict = mergeLang({
         subtitlePrefix: 'Activo',
         subtitleSuffix: 'Colores, fuentes y textura',
       },
+      hakkinda: {
+        title: 'Acerca de la aplicación',
+        subtitle: 'Métodos de cálculo, fuentes clásicas y privacidad',
+      },
     },
   },
   sections: {
     namazogretici: 'Guía Completa de Oración',
+    hakkinda: 'Acerca de la aplicación',
   },
   prayer: {
     localTime: 'Hora local',
@@ -775,5 +895,27 @@ export const es: TranslationDict = mergeLang({
     mealCheckbox: 'Traducción',
     readingPrefix: 'Lectura:',
     tajwidListenBtn: 'Escuchar',
+  },
+  about: {
+    eyebrow: 'Acerca de la aplicación',
+    title: 'Horarios de Oración y Sagrado Corán',
+    lead: 'Reúne horarios de oración precisos, brújula Qibla, lectura y audio del Corán, aprendizaje Elif-Ba, biblioteca islámica clásica y herramientas diarias en un diseño sereno.',
+    metaLine: 'Versión {version} · 12 idiomas · Listo sin conexión',
+    featuresHeading: 'Secciones y funciones principales',
+    featuresSubtitle: 'Accede directamente a cualquier módulo de la aplicación.',
+    features: {
+      prayers: { title: 'Horarios y Tiempos de Karahat', desc: 'Cuenta regresiva por ciudad o GPS, arco solar, ventanas karahat, hadiz del día e historia.', action: 'Ver horarios' },
+      qiblaImsakiye: { title: 'Brújula Qibla y Tabla de 30 días', desc: 'Ángulo y distancia a la Kaaba, calibración en vivo y calendario PDF de 30 días / Ramadán.', action: 'Abrir Qibla' },
+      quranLibrary: { title: 'Sagrado Corán y Biblioteca', desc: 'Mushaf dorado de 114 suras, recitadores, traducciones, tafsir, hadices, fiqh y 99 Nombres.', action: 'Abrir Corán' },
+      learning: { title: 'Aprender Corán y Elif-Ba Audio', desc: '29 letras y vocales con voz, ejercicios auditivos, reglas de tajwid, signos waqf y pronunciación.', action: 'Empezar' },
+      prayerGuide: { title: 'Guía Completa de Oración', desc: 'Guía paso a paso para las 5 oraciones, ablución, suras cortas, súplicas y normas de fiqh.', action: 'Abrir guía' },
+      worshipTools: { title: 'Tasbih y Calendario Hégira', desc: 'Ciclo de 33 cuentas, dhikrs propios, conversor de fechas y noches sagradas.', action: 'Abrir Tasbih' },
+    },
+    quickActionsHeading: 'Ajustes rápidos',
+    openDesignStudio: 'Abrir Estudio de Diseño',
+    openLocationModal: 'Cambiar ubicación',
+    openNotifications: 'Notificaciones',
+    openCalendar: 'Calendario Hégira',
+    footerNote: 'Todos los horarios se calculan en tu zona horaria local según tu ciudad y método.',
   },
 });

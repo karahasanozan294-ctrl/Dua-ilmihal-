@@ -57,6 +57,7 @@ export const ur: TranslationDict = mergeBase(en, {
     offlineBanner: 'آف لائن موڈ — محفوظ شدہ ڈیٹا استعمال ہو رہا ہے',
     installApp: 'ایپ انسٹال کریں',
     addToHomeScreen: 'ہوم اسکرین پر شامل کریں',
+    aboutLink: 'ایپ کے بارے میں',
   },
   header: {
     design: 'ڈیزائن',
@@ -117,10 +118,15 @@ export const ur: TranslationDict = mergeBase(en, {
       },
       darkSwitchToLight: 'روشن ڈیزائن پر جائیں',
       darkSwitchToDark: 'تاریک ڈیزائن پر جائیں',
+      hakkinda: {
+        title: 'ایپ کے بارے میں',
+        subtitle: 'حساب کے طریقے، مستند مصادر اور رازداری کی معلومات',
+      },
     },
   },
   sections: {
     namazogretici: 'مکمل رہنمائے نماز',
+    hakkinda: 'ایپ کے بارے میں',
   },
   prayer: {
     localTime: 'مقامی وقت',
@@ -200,6 +206,28 @@ export const ur: TranslationDict = mergeBase(en, {
     tajwidListenBtn: 'سنیں',
     vakifTitle: 'مصحف میں وقف کی علامات',
   },
+  about: {
+    eyebrow: 'ایپ کے بارے میں',
+    title: 'نماز کے اوقات اور قرآن مجید ایپ',
+    lead: 'نماز کے درست اوقات، قبلہ کمپاس، تلاوتِ قرآن، صوتی قاعدہ، کلاسیکی اسلامی کتب اور روزمرہ عبادات کے آلات کو ایک پُرسکون انٹرفیس میں یکجا کرتی ہے۔',
+    metaLine: 'ورژن {version} · ۱۲ زبانیں · آف لائن دستیاب',
+    featuresHeading: 'اہم حصے اور خصوصیات',
+    featuresSubtitle: 'کسی بھی حصے میں براہِ راست جانے کے لیے نیچے کلک کریں۔',
+    features: {
+      prayers: { title: 'اوقاتِ نماز اور مکروہ اوقات', desc: 'شہر یا GPS کے مطابق الٹی گنتی، سورج کا قوس، مکروہ اوقات، آج کی حدیث اور تاریخ۔', action: 'اوقات کھولیں' },
+      qiblaImsakiye: { title: 'قبلہ کمپاس اور 30 دن کا نقشہ', desc: 'خانہ کعبہ کی سمت اور فاصلہ، لائیو سینسر اور PDF امساکیہ جدول۔', action: 'قبلہ کھولیں' },
+      quranLibrary: { title: 'قرآن مجید اور اسلامی لائبریری', desc: '۱۱۴ سورتوں کا سنہری مصحف، قراء، تراجم، تفسیر، احادیث، فقہ اور اسماء الحسنیٰ۔', action: 'قرآن کھولیں' },
+      learning: { title: 'تلاوتِ قرآن اور صوتی قاعدہ', desc: '۲۹ حروف و حرکات کی آواز، سننے کی مشقیں، تجوید، رموزِ اوقاف اور تلفظ رہنما۔', action: 'سیکھنا شروع کریں' },
+      prayerGuide: { title: 'مکمل رہنمائے نماز', desc: 'پانچ نمازوں، وضو، غسل، مختصر سورتوں، دعاؤں اور بنیادی مسائل کی رہنمائی۔', action: 'رہنما کھولیں' },
+      worshipTools: { title: 'تسبیح کاؤنٹر اور ہجری کیلنڈر', desc: '۳۳ تسبیح سلسلہ، ذاتی اذکار، تاریخ کی تبدیلی اور مبارک راتوں کا کیلنڈر۔', action: 'تسبیح کھولیں' },
+    },
+    quickActionsHeading: 'فوری ترتیبات',
+    openDesignStudio: 'ڈیزائن اسٹوڈیو کھولیں',
+    openLocationModal: 'مقام تبدیل کریں',
+    openNotifications: 'اطلاعات کی ترتیبات',
+    openCalendar: 'ہجری کیلنڈر',
+    footerNote: 'تمام اوقات آپ کے منتخب مقام اور حساب کے طریقے کے مطابق مقامی وقت پر شمار کیے جاتے ہیں۔',
+  },
 });
 
 export const az: TranslationDict = mergeBase(tr, {
@@ -220,6 +248,7 @@ export const az: TranslationDict = mergeBase(tr, {
     offlineBanner: 'Oflayn Rejim — Yadda saxlanılmış məlumatlar istifadə olunur',
     installApp: 'Tətbiqi Quraşdır',
     addToHomeScreen: 'Ana Ekrana Əlavə Et',
+    aboutLink: 'Haqqında',
   },
   header: {
     design: 'Dizayn',
@@ -278,10 +307,15 @@ export const az: TranslationDict = mergeBase(tr, {
         subtitlePrefix: 'Aktiv',
         subtitleSuffix: 'Rəng, şrift və toxuma',
       },
+      hakkinda: {
+        title: 'Tətbiq Haqqında',
+        subtitle: 'Hesablama üsulları, mənbə əsərlər və məxfilik',
+      },
     },
   },
   sections: {
     namazogretici: 'Tam Namaz Bələdçisi',
+    hakkinda: 'Tətbiq Haqqında',
   },
   prayer: {
     localTime: 'Yerli Vaxt',
@@ -386,6 +420,28 @@ export const az: TranslationDict = mergeBase(tr, {
     tajwidTipLabel: 'İpucu:',
     vakifTitle: 'Mushaf Vəqf (Dayanacaq) İşarələri',
   },
+  about: {
+    eyebrow: 'Tətbiq Haqqında',
+    title: 'Namaz Vaxtları və Qurani-Kərim Tətbiqi',
+    lead: 'Gündəlik namaz vaxtlarını, qiblə istiqamətini, səsli Qurani-Kərim və Əlif-Ba tədrisini, klassik İslami əsərləri və ibadət alətlərini sakit bir interfeysdə birləşdirir.',
+    metaLine: 'Versiya {version} · 12 Dil Dəstəyi · Oflayn Hazır',
+    featuresHeading: 'Bölmələr və Əsas İmkanlar',
+    featuresSubtitle: 'İstədiyiniz bölməyə buradan birbaşa keçə bilərsiniz.',
+    features: {
+      prayers: { title: 'Namaz Vaxtları & Kərahət', desc: 'Şəhər və ya GPS üzrə geri sayım, günəş qövsü, kərahət vaxtları, günün hədisi və tarix.', action: 'Vaxtlara Get' },
+      qiblaImsakiye: { title: 'Qiblə Kompası & 30 Günlük İmsakiyə', desc: 'Kəbə bucağı və məsafəsi, canlı kompas və PDF olaraq endirilə bilən aylıq cədvəl.', action: 'Qibləni Aç' },
+      quranLibrary: { title: 'Qurani-Kərim & İslam Kitabxanası', desc: '114 surəlik qızılı Mushaf, qari səsləndirmələri, tərcümə, təfsir, hədis, ilmihal və 99 ad.', action: 'Quranı Aç' },
+      learning: { title: 'Quran Öyrənmə & Səsli Əlif-Ba', desc: '29 hərf və hərəkə dərsləri, səsli tapşırıqlar, təcvid qaydaları, vəqf işarələri və tələffüz.', action: 'Öyrənməyə Başla' },
+      prayerGuide: { title: 'Tam Namaz Bələdçisi', desc: 'Beş vaxt namaz, dəstəmaz, qüsl, namaz surələri, dualar və əsas fiqh qaydaları.', action: 'Bələdçini Aç' },
+      worshipTools: { title: 'Zikrmatik & Hicri Təqvim', desc: '33-lük təsbeh axını, fərdi zikrlər, Hicri-Miladi çevirici və mübarək günlər.', action: 'Zikrmatiki Aç' },
+    },
+    quickActionsHeading: 'Sürətli Ayarlar',
+    openDesignStudio: 'Dizayn Studiyasını Aç',
+    openLocationModal: 'Məkanı Dəyiş',
+    openNotifications: 'Bildiriş Ayarları',
+    openCalendar: 'Hicri Təqvim',
+    footerNote: 'Bütün namaz vaxtları seçilmiş məkanınız və hesablama üsulunuza görə yerli vaxtla hesablanır.',
+  },
 });
 
 export const bs: TranslationDict = mergeBase(en, {
@@ -406,6 +462,7 @@ export const bs: TranslationDict = mergeBase(en, {
     offlineBanner: 'Offline režim — Koriste se sačuvani podaci',
     installApp: 'Instaliraj aplikaciju',
     addToHomeScreen: 'Dodaj na početni ekran',
+    aboutLink: 'O aplikaciji',
   },
   header: {
     design: 'Dizajn',
@@ -464,10 +521,15 @@ export const bs: TranslationDict = mergeBase(en, {
         subtitlePrefix: 'Aktivna',
         subtitleSuffix: 'Boje, fontovi i pozadina',
       },
+      hakkinda: {
+        title: 'O aplikaciji',
+        subtitle: 'Metode računanja, klasični izvori i privatnost',
+      },
     },
   },
   sections: {
     namazogretici: 'Potpuni Vodič za Namaz',
+    hakkinda: 'O aplikaciji',
   },
   prayer: {
     localTime: 'Lokalno vrijeme',
@@ -537,6 +599,28 @@ export const bs: TranslationDict = mergeBase(en, {
     readingPrefix: 'Izgovor:',
     tajwidListenBtn: 'Slušaj',
   },
+  about: {
+    eyebrow: 'O aplikaciji',
+    title: 'Vaktija & Časni Kur’an',
+    lead: 'Objedinjuje precizna namaska vremena, kompas za Kiblu, audio učenje Kur’ana i Sufare (Elif-Ba), klasična islamska djela i svakodnevne alate u mirnom sučelju.',
+    metaLine: 'Verzija {version} · 12 jezika · Spremno offline',
+    featuresHeading: 'Sekcije i ključne funkcije',
+    featuresSubtitle: 'Direktno otvorite bilo koji dio aplikacije ispod.',
+    features: {
+      prayers: { title: 'Namaski vaktovi & Kerahat', desc: 'Odbrojavanje za vaš grad ili GPS, luk sunca, kerahat vremena, hadis dana i historija.', action: 'Otvori vaktove' },
+      qiblaImsakiye: { title: 'Kibla kompas & 30-dnevna vaktija', desc: 'Ugao i udaljenost do Kabe, kalibracija uživo i PDF mjesečni/ramazanski raspored.', action: 'Otvori Kiblu' },
+      quranLibrary: { title: 'Časni Kur’an & Biblioteka', desc: 'Pozlaćeni Mushaf (114 sura), učači, prijevodi, tefsir, hadisi, ilmihal i 99 Imena.', action: 'Otvori Kur’an' },
+      learning: { title: 'Učenje Kur’ana & Zvučna Sufara', desc: '29 harfova i hareketa sa zvukom, kvizovi slušanja, tedžvid, vakf znakovi i izgovor.', action: 'Započni učenje' },
+      prayerGuide: { title: 'Potpuni Vodič za Namaz', desc: 'Uputstvo korak po korak za 5 namaza, abdest, gusul, kratke sure, dove i fikh.', action: 'Otvori vodič' },
+      worshipTools: { title: 'Zikirmatik & Hidžretski kalendar', desc: 'Tespih od 33, vlastiti zikrovi, pretvarač datuma i kalendar mubarek noći.', action: 'Otvori Zikirmatik' },
+    },
+    quickActionsHeading: 'Brze postavke',
+    openDesignStudio: 'Otvori Studio dizajna',
+    openLocationModal: 'Promijeni lokaciju',
+    openNotifications: 'Obavještenja',
+    openCalendar: 'Hidžretski kalendar',
+    footerNote: 'Sva namaska vremena računaju se prema vašoj lokalnoj vremenskoj zoni, gradu i odabranoj metodi.',
+  },
 });
 
 export const uz: TranslationDict = mergeBase(tr, {
@@ -557,6 +641,7 @@ export const uz: TranslationDict = mergeBase(tr, {
     offlineBanner: 'Oflayn rejim — Saqlangan ma’lumotlar ishlatilmoqda',
     installApp: 'Ilovani o‘rnatish',
     addToHomeScreen: 'Bosh ekranga qo‘shish',
+    aboutLink: 'Ilova haqida',
   },
   header: {
     design: 'Dizayn',
@@ -615,10 +700,15 @@ export const uz: TranslationDict = mergeBase(tr, {
         subtitlePrefix: 'Faol',
         subtitleSuffix: 'Ranglar, shrift va fon',
       },
+      hakkinda: {
+        title: 'Ilova haqida',
+        subtitle: 'Hisoblash usullari, manba asarlar va maxfiylik',
+      },
     },
   },
   sections: {
     namazogretici: 'To‘liq Namoz Qo‘llanmasi',
+    hakkinda: 'Ilova haqida',
   },
   prayer: {
     localTime: 'Mahalliy vaqt',
@@ -722,5 +812,27 @@ export const uz: TranslationDict = mergeBase(tr, {
     tajwidListenBtn: 'Tinglash',
     tajwidTipLabel: 'Maslahat:',
     vakifTitle: 'Mushaf Vaqf (To‘xtash) belgilari',
+  },
+  about: {
+    eyebrow: 'Ilova haqida',
+    title: 'Namoz Vaqtlari va Qur’oni Karim',
+    lead: 'Aniq namoz vaqtlari, Qibla kompasi, ovozli Qur’oni Karim va Alifbo saboqlarini, klassik islomiy asarlarni hamda kundalik ibodat vositalarini sokin interfeysda jamlaydi.',
+    metaLine: 'Talqin {version} · 12 til · Oflayn tayyor',
+    featuresHeading: 'Bo‘limlar va asosiy imkoniyatlar',
+    featuresSubtitle: 'Kerakli bo‘limga shu yerdan to‘g‘ridan-to‘g‘ri o‘tishingiz mumkin.',
+    features: {
+      prayers: { title: 'Namoz vaqtlari va karohiyat', desc: 'Shahar yoki GPS bo‘yicha teskari sanoq, quyosh yoyi, karohiyat vaqtlari, kun hadisi va tarix.', action: 'Vaqtlarga o‘tish' },
+      qiblaImsakiye: { title: 'Qibla kompasi va 30 kunlik taqvim', desc: 'Ka’ba burchagi va masofasi, jonli kompas va PDF shaklidagi oylik/Ramazon jadvali.', action: 'Qiblani ochish' },
+      quranLibrary: { title: 'Qur’oni Karim va kutubxona', desc: '114 surali zarhal Mushaf, qorilar tilovati, tarjimalar, tafsir, hadislar, fiqh va 99 ism.', action: 'Qur’onni ochish' },
+      learning: { title: 'Qur’on o‘rganish va ovozli Alifbo', desc: '29 harf va harakat darslari, tinglash mashqlari, tajvid qoidalari, vaqf belgilari va talaffuz.', action: 'Boshlash' },
+      prayerGuide: { title: 'To‘liq Namoz Qo‘llanmasi', desc: 'Besh vaqt namoz, tahorat, g‘usl, qisqa suralar, duolar va asosiy fiqh qoidalari.', action: 'Qo‘llanmani ochish' },
+      worshipTools: { title: 'Zikrmatik va Hijriy taqvim', desc: '33 talik tasbeh oqimi, maxsus zikrlar, sana o‘girgich va muborak kechalar taqvimi.', action: 'Zikrmatikni ochish' },
+    },
+    quickActionsHeading: 'Tezkor sozlamalar',
+    openDesignStudio: 'Dizayn studiyasini ochish',
+    openLocationModal: 'Joylashuvni o‘zgartirish',
+    openNotifications: 'Bildirishnomalar',
+    openCalendar: 'Hijriy taqvim',
+    footerNote: 'Barcha namoz vaqtlari tanlangan shahar va hisoblash usuli asosida mahalliy vaqtda hisoblanadi.',
   },
 });

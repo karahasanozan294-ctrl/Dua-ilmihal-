@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Bell, X } from 'lucide-react';
+import { AboutSection } from './components/AboutSection';
 import { DailyWisdomSection } from './components/DailyWisdomSection';
 import { DesignStudioModal } from './components/DesignStudioModal';
 import {
@@ -1439,13 +1440,38 @@ export default function App() {
             }}
           />
         )}
+
+        {activeSection === 'hakkinda' && (
+          <AboutSection
+            version="1.0.0"
+            onNavigateSection={(sec, libView) => {
+              if (libView) {
+                setLibrarySubView(libView);
+              }
+              setActiveSection(sec);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenDesignStudio={() => setIsDesignStudioOpen(true)}
+            onOpenLocationModal={() => setIsLocationModalOpen(true)}
+          />
+        )}
       </main>
 
       {/* Clean Quiet Footer */}
       <footer className="border-t border-border-subtle bg-canvas py-5 text-xs text-ink-muted ">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <span>{dict.app.name}</span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSection('hakkinda');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="font-medium text-accent-text hover:underline"
+            >
+              {dict.app.aboutLink}
+            </button>
             <button
               type="button"
               onClick={() => setIsDesignStudioOpen(true)}
