@@ -1,0 +1,374 @@
+name: GitHub Releases Yayınla
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Sürüm etiketi (örn. v1.0.0 — boş bırakılırsa otomatik oluşturulur)'
+        required: false
+        default: ''
+      release_title:
+        description: 'Release başlığı (isteğe bağlı)'
+        required: false
+        default: ''
+      prerelease:
+        description: 'Ön sürüm (Pre-release) olarak işaretle'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Android APK Hazırla
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kaynak kodları indir
+        uses: actions/checkout@v5
+
+      - name: Node.js 22 kur
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Java 21 (JDK) kur
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
+      - name: Bağımlılıkları yükle
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Web uygulamasını derle
+        run: npm run build
+
+      - name: Capacitor Android projesini hazırla
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+          node scripts/configure-android.mjs
+
+      - name: Opsiyonel özel imza anahtarını kontrol et
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_TYPE: ${{ secrets.ANDROID_KEYSTORE_TYPE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/custom-release.keystore
+            echo "MIHRAB_KEYSTORE_PATH=custom-release.keystore" >> "$GITHUB_ENV"
+            echo "MIHRAB_KEYSTORE_TYPE=${ANDROID_KEYSTORE_TYPE:-JKS}" >> "$GITHUB_ENV"
+            echo "MIHRAB_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "MIHRAB_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "MIHRAB_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          fi
+
+      - name: APK derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Release APK dosyasını hazırla
+        run: |
+          mkdir -p release-out
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-out/Mihrab-Android.apk
+
+      - name: Android Release paketini yükle
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-android
+          path: release-out/Mihrab-Android.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  build-windows:
+    name: Windows EXE Hazırla
+    runs-on: windows-latest
+    steps:
+      - name: Kaynak kodları indir
+        uses: actions/checkout@v5
+
+      - name: Node.js 22 kur
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Web bağımlılıklarını yükle
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Web uygulamasını derle
+        run: npm run build
+
+      - name: Electron ve paketleyiciyi kur
+        run: npm install --no-save --legacy-peer-deps electron@^35.0.0 electron-builder@^25.1.8 --no-audit --no-fund
+
+      - name: Windows EXE dosyalarını oluştur
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: node scripts/build-windows-exe.mjs
+
+      - name: Windows Release paketlerini yükle
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-windows
+          path: |
+            release/Mihrab-Windows-Portable.exe
+            release/Mihrab-Windows-Kurulum.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  build-ios:
+    name: iOS IPA Hazırla
+    runs-on: macos-latest
+    steps:
+      - name: Kaynak kodları indir
+        uses: actions/checkout@v5
+
+      - name: Node.js 22 kur
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Bağımlılıkları yükle
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Web uygulamasını derle
+        run: npm run build
+
+      - name: Capacitor iOS projesini hazırla
+        run: |
+          rm -rf ios
+          npx cap add ios
+          npx cap sync ios
+          node scripts/configure-ios.mjs
+
+      - name: CocoaPods varsa kur
+        run: |
+          if [ -f "ios/App/Podfile" ]; then
+            cd ios/App && pod install
+          fi
+
+      - name: Swift Paket Bağımlılıklarını Çözümle
+        run: |
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            xcodebuild -workspace ios/App/App.xcworkspace -scheme App -derivedDataPath "$RUNNER_TEMP/DerivedData" -resolvePackageDependencies
+          else
+            xcodebuild -project ios/App/App.xcodeproj -scheme App -derivedDataPath "$RUNNER_TEMP/DerivedData" -resolvePackageDependencies
+          fi
+
+      - name: iOS uygulamasını derle ve IPA paketle
+        env:
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROVISION_BASE64: ${{ secrets.IOS_PROVISION_BASE64 }}
+        run: |
+          mkdir -p build-output
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            BUILD_TARGET=(-workspace ios/App/App.xcworkspace)
+          else
+            BUILD_TARGET=(-project ios/App/App.xcodeproj)
+          fi
+
+          if [ -n "$IOS_P12_BASE64" ] && [ -n "$IOS_PROVISION_BASE64" ]; then
+            KEYCHAIN_PATH="$RUNNER_TEMP/mihrab-signing.keychain-db"
+            security create-keychain -p "mihrab-temp" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "mihrab-temp" "$KEYCHAIN_PATH"
+
+            echo "$IOS_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            security import "$RUNNER_TEMP/cert.p12" -P "$IOS_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+            security list-keychains -d user -s "$KEYCHAIN_PATH"
+
+            mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+            PROFILE_PATH="$HOME/Library/MobileDevice/Provisioning Profiles/mihrab.mobileprovision"
+            echo "$IOS_PROVISION_BASE64" | base64 --decode > "$PROFILE_PATH"
+
+            PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin <<< $(security cms -D -i "$PROFILE_PATH"))
+            TEAM_ID=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' /dev/stdin <<< $(security cms -D -i "$PROFILE_PATH"))
+
+            xcodebuild "${BUILD_TARGET[@]}" \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -archivePath "$RUNNER_TEMP/Mihrab.xcarchive" \
+              archive \
+              CODE_SIGN_STYLE=Manual \
+              DEVELOPMENT_TEAM="$TEAM_ID" \
+              PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID"
+
+            printf '%s\n' \
+              '<?xml version="1.0" encoding="UTF-8"?>' \
+              '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+              '<plist version="1.0">' \
+              '<dict>' \
+              '  <key>method</key><string>ad-hoc</string>' \
+              "  <key>teamID</key><string>${TEAM_ID}</string>" \
+              '  <key>signingStyle</key><string>manual</string>' \
+              '  <key>provisioningProfiles</key>' \
+              '  <dict>' \
+              "    <key>com.mihrab.namazvakti</key><string>${PROFILE_UUID}</string>" \
+              '  </dict>' \
+              '</dict>' \
+              '</plist>' > "$RUNNER_TEMP/ExportOptions.plist"
+
+            xcodebuild -exportArchive \
+              -archivePath "$RUNNER_TEMP/Mihrab.xcarchive" \
+              -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+              -exportPath build-output
+
+            IPA_FOUND=$(find build-output -name "*.ipa" | head -n 1)
+            mv "$IPA_FOUND" build-output/Mihrab-iOS.ipa
+          else
+            xcodebuild "${BUILD_TARGET[@]}" \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_IDENTITY="" \
+              CODE_SIGN_STYLE=Manual \
+              DEVELOPMENT_TEAM=""
+
+            APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products" -maxdepth 3 -type d -name "*.app" | head -n 1)
+            mkdir -p "$RUNNER_TEMP/ipa-stage/Payload"
+            cp -R "$APP_PATH" "$RUNNER_TEMP/ipa-stage/Payload/App.app"
+            (cd "$RUNNER_TEMP/ipa-stage" && zip -qry "$GITHUB_WORKSPACE/build-output/Mihrab-iOS.ipa" Payload)
+          fi
+
+      - name: iOS Release paketini yükle
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-ios
+          path: build-output/Mihrab-iOS.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+  build-web:
+    name: Web & PWA Paketi Hazırla
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kaynak kodları indir
+        uses: actions/checkout@v5
+
+      - name: Node.js 22 kur
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Bağımlılıkları yükle
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Web & PWA paketini derle ve sıkıştır
+        run: |
+          VITE_BASE_PATH="/" npm run build
+          touch dist/.nojekyll
+          cp dist/index.html dist/404.html
+          mkdir -p release-out
+          (cd dist && zip -qry ../release-out/Mihrab-Web-PWA.zip .)
+
+      - name: Web Release paketini yükle
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-web
+          path: release-out/Mihrab-Web-PWA.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-release:
+    name: GitHub Releases Sayfasında Yayınla
+    runs-on: ubuntu-latest
+    needs: [build-android, build-windows, build-ios, build-web]
+    if: always() && (needs.build-android.result == 'success' || needs.build-windows.result == 'success' || needs.build-ios.result == 'success' || needs.build-web.result == 'success')
+    steps:
+      - name: Kaynak kodları indir
+        uses: actions/checkout@v5
+
+      - name: Derlenen tüm platform paketlerini topla
+        uses: actions/download-artifact@v5
+        with:
+          path: release-staging
+          merge-multiple: true
+
+      - name: Dosya listesini doğrula
+        run: ls -lh release-staging
+
+      - name: GitHub Release oluştur ve dosyaları ekle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ github.event.inputs.tag_name }}
+          INPUT_TITLE: ${{ github.event.inputs.release_title }}
+          INPUT_PRERELEASE: ${{ github.event.inputs.prerelease }}
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG_NAME="${{ github.ref_name }}"
+          elif [ -n "$INPUT_TAG" ]; then
+            TAG_NAME="$INPUT_TAG"
+          else
+            PKG_VER=$(node -p "require('./package.json').version || '1.0.0'")
+            TAG_NAME="v${PKG_VER}.${{ github.run_number }}"
+          fi
+
+          if [ -n "$INPUT_TITLE" ]; then
+            TITLE="$INPUT_TITLE"
+          else
+            TITLE="Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması ($TAG_NAME)"
+          fi
+
+          PRERELEASE_FLAG=""
+          if [ "$INPUT_PRERELEASE" = "true" ]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+
+          printf '%s\n' \
+            "## Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması" \
+            "" \
+            "### İndirilebilir Platform Paketleri" \
+            "- **Android (Telefon & Wear OS Saat):** \`Mihrab-Android.apk\`" \
+            "- **Windows 10/11 (Kurulumlu):** \`Mihrab-Windows-Kurulum.exe\`" \
+            "- **Windows 10/11 (Taşınabilir Tek Dosya):** \`Mihrab-Windows-Portable.exe\`" \
+            "- **iPhone / iPad (iOS):** \`Mihrab-iOS.ipa\`" \
+            "- **Web & PWA Sunucu Paketi:** \`Mihrab-Web-PWA.zip\`" \
+            "" \
+            "### Öne Çıkan Özellikler" \
+            "- Diyanet, Fazilet, MWL, Ümmü'l-Kura, Mısır, ISNA ve Karaçi uyumlu namaz vakitleri ve kerâhat takibi" \
+            "- Canlı Kıble pusulası, 30 günlük Ramazan/aylık imsakiye PDF dışa aktarım ve Hicri takvim" \
+            "- 114 surelik Mushaf, 20 Kurra Hafız, sesli Elif-Bâ & Kur'an Öğrenme Stüdyosu" \
+            "- Hak Dini Kur'an Dili Tefsiri, Riyâzu's-Sâlihîn, Râmûzü'l-Ehâdîs, Buhârî & Müslim, Muhtasar İlmihal ve Esmâü'l-Hüsnâ" \
+            "- 12 dil desteği ve çevrimdışı kullanım" > release-notes.md
+
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release edit "$TAG_NAME" --title "$TITLE" --notes-file release-notes.md $PRERELEASE_FLAG
+            gh release upload "$TAG_NAME" release-staging/* --clobber
+          else
+            gh release create "$TAG_NAME" release-staging/* \
+              --target "${{ github.sha }}" \
+              --title "$TITLE" \
+              --notes-file release-notes.md \
+              $PRERELEASE_FLAG
+          fi

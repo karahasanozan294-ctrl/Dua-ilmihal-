@@ -49,4 +49,16 @@ Projeye **Capacitor iOS** ve **GitHub Actions (macOS)** üzerinden otomatik **`.
   2. Tamamlandığında **Artifacts** bölümünden **`Mihrab-iOS-IPA`** dosyasını indirip içindeki **`Mihrab-iOS.ipa`** dosyasını çıkarın.
   3. **iPhone/iPad’e Kurulum**: Apple Developer hesabınız yoksa bilgisayarınızdan **Sideloadly**, **AltStore** veya **SideStore** ile ücretsiz Apple ID’nizi kullanarak `.ipa` dosyasını iPhone’unuza kurabilirsiniz (iOS Ayarlar → Genel → VPN ve Aygıt Yönetimi bölümünden güven onayı gerekir). Ücretli Apple Developer sertifikanız varsa GitHub Secrets (`IOS_P12_BASE64`, `IOS_P12_PASSWORD`, `IOS_PROVISION_BASE64`) ekleyerek doğrudan imzalı IPA da üretebilirsiniz.
 
+---
 
+## GitHub Releases Bölümünden Yayınlama (Tek Tıkla veya Etiketle)
+
+Projeye **`.github/workflows/release.yml`** iş akışı eklenmiştir. Bu iş akışı Android APK (`Mihrab-Android.apk`), Windows Kurulum/Taşınabilir EXE (`Mihrab-Windows-Kurulum.exe`, `Mihrab-Windows-Portable.exe`), iOS IPA (`Mihrab-iOS.ipa`) ve Web/PWA paketini (`Mihrab-Web-PWA.zip`) aynı anda derleyip doğrudan deponuzun **Releases** sayfasında yayınlar.
+
+1. **Dosyaları GitHub Deponuza Gönderin**:
+   - Projeyi indirip (veya güncelleyip) `.github/workflows/release.yml` dosyası dahil tüm kaynak kodları kendi GitHub deponuza push edin (`main` veya `master` dalına gönderdiğinizde otomatik olarak başlar).
+2. **İsteğe Bağlı Manuel Çalıştırma**:
+   - **Yöntem A (GitHub Arayüzünden Tek Tıkla):** GitHub deponuzda **Actions** → sol menüden **GitHub Releases Yayınla** → **Run workflow** düğmesine tıklayın (isterseniz `v1.0.0` gibi bir sürüm etiketi yazın veya boş bırakarak otomatik sürüm üretin).
+   - **Yöntem B (Sürüm Etiketi ile):** Yerel terminalde `git tag v1.0.0 && git push origin v1.0.0` komutunu çalıştırın.
+3. **Yayınlanan Dosyalara Erişin**:
+   - İş akışı tamamlandığında deponuzun **Code** sekmesindeki **Releases** bölümünde tüm indirilebilir `.apk`, `.exe`, `.ipa` ve `.zip` dosyaları otomatik olarak yer alacaktır.
