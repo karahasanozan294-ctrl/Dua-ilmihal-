@@ -963,7 +963,7 @@ export function KuranOgrenmeStudio({
                           aria-label={t('learningStudio.listenLetterAria', {
                             letter: loc.name,
                           })}
-                          className={`group relative flex flex-col items-center justify-center rounded-xl border px-2 pt-4 pb-2.5 text-center transition-all ${
+                          className={`group relative flex flex-col items-center justify-center rounded-xl border px-2 pt-5 pb-2.5 text-center transition-all ${
                             isPlaying
                               ? 'mushaf-ayah-active border-[var(--mushaf-gold)] ring-2 ring-[color-mix(in_oklab,var(--mushaf-gold)_55%,transparent)]'
                               : isSelected
@@ -988,13 +988,13 @@ export function KuranOgrenmeStudio({
                           )}
                           <span
                             lang="ar"
-                            className="font-mushaf text-4xl sm:text-[2.5rem] leading-[1.65] text-[var(--mushaf-ink)]"
+                            className="flex h-14 sm:h-16 w-full items-center justify-center pb-1 font-mushaf text-[2.15rem] sm:text-[2.45rem] leading-normal text-[var(--mushaf-ink)]"
                           >
                             {item.letter}
                           </span>
                           <span
                             dir="auto"
-                            className="mt-1 text-[11px] sm:text-xs font-semibold text-ink truncate max-w-full"
+                            className="mt-1.5 text-[11px] sm:text-xs font-semibold leading-tight text-ink truncate max-w-full"
                           >
                             {loc.shortName}
                           </span>
@@ -1146,17 +1146,17 @@ export function KuranOgrenmeStudio({
                           selectedLetter.id
                         )
                       }
-                      className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-alt px-2 py-2 hover:border-accent-text transition-colors"
+                      className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-alt px-2 py-2.5 hover:border-accent-text transition-colors"
                     >
                       <span
                         lang="ar"
-                        className="font-mushaf text-2xl sm:text-3xl leading-[1.4] text-ink"
+                        className="flex h-11 sm:h-12 w-full items-center justify-center pb-0.5 font-mushaf text-2xl sm:text-3xl leading-normal text-ink"
                       >
                         {selectedLetter.forms[k]}
                       </span>
                       <span
                         dir="auto"
-                        className="text-[10px] font-medium text-ink-muted"
+                        className="mt-1 text-[10px] font-medium text-ink-muted"
                       >
                         {label}
                       </span>
