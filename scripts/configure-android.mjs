@@ -4948,8 +4948,11 @@ if (fs.existsSync(gradlePath)) {
     // MIHRAB_SIGNING_END
 `;
 
-  if (gradle.includes('buildTypes {')) {
-    gradle = gradle.replace('    buildTypes {', `${signingBlock}\n    buildTypes {`);
+  if (gradle.includes('buildTypes {') && !gradle.includes('minifyEnabled true')) {
+    gradle = gradle.replace(
+      /buildTypes\s*\{/,
+      'buildTypes {\n        release {\n            minifyEnabled true\n            shrinkResources true\n            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"\n        }'
+    );
   }
 
   if (!gradle.includes('signingConfigs.mihrabPersistent')) {
