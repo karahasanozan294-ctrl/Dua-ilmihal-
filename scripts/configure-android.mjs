@@ -4948,33 +4948,41 @@ if (fs.existsSync(gradlePath)) {
     // MIHRAB_SIGNING_END
 `;
 
-  if (gradle.includes('buildTypes {') && !gradle.includes('minifyEnabled true')) {
-    gradle = gradle.replace(
-      /buildTypes\s*\{/,
-      'buildTypes {\n        release {\n            minifyEnabled true\n            shrinkResources true\n            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"\n        }'
-    );
+  if (gradle.includes('buildTypes {') && !gradle.includes('signingConfigs {')) {
+    gradle = gradle.replace('    buildTypes {', `${signingBlock}\n    buildTypes {`);
   }
 
-  if (!gradle.includes('signingConfigs.mihrabPersistent')) {
-    if (gradle.includes('debug {')) {
-      gradle = gradle.replace(
-        /debug\s*\{/,
-        'debug {\n            signingConfig signingConfigs.mihrabPersistent'
-      );
-    } else {
-      gradle = gradle.replace(
-        /buildTypes\s*\{/,
-        'buildTypes {\n        debug {\n            signingConfig signingConfigs.mihrabPersistent\n        }'
-      );
-    }
+  const buildTypesBlock = `    buildTypes {
+        debug {
+            signingConfig signingConfigs.mihrabPersistent
+        }
+        release {
+            signingConfig signingConfigs.mihrabPersistent
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }`;
 
-    if (gradle.includes('release {')) {
-      gradle = gradle.replace(
-        /release\s*\{/,
-        'release {\n            signingConfig signingConfigs.mihrabPersistent'
-      );
-    }
+  if (gradle.includes('buildTypes {')) {
+    gradle = gradle.replace(/buildTypes\s*\{[\s\S]*?^\s{4}\}/m, buildTypesBlock);
   }
+
+  const proguardPath = path.join(androidRoot, 'app/proguard-rules.pro');
+  fs.writeFileSync(
+    proguardPath,
+    `-keep public class * extends android.app.Activity
+-keep public class * extends android.app.Application
+-keep public class * extends android.app.Service
+-keep public class * extends android.content.BroadcastReceiver
+-keep public class * extends android.content.ContentProvider
+
+-dontwarn com.getcapacitor.**
+-keep class com.getcapacitor.** { *; }
+-keep interface com.getcapacitor.** { *; }
+-keep class com.mihrab.namazvakti.** { *; }
+`,
+    'utf8'
+  );
 
   if (gradle.includes('dependencies {') && !gradle.includes('androidx.media:media')) {
     gradle = gradle.replace(

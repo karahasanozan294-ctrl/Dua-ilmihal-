@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Namaz Vakitleri Ve Kuran\'ı Kerim Uygulaması</string>
+    <string name="title_activity_main">Namaz Vakitleri Ve Kuran\'ı Kerim Uygulaması</string>
+    <string name="package_name">com.mihrab.namazvakti</string>
+    <string name="custom_url_scheme">com.mihrab.namazvakti</string>
+</resources>

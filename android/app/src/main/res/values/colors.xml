@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mihrab_notif_text">#171A19</color>
+    <color name="mihrab_notif_muted">#575C59</color>
+    <color name="mihrab_notif_active">#0F6E56</color>
+    <color name="mihrab_notif_active_bg">#E6F4F0</color>
+    <color name="mihrab_notif_divider">#E2DDD2</color>
+    <color name="mihrab_widget_bg">#FBF9F5</color>
+    <color name="mihrab_widget_border">#E5E0D5</color>
+</resources>

@@ -60,7 +60,8 @@ jobs:
         env:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
-          if [ ! -d "android" ]; then
+          if [ ! -f "android/build.gradle" ]; then
+            rm -rf android
             npx cap add android
           fi
           npx cap sync android
