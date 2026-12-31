@@ -29,6 +29,7 @@ const requiredPermissions = [
   '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
   '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />',
   '<uses-permission android:name="android.permission.WAKE_LOCK" />',
+  '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />',
 ];
 
 for (const perm of requiredPermissions) {
@@ -2366,14 +2367,28 @@ fs.writeFileSync(
   `package com.mihrab.namazvakti;
 
 import android.Manifest;
+import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.media.MediaScannerConnection;
+import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.widget.Toast;
 
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -2391,6 +2406,7 @@ import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -2419,6 +2435,7 @@ public class MihrabNotificationPlugin extends Plugin {
     private static volatile WeakReference<MihrabNotificationPlugin> activeInstance = new WeakReference<>(null);
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final ExecutorService audioDownloadExecutor = Executors.newSingleThreadExecutor();
+    private static final ExecutorService fileSaveExecutor = Executors.newSingleThreadExecutor();
     private static final AtomicBoolean audioDownloadCancelled = new AtomicBoolean(false);
     private static final AtomicInteger audioDownloadToken = new AtomicInteger(0);
 
@@ -3002,6 +3019,185 @@ public class MihrabNotificationPlugin extends Plugin {
             }
         }
         dir.delete();
+    }
+
+    @PluginMethod
+    public void saveFileToDownloads(PluginCall call) {
+        final String rawName = call.getString("fileName", "imsakiye.pdf");
+        final String mimeType = call.getString("mimeType", "application/pdf");
+        final String base64Data = call.getString("base64Data", "");
+        final boolean openAfterSave = Boolean.TRUE.equals(call.getBoolean("openAfterSave", true));
+
+        if (base64Data == null || base64Data.isEmpty()) {
+            call.reject("Dosya verisi boş.");
+            return;
+        }
+
+        String cleanedName = rawName == null ? "imsakiye.pdf" : rawName.replaceAll("[\\\\\\\\/:*?\\"<>|\\\\p{Cntrl}]+", "_").trim();
+        if (cleanedName.isEmpty()) cleanedName = "imsakiye.pdf";
+        final String safeName = cleanedName;
+        final String safeMime = (mimeType == null || mimeType.trim().isEmpty()) ? "application/octet-stream" : mimeType.trim();
+
+        fileSaveExecutor.execute(() -> {
+            try {
+                String payload = base64Data;
+                int commaIdx = payload.indexOf(',');
+                if (payload.startsWith("data:") && commaIdx >= 0) {
+                    payload = payload.substring(commaIdx + 1);
+                }
+                byte[] bytes = Base64.decode(payload, Base64.DEFAULT);
+                if (bytes == null || bytes.length == 0) {
+                    call.reject("Dosya içeriği çözümlenemedi.");
+                    return;
+                }
+
+                final Context ctx = getContext();
+                Uri savedUri = null;
+                String displayPath = "İndirilenler/" + safeName;
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentResolver resolver = ctx.getContentResolver();
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.Downloads.MIME_TYPE, safeMime);
+                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    values.put(MediaStore.Downloads.IS_PENDING, 1);
+
+                    Uri inserted = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (inserted == null) {
+                        throw new Exception("MediaStore kaydı oluşturulamadı.");
+                    }
+
+                    try (OutputStream os = resolver.openOutputStream(inserted)) {
+                        if (os == null) {
+                            throw new Exception("Dosya akışı açılamadı.");
+                        }
+                        os.write(bytes);
+                        os.flush();
+                    }
+
+                    ContentValues finish = new ContentValues();
+                    finish.put(MediaStore.Downloads.IS_PENDING, 0);
+                    resolver.update(inserted, finish, null, null);
+                    savedUri = inserted;
+                } else {
+                    File targetDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    boolean dirReady = targetDir != null && (targetDir.exists() || targetDir.mkdirs());
+                    boolean canWritePublic = dirReady && ContextCompat.checkSelfPermission(
+                        ctx,
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE
+                    ) == PackageManager.PERMISSION_GRANTED;
+
+                    if (!canWritePublic) {
+                        targetDir = new File(ctx.getCacheDir(), "downloads");
+                        if (!targetDir.exists()) targetDir.mkdirs();
+                        displayPath = "Dosyalar/" + safeName;
+                    }
+
+                    File outFile = new File(targetDir, safeName);
+                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                        fos.write(bytes);
+                        fos.flush();
+                    }
+
+                    if (canWritePublic) {
+                        MediaScannerConnection.scanFile(
+                            ctx,
+                            new String[] { outFile.getAbsolutePath() },
+                            new String[] { safeMime },
+                            null
+                        );
+                    }
+
+                    try {
+                        savedUri = FileProvider.getUriForFile(
+                            ctx,
+                            ctx.getPackageName() + ".fileprovider",
+                            outFile
+                        );
+                    } catch (Throwable ignored) {
+                        savedUri = Uri.fromFile(outFile);
+                    }
+                }
+
+                final Uri finalUri = savedUri;
+                final String finalDisplayPath = displayPath;
+
+                postDownloadNotification(ctx, safeName, safeMime, finalUri);
+
+                boolean opened = false;
+                if (openAfterSave && finalUri != null) {
+                    try {
+                        Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+                        viewIntent.setDataAndType(finalUri, safeMime);
+                        viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        ctx.startActivity(viewIntent);
+                        opened = true;
+                    } catch (ActivityNotFoundException ignored) {
+                        opened = false;
+                    } catch (Throwable ignored) {
+                        opened = false;
+                    }
+                }
+
+                mainHandler.post(() -> {
+                    try {
+                        Toast.makeText(
+                            ctx,
+                            "Kaydedildi: " + finalDisplayPath,
+                            Toast.LENGTH_LONG
+                        ).show();
+                    } catch (Throwable ignored) {
+                    }
+                });
+
+                JSObject ret = new JSObject();
+                ret.put("saved", true);
+                ret.put("fileName", safeName);
+                ret.put("path", finalDisplayPath);
+                ret.put("uri", finalUri != null ? finalUri.toString() : "");
+                ret.put("opened", opened);
+                call.resolve(ret);
+            } catch (Exception e) {
+                call.reject("Dosya kaydedilemedi: " + (e.getMessage() != null ? e.getMessage() : "Bilinmeyen hata"));
+            }
+        });
+    }
+
+    private static void postDownloadNotification(Context ctx, String fileName, String mimeType, Uri fileUri) {
+        try {
+            PrayerBarHelper.ensureChannels(ctx);
+            if (!PrayerBarHelper.hasNotificationPermission(ctx)) return;
+
+            PendingIntent openPi = null;
+            if (fileUri != null) {
+                Intent openIntent = new Intent(Intent.ACTION_VIEW);
+                openIntent.setDataAndType(fileUri, mimeType);
+                openIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                openPi = PendingIntent.getActivity(
+                    ctx,
+                    1050 + Math.abs(fileName.hashCode() % 50),
+                    openIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                );
+            }
+
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(ctx, PrayerBarHelper.CHANNEL_BAR_ID)
+                .setSmallIcon(R.drawable.ic_stat_mihrab)
+                .setColor(0xFF0F6E56)
+                .setContentTitle("İndirme Tamamlandı")
+                .setContentText("İndirilenler/" + fileName)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT);
+
+            if (openPi != null) {
+                builder.setContentIntent(openPi);
+            }
+
+            int notifId = 1050 + Math.abs(fileName.hashCode() % 50);
+            NotificationManagerCompat.from(ctx).notify(notifId, builder.build());
+        } catch (Throwable ignored) {
+        }
     }
 
     private String resolvePermissionString() {

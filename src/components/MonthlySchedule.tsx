@@ -13,6 +13,7 @@ import {
   MadhabId,
   TemkinOffsets,
 } from '../types/prayer';
+import { saveBlobToDevice } from '../utils/fileDownload';
 import { generateImsakiyePdf } from '../utils/imsakiyePdf';
 import {
   calculateDailySchedule,
@@ -187,7 +188,8 @@ export function MonthlySchedule({
     }
   };
 
-  const handleDownloadCsv = () => {
+  const handleDownloadCsv = async () => {
+    setExportNotice(null);
     const headers = [
       dict.imsakiye.colDate,
       dict.imsakiye.colHijri,
@@ -211,18 +213,19 @@ export function MonthlySchedule({
     const blob = new Blob(['\uFEFF' + lines.join('\n')], {
       type: 'text/csv;charset=utf-8;',
     });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
     const citySlug = location.name.toLowerCase().replace(/\s+/g, '-');
-    link.download =
+    const fileName =
       scheduleMode === 'ramazan'
         ? `ramazan-imsakiyesi-${citySlug}-${ramadanHijriYear}.csv`
         : `imsakiye-${citySlug}-${startDateStr}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    try {
+      const saved = await saveBlobToDevice(blob, fileName, {
+        openAfterSave: false,
+      });
+      setExportNotice(`CSV: ${saved.displayName}`);
+    } catch {
+      setExportNotice(dict.imsakiye.pdfError);
+    }
   };
 
   const shawwalName = getLocalizedHijriMonthName(10, lang);
@@ -250,14 +253,14 @@ export function MonthlySchedule({
             <div
               role="tablist"
               aria-label={dict.imsakiye.title}
-              className="inline-flex rounded-lg bg-surface-muted p-1 "
+              className="flex flex-wrap sm:inline-flex max-w-full rounded-lg bg-surface-muted p-1 gap-1 sm:gap-0"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={scheduleMode === 'ramazan'}
                 onClick={() => setScheduleMode('ramazan')}
-                className={`min-h-[34px] rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[34px] flex-1 sm:flex-none rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap ${
                   scheduleMode === 'ramazan'
                     ? 'bg-surface-elevated text-ink shadow-xs '
                     : 'text-ink-secondary hover:text-ink '
@@ -270,7 +273,7 @@ export function MonthlySchedule({
                 role="tab"
                 aria-selected={scheduleMode === 'custom'}
                 onClick={() => setScheduleMode('custom')}
-                className={`min-h-[34px] rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[34px] flex-1 sm:flex-none rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap ${
                   scheduleMode === 'custom'
                     ? 'bg-surface-elevated text-ink shadow-xs '
                     : 'text-ink-secondary hover:text-ink '

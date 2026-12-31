@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { BUILTIN_PDF_BOOKS, BuiltInPdfBook } from '../data/pdfBooksData';
 import { useLanguage } from '../i18n/LanguageContext';
+import { saveBlobToDevice } from '../utils/fileDownload';
 import {
   deleteStoredPdf,
   formatFileSize,
@@ -355,22 +356,30 @@ export function PdfBookReader({
     }
   };
 
-  const handleDownloadActive = () => {
-    if (activeDescriptor.kind === 'builtin') {
-      const a = document.createElement('a');
-      a.href = activeDescriptor.book.url;
-      a.download = `${activeDescriptor.book.id}.pdf`;
-      a.click();
-    } else {
-      const blob = new Blob([activeDescriptor.book.data], {
-        type: 'application/pdf',
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = activeDescriptor.book.fileName;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+  const handleDownloadActive = async () => {
+    try {
+      if (activeDescriptor.kind === 'builtin') {
+        const res = await fetch(activeDescriptor.book.url);
+        if (!res.ok) throw new Error('PDF fetch failed');
+        const blob = await res.blob();
+        await saveBlobToDevice(blob, `${activeDescriptor.book.id}.pdf`, {
+          openAfterSave: true,
+        });
+      } else {
+        const blob = new Blob([activeDescriptor.book.data], {
+          type: 'application/pdf',
+        });
+        await saveBlobToDevice(blob, activeDescriptor.book.fileName, {
+          openAfterSave: true,
+        });
+      }
+    } catch {
+      if (activeDescriptor.kind === 'builtin') {
+        const a = document.createElement('a');
+        a.href = activeDescriptor.book.url;
+        a.download = `${activeDescriptor.book.id}.pdf`;
+        a.click();
+      }
     }
   };
 

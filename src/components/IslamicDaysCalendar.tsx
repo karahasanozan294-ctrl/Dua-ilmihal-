@@ -37,6 +37,7 @@ import {
   MadhabId,
   TemkinOffsets,
 } from '../types/prayer';
+import { saveBlobToDevice } from '../utils/fileDownload';
 import { downloadRamadanImsakiyePdf } from '../utils/imsakiyePdf';
 import {
   calculateDailySchedule,
@@ -503,18 +504,13 @@ export function IslamicDaysCalendar({
     const blob = new Blob([lines.join('\r\n')], {
       type: 'text/calendar;charset=utf-8;',
     });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
     const fileSlug =
       eventYearMode === 'gregorian'
         ? `${selectedGregorianYear}`
         : `hicri-${selectedHijriYear}`;
-    link.download = `mihrab-dini-gunler-${fileSlug}.ics`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    void saveBlobToDevice(blob, `mihrab-dini-gunler-${fileSlug}.ics`, {
+      openAfterSave: true,
+    }).catch(() => {});
   };
 
   const handleDownloadRamadanPdf = async (targetYear: number) => {

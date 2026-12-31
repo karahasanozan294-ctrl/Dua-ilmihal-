@@ -86,6 +86,18 @@ interface MihrabNativePlugin {
     reciterId: string;
     surahNumber?: number;
   }): Promise<{ deleted: boolean }>;
+  saveFileToDownloads(options: {
+    fileName: string;
+    mimeType: string;
+    base64Data: string;
+    openAfterSave?: boolean;
+  }): Promise<{
+    saved: boolean;
+    fileName: string;
+    path: string;
+    uri?: string;
+    opened?: boolean;
+  }>;
   addListener(
     eventName: 'quranPlaybackState',
     listenerFunc: (event: NativeQuranPlaybackState) => void
@@ -454,6 +466,24 @@ export async function deleteNativeQuranOfflineAudio(
   } catch {
     return false;
   }
+}
+
+export async function saveNativeFileToDownloads(options: {
+  fileName: string;
+  mimeType: string;
+  base64Data: string;
+  openAfterSave?: boolean;
+}): Promise<{
+  saved: boolean;
+  fileName: string;
+  path: string;
+  uri?: string;
+  opened?: boolean;
+}> {
+  if (!isNativeAndroid()) {
+    throw new Error('Native Android platform is not active.');
+  }
+  return MihrabNativeNotifications.saveFileToDownloads(options);
 }
 
 export function isNativeAndroid(): boolean {
