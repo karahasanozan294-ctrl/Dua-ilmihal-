@@ -5123,14 +5123,43 @@ if (fs.existsSync(gradlePath)) {
     .replace(/versionCode\s*=?\s*\d+/g, `versionCode ${autoVersionCode}`)
     .replace(/versionName\s*=?\s*"[^"]*"/g, `versionName "${versionName}"`);
 
-  // Önceki enjeksiyonu temizle (idempotent)
-  gradle = gradle.replace(
-    /\s*\/\/ MIHRAB_SIGNING_START[\s\S]*?\/\/ MIHRAB_SIGNING_END\s*/g,
-    '\n'
-  );
+  // Yardımcı: Groovy bloklarını (iç içe parantezlerle birlikte) güvenli biçimde bulur
+  const findGroovyBlockRange = (src, blockName) => {
+    const regex = new RegExp(`^[ \\t]*${blockName}\\s*\\{`, 'm');
+    const match = regex.exec(src);
+    if (!match) return null;
+    let start = match.index;
+    let openBrace = src.indexOf('{', start);
+    let depth = 0;
+    for (let i = openBrace; i < src.length; i++) {
+      if (src[i] === '{') depth++;
+      else if (src[i] === '}') {
+        depth--;
+        if (depth === 0) {
+          let end = i + 1;
+          if (src[end] === '\r') end++;
+          if (src[end] === '\n') end++;
+          return { start, end };
+        }
+      }
+    }
+    return null;
+  };
 
-  const signingBlock = `
-    // MIHRAB_SIGNING_START
+  // Önceki enjeksiyonu temizle (işaretçili veya eski signingConfigs bloğu)
+  gradle = gradle.replace(
+    /^[ \t]*\/\/ MIHRAB_SIGNING_START[\s\S]*?\/\/ MIHRAB_SIGNING_END[ \t]*\r?\n+/gm,
+    ''
+  );
+  const oldSigningRange = findGroovyBlockRange(gradle, 'signingConfigs');
+  if (
+    oldSigningRange &&
+    gradle.slice(oldSigningRange.start, oldSigningRange.end).includes('mihrabPersistent')
+  ) {
+    gradle = gradle.slice(0, oldSigningRange.start) + gradle.slice(oldSigningRange.end);
+  }
+
+  const signingBlock = `    // MIHRAB_SIGNING_START
     signingConfigs {
         mihrabPersistent {
             def customPath = System.getenv("MIHRAB_KEYSTORE_PATH")
@@ -5141,12 +5170,7 @@ if (fs.existsSync(gradlePath)) {
             storeType System.getenv("MIHRAB_KEYSTORE_TYPE") ?: "PKCS12"
         }
     }
-    // MIHRAB_SIGNING_END
-`;
-
-  if (gradle.includes('buildTypes {') && !gradle.includes('signingConfigs {')) {
-    gradle = gradle.replace('    buildTypes {', `${signingBlock}\n    buildTypes {`);
-  }
+    // MIHRAB_SIGNING_END`;
 
   const buildTypesBlock = `    buildTypes {
         debug {
@@ -5159,8 +5183,15 @@ if (fs.existsSync(gradlePath)) {
         }
     }`;
 
-  if (gradle.includes('buildTypes {')) {
-    gradle = gradle.replace(/buildTypes\s*\{[\s\S]*?^\s{4}\}/m, buildTypesBlock);
+  // buildTypes bloğunu tam kapsamlı bul ve signingConfigs + buildTypes olarak temizçe yaz
+  const btRange = findGroovyBlockRange(gradle, 'buildTypes');
+  if (btRange) {
+    const before = gradle.slice(0, btRange.start).replace(/\r?\n[ \t]*\r?\n+$/, '\n');
+    const after = gradle.slice(btRange.end);
+    const replacement = gradle.includes('signingConfigs {')
+      ? `\n${buildTypesBlock}\n`
+      : `\n${signingBlock}\n\n${buildTypesBlock}\n`;
+    gradle = before + replacement + after;
   }
 
   const proguardPath = path.join(androidRoot, 'app/proguard-rules.pro');

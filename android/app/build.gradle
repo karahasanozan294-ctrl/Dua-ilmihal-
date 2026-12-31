@@ -7,8 +7,8 @@ android {
         applicationId "com.mihrab.namazvakti"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 9874160
-        versionName "1.0.0.9874160"
+        versionCode 9874399
+        versionName "1.0.0.9874399"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -30,7 +30,7 @@ android {
     }
     // MIHRAB_SIGNING_END
 
-        buildTypes {
+    buildTypes {
         debug {
             signingConfig signingConfigs.mihrabPersistent
         }
