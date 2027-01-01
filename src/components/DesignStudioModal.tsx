@@ -60,6 +60,8 @@ export function DesignStudioModal({
   const filteredThemes = DESIGN_THEMES.filter((t) =>
     modeFilter === 'all' ? true : t.mode === modeFilter
   );
+  const lightCount = DESIGN_THEMES.filter((t) => t.mode === 'light').length;
+  const darkCount = DESIGN_THEMES.filter((t) => t.mode === 'dark').length;
 
   const activeTheme =
     DESIGN_THEMES.find((t) => t.id === preferences.themeId) ?? DESIGN_THEMES[0];
@@ -146,8 +148,8 @@ export function DesignStudioModal({
                       id: 'all',
                       label: `${dict.designModal.filterAll} (${DESIGN_THEMES.length})`,
                     },
-                    { id: 'light', label: `${dict.designModal.filterLight} (4)` },
-                    { id: 'dark', label: `${dict.designModal.filterDark} (4)` },
+                    { id: 'light', label: `${dict.designModal.filterLight} (${lightCount})` },
+                    { id: 'dark', label: `${dict.designModal.filterDark} (${darkCount})` },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -193,6 +195,12 @@ export function DesignStudioModal({
                       style={{
                         backgroundColor: p.canvas,
                         borderColor: p.border,
+                        backgroundImage:
+                          t.defaultPattern === 'ottoman'
+                            ? `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23B07C1B' stroke-opacity='0.18' stroke-width='1.5'%3E%3Cpath d='M40 12c6 9 11 17 11 25 0 7-5 12-11 12s-11-5-11-12c0-8 5-16 11-25z'/%3E%3Cpath d='M29 36c-6-5-10-12-8-19 5 4 9 10 11 16'/%3E%3Cpath d='M51 36c6-5 10-12 8-19-5 4-9 10-11 16'/%3E%3C/g%3E%3C/svg%3E")`
+                            : t.defaultPattern === 'geometric'
+                            ? `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23888888' stroke-opacity='0.14' stroke-width='1.2'%3E%3Crect x='14' y='14' width='36' height='36'/%3E%3Crect x='14' y='14' width='36' height='36' transform='rotate(45 32 32)'/%3E%3C/g%3E%3C/svg%3E")`
+                            : undefined,
                       }}
                     >
                       {/* Mini App Card inside Preview */}
@@ -200,10 +208,13 @@ export function DesignStudioModal({
                         className="p-2.5 border"
                         style={{
                           backgroundColor: p.surface,
-                          borderColor: p.border,
+                          borderColor:
+                            t.defaultPattern === 'ottoman' ? p.gold : p.border,
                           borderRadius: previewRadius,
                           boxShadow:
-                            t.defaultPattern === 'frame'
+                            t.defaultPattern === 'ottoman'
+                              ? `inset 0 2px 0 0 ${p.gold}`
+                              : t.defaultPattern === 'frame'
                               ? `inset 0 2px 0 0 ${p.accent}`
                               : undefined,
                         }}
@@ -473,6 +484,8 @@ export function DesignStudioModal({
                         })
                       }
                       className={`theme-btn flex flex-col justify-between border p-3 text-start transition-colors ${
+                        item.id === 'auto' ? 'col-span-2' : ''
+                      } ${
                         isSelected
                           ? 'border-accent bg-accent/10 text-ink'
                           : 'border-border-subtle bg-surface-alt text-ink-secondary hover:border-border-strong'

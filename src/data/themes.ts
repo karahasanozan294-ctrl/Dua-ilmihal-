@@ -1,5 +1,6 @@
 export type DesignThemeId =
   | 'mihrab-fildisi'
+  | 'osmanli-saray'
   | 'mescid-gece'
   | 'kabe-kisve'
   | 'iznik-cini'
@@ -17,7 +18,7 @@ export type FontPresetId =
 
 export type RadiusPresetId = 'auto' | 'soft' | 'architectural' | 'organic';
 
-export type PatternPresetId = 'auto' | 'none' | 'geometric' | 'frame';
+export type PatternPresetId = 'auto' | 'none' | 'geometric' | 'frame' | 'ottoman';
 
 export interface DesignPreferences {
   themeId: DesignThemeId;
@@ -177,6 +178,11 @@ export const PATTERN_PRESETS: Record<
     label: 'Tezhip Çerçeve & Işıltı',
     detail: 'Kart üstlerinde ince altın/vurgu hattı',
   },
+  ottoman: {
+    id: 'ottoman',
+    label: 'Osmanlı Lâle & Rûmî Tezhip',
+    detail: 'Lâle motifi zemin, çift altın varak çerçeve ve tezhip dokusu',
+  },
 };
 
 export const DESIGN_THEMES: DesignThemeDefinition[] = [
@@ -215,6 +221,43 @@ export const DESIGN_THEMES: DesignThemeDefinition[] = [
       dangerSoft: '#FEF2F2',
       headerBg: 'rgba(247, 245, 240, 0.92)',
       shadowCard: '0 1px 2px rgba(23, 26, 25, 0.04)',
+    },
+  },
+  {
+    id: 'osmanli-saray',
+    name: 'Osmanlı Sarayı & Lâle',
+    subtitle: 'Topkapı Parşömeni · Hümayûn Yakut & Altın Varak',
+    description:
+      'Klasik Osmanlı tezhip ve ferman estetiğinden ilham alan sıcak fildişi zemin, erguvan yakut vurgular, altın varak çerçeve ve lâle motifi.',
+    mode: 'light',
+    defaultFont: 'calligraphy',
+    defaultRadius: 'soft',
+    defaultPattern: 'ottoman',
+    palette: {
+      canvas: '#F6F0E4',
+      canvasTint: 'rgba(176, 124, 27, 0.075)',
+      surface: '#FFFDF8',
+      surfaceAlt: '#FAF4E7',
+      surfaceMuted: '#EFE5D2',
+      surfaceHover: '#E5D7BE',
+      surfaceElevated: '#FFFFFF',
+      border: '#DFD2B9',
+      borderStrong: '#CBB894',
+      divider: '#ECE1CC',
+      text: '#1C1513',
+      textSecondary: '#4D3D37',
+      textMuted: '#6E5B53',
+      accent: '#7E1929',
+      accentHover: '#63121F',
+      accentText: '#7E1929',
+      onAccent: '#FFFDF8',
+      gold: '#B07C1B',
+      goldSoft: '#FDF5E2',
+      goldText: '#7A5108',
+      danger: '#B91C1C',
+      dangerSoft: '#FEF2F2',
+      headerBg: 'rgba(246, 240, 228, 0.93)',
+      shadowCard: '0 2px 10px rgba(72, 46, 18, 0.06)',
     },
   },
   {
@@ -374,7 +417,7 @@ export const DESIGN_THEMES: DesignThemeDefinition[] = [
     mode: 'dark',
     defaultFont: 'calligraphy',
     defaultRadius: 'soft',
-    defaultPattern: 'frame',
+    defaultPattern: 'ottoman',
     palette: {
       canvas: '#0A1124',
       canvasTint: 'rgba(230, 184, 76, 0.05)',
