@@ -572,6 +572,19 @@ export const ILMIHAL_CHAPTERS: IlmihalChapter[] = [
         ],
       },
       {
+        id: 'ezan-duasi',
+        title: 'Ezan Duası (Okunuşu, Meali ve Fazileti)',
+        summary:
+          'Ezan okunduktan hemen sonra Peygamber Efendimiz’e (s.a.v.) salavat getirilerek okunan sünnet dua.',
+        transliteration:
+          'Allâhümme rabbe hâzihi’d-da’veti’t-tâmmeti ve’s-salâti’l-kâimeh. Âti Muhammedeni’l-vesîlete ve’l-fadîlete (ve’d-derecete’r-rafîah). Veb’ashü makâmen mahmûdeni’l-lezî veadteh. (İnneke lâ tuhlifü’l-mîâd.)',
+        meaning:
+          'Allah’ım! Ey bu tam davetin (ezanın) ve kılınacak olan namazın Rabbi! Muhammed’e (s.a.v.) Vesîle’yi ve fazileti ihsan eyle; O’nu kendisine vadettiğin Makâm-ı Mahmûd’a ulaştır. Şüphesiz Sen vaadinden dönmezsin.',
+        details: [
+          'Kısa Fazilet Notu: Ezanı işitip müezzinin söylediği kelimeleri içinden tekrar ettikten sonra salavat getirip bu duayı okuyan kimseye, kıyamet gününde Peygamber Efendimiz’in (s.a.v.) şefaatinin hak olacağı sahih hadiste müjdelenmiştir (Buhârî, Ezân 8).',
+        ],
+      },
+      {
         id: 'fatiha-ayetel-kursi-amenerrasulu',
         title: 'Fâtiha Suresi, Âyete’l-Kürsî ve Âmenerrasûlü',
         summary:

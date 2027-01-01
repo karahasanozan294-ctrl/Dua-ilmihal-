@@ -1291,7 +1291,16 @@ export function NamazOgretici() {
                       onClick={() =>
                         handleCopy(
                           item.id,
-                          `${item.arabic}\n\n${item.transliteration}\n\n${pickLoc(item.meaning, lang)}`
+                          [
+                            item.arabic,
+                            item.transliteration,
+                            pickLoc(item.meaning, lang),
+                            item.virtueNote
+                              ? pickLoc(item.virtueNote, lang)
+                              : undefined,
+                          ]
+                            .filter(Boolean)
+                            .join('\n\n')
                         )
                       }
                       className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-border-subtle bg-surface-alt px-2.5 py-1 text-xs font-medium text-ink-secondary hover:text-ink"
@@ -1314,13 +1323,15 @@ export function NamazOgretici() {
                   </div>
                 </div>
 
-                <p
-                  dir="rtl"
-                  lang="ar"
-                  className="font-serif text-xl sm:text-2xl leading-[2.1] text-right text-ink"
-                >
-                  {item.arabic}
-                </p>
+                {item.arabic && (
+                  <p
+                    dir="rtl"
+                    lang="ar"
+                    className="font-serif text-xl sm:text-2xl leading-[2.1] text-right text-ink"
+                  >
+                    {item.arabic}
+                  </p>
+                )}
 
                 {!hideTranslit ? (
                   <p className="text-sm font-medium leading-relaxed text-ink">
@@ -1335,6 +1346,12 @@ export function NamazOgretici() {
                 {!hideMeaning && (
                   <p className="border-t border-border-subtle pt-3 text-xs sm:text-sm leading-relaxed text-ink-secondary">
                     {pickLoc(item.meaning, lang)}
+                  </p>
+                )}
+
+                {item.virtueNote && (
+                  <p className="border-t border-divider pt-2.5 text-xs leading-relaxed text-ink-muted">
+                    {pickLoc(item.virtueNote, lang)}
                   </p>
                 )}
               </article>

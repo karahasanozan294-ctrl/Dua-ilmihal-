@@ -463,17 +463,19 @@ function TopicArticle({
         {topic.summary}
       </p>
 
-      {topic.arabicText && (
+      {(topic.arabicText || topic.transliteration || topic.meaning) && (
         <div className="rounded-xl bg-surface-alt p-4 sm:p-5 space-y-2.5">
-          <p
-            dir="rtl"
-            lang="ar"
-            className="font-serif text-xl sm:text-2xl leading-[2.1] text-right text-ink"
-          >
-            {topic.arabicText}
-          </p>
+          {topic.arabicText && (
+            <p
+              dir="rtl"
+              lang="ar"
+              className="font-serif text-xl sm:text-2xl leading-[2.1] text-right text-ink"
+            >
+              {topic.arabicText}
+            </p>
+          )}
           {topic.transliteration && (
-            <p className="text-xs sm:text-sm italic text-accent-text">
+            <p className="text-xs sm:text-sm font-medium leading-relaxed text-accent-text">
               {topic.transliteration}
             </p>
           )}

@@ -104,9 +104,10 @@ export interface DuaOrSurahItem {
   category: 'dua' | 'surah';
   title: LocalizedText;
   usage: LocalizedText;
-  arabic: string;
+  arabic?: string;
   transliteration: string;
   meaning: LocalizedText;
+  virtueNote?: LocalizedText;
   audioSpec?: AudioSpec;
 }
 
@@ -1892,6 +1893,36 @@ export const NAMAZ_DUAS_AND_SURAHS: DuaOrSurahItem[] = [
       ru: 'О Аллах, Ты — Мир, и от Тебя исходит мир. Читается Аят аль-Курси и по 33 раза Субханаллах, Альхамдулиллях, Аллаху Акбар.',
     },
     audioSpec: { surah: 2, startAyah: 255, endAyah: 255 },
+  },
+  {
+    id: 'dua-ezan',
+    category: 'dua',
+    title: {
+      tr: 'Ezan Duası',
+      en: 'Dua After Adhan',
+      ar: 'دعاء بعد الأذان',
+      ru: 'Молитва после азана',
+    },
+    usage: {
+      tr: 'Ezan okunduktan hemen sonra Peygamber Efendimiz’e (s.a.v.) salavat getirilip okunur.',
+      en: 'Recited immediately after the Adhan along with sending salutations upon the Prophet (pbuh).',
+      ar: 'يُقرأ عقب الأذان مباشرة بعد الصلاة على النبي ﷺ.',
+      ru: 'Читается сразу после азана и произнесения салавата Пророку (мир ему).',
+    },
+    transliteration:
+      'Allâhümme rabbe hâzihi’d-da’veti’t-tâmmeti ve’s-salâti’l-kâimeh. Âti Muhammedeni’l-vesîlete ve’l-fadîlete (ve’d-derecete’r-rafîah). Veb’ashü makâmen mahmûdeni’l-lezî veadteh. (İnneke lâ tuhlifü’l-mîâd.)',
+    meaning: {
+      tr: 'Allah’ım! Ey bu tam davetin (ezanın) ve kılınacak olan namazın Rabbi! Muhammed’e (s.a.v.) Vesîle’yi ve fazileti ihsan eyle; O’nu kendisine vadettiğin Makâm-ı Mahmûd’a ulaştır. Şüphesiz Sen vaadinden dönmezsin.',
+      en: 'O Allah, Lord of this perfect call and established prayer! Grant Muhammad al-Wasilah and excellence, and raise him to the praised station (Maqam Mahmud) which You have promised him. Surely You never fail in Your promise.',
+      ar: 'اللهم رب هذه الدعوة التامة والصلاة القائمة، آتِ محمداً الوسيلة والفضيلة وابعثه مقاماً محموداً الذي وعدته.',
+      ru: 'О Аллах, Господь этого совершенного призыва и предстоящего намаза! Даруй Мухаммаду аль-Василю и превосходство и возвысь его до Достохвального места (Макам Махмуд), которое Ты обещал ему.',
+    },
+    virtueNote: {
+      tr: 'Fazilet Notu: Ezanı işitip müezzinin sözlerini tekrar ettikten sonra bu duayı okuyan kimseye kıyamet gününde Peygamber Efendimiz’in (s.a.v.) şefaati hak olur (Buhârî, Ezân 8).',
+      en: 'Virtue Note: Whoever repeats after the Muadhdhin and recites this supplication after the Adhan will be granted the intercession of the Prophet (pbuh) on the Day of Judgment (Bukhari).',
+      ar: 'فضل الدعاء: من قاله حين يسمع النداء حلّت له شفاعة النبي ﷺ يوم القيامة (رواه البخاري).',
+      ru: 'Достоинство: Тому, кто после азана прочитает эту мольбу, в Судный день будет даровано заступничество Пророка (аль-Бухари).',
+    },
   },
   // Essential Short Surahs
   {
