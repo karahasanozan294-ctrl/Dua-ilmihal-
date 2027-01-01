@@ -145,7 +145,7 @@ function registerDistProtocol() {
               'Content-Range': `bytes ${start}-${end}/${totalSize}`,
               'Content-Length': String(slice.length),
               'Accept-Ranges': 'bytes',
-              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Origin': 'mihrab://app',
             },
           });
         }
@@ -157,7 +157,7 @@ function registerDistProtocol() {
           'Content-Type': contentType,
           'Content-Length': String(totalSize),
           'Accept-Ranges': 'bytes',
-          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Origin': 'mihrab://app',
         },
       });
     } catch {
@@ -192,6 +192,15 @@ function createWindow() {
       shell.openExternal(url).catch(() => {});
     }
     return { action: 'deny' };
+  });
+
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith('mihrab://app/')) {
+      event.preventDefault();
+      if (url.startsWith('https://') || url.startsWith('http://')) {
+        shell.openExternal(url).catch(() => {});
+      }
+    }
   });
 
   mainWindow.on('close', (event) => {
@@ -235,6 +244,19 @@ function createWidgetWindow() {
   });
 
   widgetWindow.loadURL('mihrab://app/index.html?widget=1');
+
+  widgetWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://') || url.startsWith('http://')) {
+      shell.openExternal(url).catch(() => {});
+    }
+    return { action: 'deny' };
+  });
+
+  widgetWindow.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith('mihrab://app/')) {
+      event.preventDefault();
+    }
+  });
 
   widgetWindow.on('closed', () => {
     widgetWindow = null;
@@ -304,6 +326,11 @@ app.whenReady().then(() => {
   registerDistProtocol();
   createWindow();
   createTray();
+
+  const ALLOWED_PERMISSIONS = new Set(['notifications', 'geolocation']);
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    callback(ALLOWED_PERMISSIONS.has(permission));
+  });
 
   session.defaultSession.on('will-download', (_event, item) => {
     try {

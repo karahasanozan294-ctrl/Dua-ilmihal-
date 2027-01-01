@@ -164,6 +164,11 @@ if (!manifest.includes('LaunchRouterActivity')) {
   );
 }
 
+manifest = manifest.replace(
+  /(<activity[^>]*android:name="\.MainActivity"[^>]*android:exported=")true(")/,
+  '$1false$2'
+);
+
 if (!manifest.includes('android.intent.action.MY_PACKAGE_REPLACED')) {
   manifest = manifest.replace(
     '<action android:name="android.intent.action.BOOT_COMPLETED" />',
@@ -5178,8 +5183,9 @@ if (fs.existsSync(gradlePath)) {
         }
         release {
             signingConfig signingConfigs.mihrabPersistent
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }`;
 

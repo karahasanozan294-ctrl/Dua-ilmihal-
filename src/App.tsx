@@ -1,20 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Bell, X } from 'lucide-react';
-import { AboutSection } from './components/AboutSection';
 import { DailyWisdomSection } from './components/DailyWisdomSection';
-import { DesignStudioModal } from './components/DesignStudioModal';
 import {
   AppSection,
   Header,
   LibrarySubView,
 } from './components/Header';
 import { HistoryTodayCard } from './components/HistoryTodayCard';
-import { IslamicDaysCalendar } from './components/IslamicDaysCalendar';
 import { KerahatTimesCard } from './components/KerahatTimesCard';
 import { LocationModal } from './components/LocationModal';
-import { MonthlySchedule } from './components/MonthlySchedule';
-import { NamazOgretici } from './components/NamazOgretici';
-import { NotificationManager } from './components/NotificationManager';
 import { PrayerOverview } from './components/PrayerOverview';
 import {
   DesktopMiniWidgetView,
@@ -22,24 +16,67 @@ import {
   WidgetPreferences,
   WidgetTheme,
 } from './components/PrayerWidgetCard';
-import { QiblaCompass } from './components/QiblaCompass';
-import { EsmaulHusnaReader } from './components/EsmaulHusnaReader';
-import {
-  KuranOgrenmeStudio,
-  LearningStudioTab,
-} from './components/KuranOgrenmeStudio';
-import { QuranReader } from './components/QuranReader';
-import { HakDiniTefsirReader } from './components/HakDiniTefsirReader';
-import { MuhtasarIlmihalReader } from './components/MuhtasarIlmihalReader';
+import type { LearningStudioTab } from './components/KuranOgrenmeStudio';
 import { OfflineIndicator } from './components/PWAInstallButton';
-import { PdfBookReader } from './components/PdfBookReader';
-import { RamuzElHadisReader } from './components/RamuzElHadisReader';
-import { RiyazusSalihinReader } from './components/RiyazusSalihinReader';
-import { SahihaynReader } from './components/SahihaynReader';
 import { WatchModeView } from './components/WatchModeView';
-import { WatchSupportModal } from './components/WatchSupportModal';
-import { WidgetModal } from './components/WidgetModal';
-import { Zikirmatik } from './components/Zikirmatik';
+
+const AboutSection = lazy(() =>
+  import('./components/AboutSection').then((m) => ({ default: m.AboutSection }))
+);
+const DesignStudioModal = lazy(() =>
+  import('./components/DesignStudioModal').then((m) => ({ default: m.DesignStudioModal }))
+);
+const EsmaulHusnaReader = lazy(() =>
+  import('./components/EsmaulHusnaReader').then((m) => ({ default: m.EsmaulHusnaReader }))
+);
+const HakDiniTefsirReader = lazy(() =>
+  import('./components/HakDiniTefsirReader').then((m) => ({ default: m.HakDiniTefsirReader }))
+);
+const IslamicDaysCalendar = lazy(() =>
+  import('./components/IslamicDaysCalendar').then((m) => ({ default: m.IslamicDaysCalendar }))
+);
+const KuranOgrenmeStudio = lazy(() =>
+  import('./components/KuranOgrenmeStudio').then((m) => ({ default: m.KuranOgrenmeStudio }))
+);
+const MonthlySchedule = lazy(() =>
+  import('./components/MonthlySchedule').then((m) => ({ default: m.MonthlySchedule }))
+);
+const MuhtasarIlmihalReader = lazy(() =>
+  import('./components/MuhtasarIlmihalReader').then((m) => ({ default: m.MuhtasarIlmihalReader }))
+);
+const NamazOgretici = lazy(() =>
+  import('./components/NamazOgretici').then((m) => ({ default: m.NamazOgretici }))
+);
+const NotificationManager = lazy(() =>
+  import('./components/NotificationManager').then((m) => ({ default: m.NotificationManager }))
+);
+const PdfBookReader = lazy(() =>
+  import('./components/PdfBookReader').then((m) => ({ default: m.PdfBookReader }))
+);
+const QiblaCompass = lazy(() =>
+  import('./components/QiblaCompass').then((m) => ({ default: m.QiblaCompass }))
+);
+const QuranReader = lazy(() =>
+  import('./components/QuranReader').then((m) => ({ default: m.QuranReader }))
+);
+const RamuzElHadisReader = lazy(() =>
+  import('./components/RamuzElHadisReader').then((m) => ({ default: m.RamuzElHadisReader }))
+);
+const RiyazusSalihinReader = lazy(() =>
+  import('./components/RiyazusSalihinReader').then((m) => ({ default: m.RiyazusSalihinReader }))
+);
+const SahihaynReader = lazy(() =>
+  import('./components/SahihaynReader').then((m) => ({ default: m.SahihaynReader }))
+);
+const WatchSupportModal = lazy(() =>
+  import('./components/WatchSupportModal').then((m) => ({ default: m.WatchSupportModal }))
+);
+const WidgetModal = lazy(() =>
+  import('./components/WidgetModal').then((m) => ({ default: m.WidgetModal }))
+);
+const Zikirmatik = lazy(() =>
+  import('./components/Zikirmatik').then((m) => ({ default: m.Zikirmatik }))
+);
 import { TURKEY_PROVINCES } from './data/cities';
 import { getHijriParts } from './data/islamicCalendar';
 import { BUILTIN_PDF_BOOKS } from './data/pdfBooksData';
@@ -1163,6 +1200,16 @@ export default function App() {
           </div>
         )}
 
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              className="flex min-h-[240px] items-center justify-center rounded-2xl border border-border-subtle bg-surface p-8 text-sm text-ink-muted"
+            >
+              Yükleniyor...
+            </div>
+          }
+        >
         {activeSection === 'zikirmatik' && (
           <Zikirmatik
             state={localizedZikirState}
@@ -1455,6 +1502,7 @@ export default function App() {
             onOpenLocationModal={() => setIsLocationModalOpen(true)}
           />
         )}
+        </Suspense>
       </main>
 
       {/* Clean Quiet Footer */}
@@ -1490,12 +1538,16 @@ export default function App() {
         </div>
       </footer>
 
-      <DesignStudioModal
-        isOpen={isDesignStudioOpen}
-        onClose={() => setIsDesignStudioOpen(false)}
-        preferences={designPrefs}
-        onChangePreferences={setDesignPrefs}
-      />
+      {isDesignStudioOpen && (
+        <Suspense fallback={null}>
+          <DesignStudioModal
+            isOpen={isDesignStudioOpen}
+            onClose={() => setIsDesignStudioOpen(false)}
+            preferences={designPrefs}
+            onChangePreferences={setDesignPrefs}
+          />
+        </Suspense>
+      )}
 
       <LocationModal
         isOpen={isLocationModalOpen}
@@ -1520,42 +1572,50 @@ export default function App() {
         />
       )}
 
-      <WidgetModal
-        isOpen={isWidgetModalOpen}
-        onClose={() => setIsWidgetModalOpen(false)}
-        location={location}
-        schedule={schedule}
-        nextStatus={nextStatus}
-        preferences={widgetPrefs}
-        onUpdatePreferences={setWidgetPrefs}
-      />
+      {isWidgetModalOpen && (
+        <Suspense fallback={null}>
+          <WidgetModal
+            isOpen={isWidgetModalOpen}
+            onClose={() => setIsWidgetModalOpen(false)}
+            location={location}
+            schedule={schedule}
+            nextStatus={nextStatus}
+            preferences={widgetPrefs}
+            onUpdatePreferences={setWidgetPrefs}
+          />
+        </Suspense>
+      )}
 
-      <WatchSupportModal
-        isOpen={isWatchModalOpen}
-        onClose={() => setIsWatchModalOpen(false)}
-        location={location}
-        now={now}
-        schedule={schedule}
-        nextStatus={nextStatus}
-        zikirState={localizedZikirState}
-        onZikirIncrement={handleZikirIncrement}
-        onZikirDecrement={handleZikirDecrement}
-        onZikirResetCurrent={handleZikirResetCurrent}
-        onZikirSelect={handleZikirSelect}
-        methodId={methodId}
-        onChangeMethod={setMethodId}
-        madhabId={madhabId}
-        onChangeMadhab={setMadhabId}
-        temkinOffsets={temkinOffsets}
-        onChangeTemkinOffsets={setTemkinOffsets}
-        notificationSettings={notificationSettings}
-        onUpdateNotifications={setNotificationSettings}
-        onOpenWatchFullscreen={() => {
-          setIsWatchModalOpen(false);
-          setWatchBypassed(false);
-          setForceWatchMode(true);
-        }}
-      />
+      {isWatchModalOpen && (
+        <Suspense fallback={null}>
+          <WatchSupportModal
+            isOpen={isWatchModalOpen}
+            onClose={() => setIsWatchModalOpen(false)}
+            location={location}
+            now={now}
+            schedule={schedule}
+            nextStatus={nextStatus}
+            zikirState={localizedZikirState}
+            onZikirIncrement={handleZikirIncrement}
+            onZikirDecrement={handleZikirDecrement}
+            onZikirResetCurrent={handleZikirResetCurrent}
+            onZikirSelect={handleZikirSelect}
+            methodId={methodId}
+            onChangeMethod={setMethodId}
+            madhabId={madhabId}
+            onChangeMadhab={setMadhabId}
+            temkinOffsets={temkinOffsets}
+            onChangeTemkinOffsets={setTemkinOffsets}
+            notificationSettings={notificationSettings}
+            onUpdateNotifications={setNotificationSettings}
+            onOpenWatchFullscreen={() => {
+              setIsWatchModalOpen(false);
+              setWatchBypassed(false);
+              setForceWatchMode(true);
+            }}
+          />
+        </Suspense>
+      )}
 
       <OfflineIndicator />
     </div>

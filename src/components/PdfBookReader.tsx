@@ -38,6 +38,11 @@ type ActivePdfDescriptor =
   | { kind: 'builtin'; book: BuiltInPdfBook }
   | { kind: 'custom'; book: StoredPdfBook };
 
+function resolveBuiltinPdfUrl(bookUrl: string): string {
+  const baseOrigin = new URL(import.meta.env.BASE_URL, window.location.origin);
+  return new URL(bookUrl.replace(/^\/+/, ''), baseOrigin).toString();
+}
+
 function readSavedPage(bookId: string): number {
   try {
     const raw = window.localStorage.getItem(`mihrab_pdf_page_${bookId}`);
@@ -145,14 +150,7 @@ export function PdfBookReader({
       try {
         let pdfBytes: Uint8Array;
         if (activeDescriptor.kind === 'builtin') {
-          const baseOrigin = new URL(
-            import.meta.env.BASE_URL,
-            window.location.origin
-          );
-          const resolvedUrl = new URL(
-            activeDescriptor.book.url.replace(/^\/+/, ''),
-            baseOrigin
-          ).toString();
+          const resolvedUrl = resolveBuiltinPdfUrl(activeDescriptor.book.url);
           const res = await fetch(resolvedUrl, { signal: abortController.signal });
           if (!res.ok) {
             throw new Error(`HTTP ${res.status}`);
@@ -359,7 +357,8 @@ export function PdfBookReader({
   const handleDownloadActive = async () => {
     try {
       if (activeDescriptor.kind === 'builtin') {
-        const res = await fetch(activeDescriptor.book.url);
+        const resolvedUrl = resolveBuiltinPdfUrl(activeDescriptor.book.url);
+        const res = await fetch(resolvedUrl);
         if (!res.ok) throw new Error('PDF fetch failed');
         const blob = await res.blob();
         await saveBlobToDevice(blob, `${activeDescriptor.book.id}.pdf`, {
@@ -376,7 +375,7 @@ export function PdfBookReader({
     } catch {
       if (activeDescriptor.kind === 'builtin') {
         const a = document.createElement('a');
-        a.href = activeDescriptor.book.url;
+        a.href = resolveBuiltinPdfUrl(activeDescriptor.book.url);
         a.download = `${activeDescriptor.book.id}.pdf`;
         a.click();
       }

@@ -1,10 +1,14 @@
 node_modules/
 build/
 dist/
+dev-dist/
 release/
 .electron-stage/
 coverage/
+android/app/src/main/assets/public/
+android/app/build/
 .DS_Store
 *.log
 .env*
 !.env.example
+

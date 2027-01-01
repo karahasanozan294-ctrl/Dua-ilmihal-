@@ -45,8 +45,7 @@ export const RIYAZ_BOOK_META = {
   publisher: 'Darussalam',
   totalBooks: 20,
   totalHadiths: 1900,
-  coverImagePath:
-    `${import.meta.env.BASE_URL}assets/aistudio/17953262245936383038996986437604_519c3f47.jpg`,
+  coverImagePath: `${import.meta.env.BASE_URL}images/riyazus-salihin-cover.jpg`,
 };
 
 export const MUKADDIMAT_MILESTONES: { hadithNo: number; label: string }[] = [

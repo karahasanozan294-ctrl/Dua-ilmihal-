@@ -20,7 +20,7 @@ export const BUILTIN_PDF_BOOKS: BuiltInPdfBook[] = [
     title: 'Kur’ân Harf ve Harekeleri (Elif-Bâ)',
     authorOrPublisher: 'Süleyman Hilmi Tunahan',
     subtitle: 'Kur’ân-ı Kerîm’i En Kısa Zamanda Okumayı Öğreten Tertip ve Usul',
-    url: '/assets/aistudio/78805239-elif-ba_9ae779c8.pdf',
+    url: '/books/elif-ba.pdf',
     pageCount: 7,
     sizeLabel: '1.3 MB',
     chapters: [

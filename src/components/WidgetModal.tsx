@@ -35,14 +35,6 @@ interface WidgetModalProps {
   onUpdatePreferences: (next: WidgetPreferences) => void;
 }
 
-declare global {
-  interface Window {
-    documentPictureInPicture?: {
-      requestWindow: (opts?: { width?: number; height?: number }) => Promise<Window>;
-    };
-  }
-}
-
 export function WidgetModal({
   isOpen,
   onClose,
@@ -133,6 +125,14 @@ export function WidgetModal({
           : '#171A19';
 
       const renderPip = () => {
+        const escapeHtml = (value: string) =>
+          value
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
         const prayersHtml = schedule.prayers
           .map((p) => {
             const isNext = p.key === nextStatus.nextPrayer.key;
@@ -151,19 +151,19 @@ export function WidgetModal({
                   : '#0F6E56'
               : 'inherit';
             return `<div style="padding:6px 4px;border-radius:8px;background:${bg};color:${clr};text-align:center;">
-              <div style="font-size:10px;opacity:0.8;">${p.label}</div>
-              <div style="font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;">${p.formattedTime}</div>
+              <div style="font-size:10px;opacity:0.8;">${escapeHtml(p.label)}</div>
+              <div style="font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;">${escapeHtml(p.formattedTime)}</div>
             </div>`;
           })
           .join('');
 
-        doc.body.innerHTML = `<div style="padding:14px;" dir="${dir}">
+        doc.body.innerHTML = `<div style="padding:14px;" dir="${escapeHtml(dir)}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div>
-              <div style="font-size:12px;font-weight:700;">${location.name}${preferences.showHijri ? ` · ${schedule.hijriDate}` : ''}</div>
-              <div style="font-size:11px;opacity:0.85;">${dict.widget.nextPrefix} ${nextStatus.nextPrayer.label} (${nextStatus.nextPrayer.formattedTime})</div>
+              <div style="font-size:12px;font-weight:700;">${escapeHtml(location.name)}${preferences.showHijri ? ` · ${escapeHtml(schedule.hijriDate)}` : ''}</div>
+              <div style="font-size:11px;opacity:0.85;">${escapeHtml(dict.widget.nextPrefix)} ${escapeHtml(nextStatus.nextPrayer.label)} (${escapeHtml(nextStatus.nextPrayer.formattedTime)})</div>
             </div>
-            <div style="font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;">${nextStatus.countdownFormatted}</div>
+            <div style="font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;">${escapeHtml(nextStatus.countdownFormatted)}</div>
           </div>
           <div style="height:1px;background:rgba(128,128,128,0.22);margin:10px 0;"></div>
           <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;">${prayersHtml}</div>

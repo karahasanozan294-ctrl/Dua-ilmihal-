@@ -65,6 +65,9 @@ jobs:
         id: pages
         uses: actions/configure-pages@v5
 
+      - name: TypeScript kontrolü (lint)
+        run: npm run lint
+
       - name: Canlı Web & iOS PWA derle
         run: |
           REPO_NAME="${{ github.event.repository.name }}"

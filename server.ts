@@ -168,10 +168,11 @@ function formatGeminiError(err: unknown): {
     };
   }
 
+  console.error('[Gemini API error]', raw);
   return {
     status: 500,
     code: 'GEMINI_ERROR',
-    message: raw || 'AI request failed. Please try again.',
+    message: 'AI request failed. Please try again later.',
   };
 }
 
@@ -226,9 +227,25 @@ function readTtsDiskCache(cacheKey: string): string | null {
   return null;
 }
 
+const MAX_TTS_DISK_CACHE_FILES = 200;
+
 function writeTtsDiskCache(cacheKey: string, base64Audio: string): void {
   try {
     fs.mkdirSync(TTS_DISK_CACHE_DIR, { recursive: true });
+    const entries = fs
+      .readdirSync(TTS_DISK_CACHE_DIR)
+      .filter((name) => name.endsWith('.wav.b64'));
+    if (entries.length >= MAX_TTS_DISK_CACHE_FILES) {
+      const sorted = entries
+        .map((name) => {
+          const full = path.join(TTS_DISK_CACHE_DIR, name);
+          return { full, mtime: fs.statSync(full).mtimeMs };
+        })
+        .sort((a, b) => a.mtime - b.mtime);
+      for (const old of sorted.slice(0, entries.length - MAX_TTS_DISK_CACHE_FILES + 1)) {
+        fs.rmSync(old.full, { force: true });
+      }
+    }
     const hash = crypto.createHash('sha256').update(cacheKey).digest('hex');
     const filePath = path.join(TTS_DISK_CACHE_DIR, `${hash}.wav.b64`);
     fs.writeFileSync(filePath, base64Audio, 'utf8');
@@ -324,6 +341,46 @@ async function generateMaleSpeechWav(
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
+
+  const apiRateBuckets = new Map<string, { count: number; resetAt: number }>();
+  const RATE_LIMIT_WINDOW_MS = 60_000;
+  const RATE_LIMIT_MAX_REQUESTS = 30;
+  app.use('/api', (req, res, next) => {
+    if (req.path === '/health') {
+      next();
+      return;
+    }
+    const now = Date.now();
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const current = apiRateBuckets.get(clientIp);
+    if (!current || now > current.resetAt) {
+      if (apiRateBuckets.size > 1000) {
+        for (const [k, v] of apiRateBuckets) {
+          if (now > v.resetAt) apiRateBuckets.delete(k);
+        }
+      }
+      apiRateBuckets.set(clientIp, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+      next();
+      return;
+    }
+    if (current.count >= RATE_LIMIT_MAX_REQUESTS) {
+      res.status(429).json({
+        code: 'RATE_LIMITED',
+        error: 'Too many requests. Please wait a minute and try again.',
+      });
+      return;
+    }
+    current.count += 1;
+    next();
+  });
+
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
