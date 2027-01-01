@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist release server.js",
     "lint": "tsc --noEmit",
+    "release:notes": "node scripts/generate-release-notes.mjs",
     "cap:sync": "npm run build && npx cap sync android",
     "cap:sync:ios": "npm run build && npx cap sync ios",
     "apk:prepare": "npm run build && npx cap add android && node scripts/configure-android.mjs",

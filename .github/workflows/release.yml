@@ -346,22 +346,7 @@ jobs:
             PRERELEASE_FLAG="--prerelease"
           fi
 
-          printf '%s\n' \
-            "## Namaz Vakitleri Ve Kuran'ı Kerim Uygulaması" \
-            "" \
-            "### İndirilebilir Platform Paketleri" \
-            "- **Android (Telefon & Wear OS Saat):** \`Mihrab-Android.apk\`" \
-            "- **Windows 10/11 (Kurulumlu):** \`Mihrab-Windows-Kurulum.exe\`" \
-            "- **Windows 10/11 (Taşınabilir Tek Dosya):** \`Mihrab-Windows-Portable.exe\`" \
-            "- **iPhone / iPad (iOS):** \`Mihrab-iOS.ipa\`" \
-            "- **Web & PWA Sunucu Paketi:** \`Mihrab-Web-PWA.zip\`" \
-            "" \
-            "### Öne Çıkan Özellikler" \
-            "- Diyanet, Fazilet, MWL, Ümmü'l-Kura, Mısır, ISNA ve Karaçi uyumlu namaz vakitleri ve kerâhat takibi" \
-            "- Canlı Kıble pusulası, 30 günlük Ramazan/aylık imsakiye PDF dışa aktarım ve Hicri takvim" \
-            "- 114 surelik Mushaf, 20 Kurra Hafız, sesli Elif-Bâ & Kur'an Öğrenme Stüdyosu" \
-            "- Hak Dini Kur'an Dili Tefsiri, Riyâzu's-Sâlihîn, Râmûzü'l-Ehâdîs, Buhârî & Müslim, Muhtasar İlmihal ve Esmâü'l-Hüsnâ" \
-            "- 12 dil desteği ve çevrimdışı kullanım" > release-notes.md
+          node scripts/generate-release-notes.mjs "$TAG_NAME" release-notes.md
 
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             gh release edit "$TAG_NAME" --title "$TITLE" --notes-file release-notes.md $PRERELEASE_FLAG
